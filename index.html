@@ -28,9 +28,13 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Subbit","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","url":"https://subbitcrm.com/","description":"Work orders, scheduling and invoices for subcontractors.","publisher":{"@type":"Organization","name":"Sola Scriptura LLC","email":"support@subbitcrm.com"}}</script>
 <script>
-/* Signed-in users, invite links, email links and the demo skip the landing page and open the app directly. */
+/* subbitcrm.com always opens on the home page. Only links that are meant for the app skip it: sign in / create account,
+   team invites, email confirmation and password links, the return from Stripe, the installed app, and the demo.
+   Someone who is already signed in sees "Open Subbit" at the top right instead of the sign-in buttons. */
 (function(){var s=null;try{s=localStorage.getItem('subapp_session_v1')}catch(e){}
-if(s||/[?&](app|join|demo|screen|paid)=/.test(location.search)||/access_token=|error_description=/.test(location.hash))document.documentElement.className+=' skip-landing';})();
+var c=document.documentElement;
+if(/[?&](app|join|demo|screen|paid)=/.test(location.search)||/access_token=|error_description=/.test(location.hash))c.className+=' skip-landing';
+else if(s)c.className+=' has-session';})();
 </script>
 <style>
 /* Graphite and galvanized greys with one accent: the blue of a snapped chalk line. */
@@ -238,7 +242,10 @@ html:not(.skip-landing) #app{display:none}
 .lp-logo{display:flex;align-items:center;gap:6px;font:700 28px/1 var(--disp);letter-spacing:-.01em;margin-right:auto;color:#fff;text-decoration:none}
 .lp-nav a.in{color:#d5dbe2;font-weight:550;font-size:15px;text-decoration:none;padding:10px 4px}
 .lp-cta{display:inline-block;background:var(--chalk);color:#fff;text-decoration:none;font-weight:650;border-radius:14px;padding:14px 22px;font-size:16px}
-.lp-nav .lp-cta{padding:10px 16px;font-size:15px;border-radius:12px}
+.lp-nav .lp-cta{padding:10px 16px;font-size:15px;border-radius:12px;white-space:nowrap}
+.lp-nav a.in{white-space:nowrap}
+.lp-in,.has-session .lp-out{display:none}
+.has-session .lp-in{display:inline-block}
 .lp-hero{display:flex;gap:48px;align-items:flex-end;padding:38px 0 0}
 .lp-hero>div:first-child{flex:1 1 0;padding-bottom:64px}
 .lp-hero h1{font:700 clamp(40px,7vw,68px)/1.02 var(--disp);letter-spacing:-.02em;margin:0 0 18px;max-width:11ch}
@@ -286,8 +293,10 @@ html:not(.skip-landing) #app{display:none}
   .lp-hero{flex-direction:column;align-items:stretch;gap:8px}.lp-hero>div:first-child{padding-bottom:28px}
   .lp-phone{flex:none;width:min(310px,86%);margin:0 auto}.lp-screen{height:330px}
   .lp-feats,.lp-steps ol,.lp-price{grid-template-columns:1fr}.lp-sec{padding:52px 0}
-  .lp-nav a.in{display:none}
+  .lp-nav a.lp-wide{display:none}
+  .lp-nav{gap:10px}
 }
+@media (max-width:360px){.lp-wrap{padding:0 16px}.lp-logo{font-size:22px}.lp-logo svg{width:30px;height:30px}.lp-nav{gap:8px}.lp-nav .lp-cta{padding:9px 11px;font-size:14px}.lp-nav a.in{font-size:14px}}
 @media print{#landing{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.busybar::after{animation:none;width:100%;left:0}}
 @media print{header,nav,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{box-shadow:none;border-radius:0;padding:0}table.lines thead th,table.lines tbody tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}table.lines tbody tr{break-inside:avoid}}
@@ -299,9 +308,10 @@ html:not(.skip-landing) #app{display:none}
   <div class="lp-wrap">
     <div class="lp-nav" role="navigation" aria-label="Subbit">
       <a class="lp-logo" href="./"><svg viewBox="0 0 96 96" width="38" height="38" aria-hidden="true"><path d="M57 69H22" fill="none" stroke="#4d83ff" stroke-width="12" stroke-linecap="round"/><path d="M70 27H39a10.5 10.5 0 0 0 0 21h18a10.5 10.5 0 0 1 0 21" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>Subbit</a>
-      <a class="in" href="#pricing">Pricing</a>
-      <a class="in" href="?app=signin">Sign in</a>
-      <a class="lp-cta" href="?app=signup">Create account</a>
+      <a class="in lp-wide" href="#pricing">Pricing</a>
+      <a class="in lp-out" href="?app=signin">Sign in</a>
+      <a class="lp-cta lp-out" href="?app=signup">Create account</a>
+      <a class="lp-cta lp-in" href="?app=signin">Open Subbit</a>
     </div>
     <div class="lp-hero">
       <div>
