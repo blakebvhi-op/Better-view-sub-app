@@ -16,25 +16,26 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Subbit: work orders and invoices for subcontractors</title>
-<meta name="description" content="Subbit is a simple app for subcontractors. Keep every contractor you work for on one card with their jobs, your price list and your invoices. Crews see the work, never the pay.">
+<title>Subbit: work orders between contractors and subcontractors</title>
+<meta name="description" content="Subbit is two apps that work together. Subcontractors keep every contractor, job and invoice on one card. Contractors send work orders to their subs, see the finished work and approve invoices.">
 <link rel="canonical" href="https://subbitcrm.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Subbit">
-<meta property="og:title" content="Subbit: work orders and invoices for subcontractors">
-<meta property="og:description" content="Every contractor you work for on one card: their jobs, your price list, your invoices.">
+<meta property="og:title" content="Subbit: work orders between contractors and subcontractors">
+<meta property="og:description" content="Two apps that work together: one for subcontractors, one for the contractors who send them work.">
 <meta property="og:url" content="https://subbitcrm.com/">
 <meta property="og:image" content="https://subbitcrm.com/icon-512.png">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Subbit","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","url":"https://subbitcrm.com/","description":"Work orders, scheduling and invoices for subcontractors.","publisher":{"@type":"Organization","name":"Sola Scriptura LLC","email":"support@subbitcrm.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Subbit","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","url":"https://subbitcrm.com/","description":"Work orders, scheduling and invoices between contractors and subcontractors.","publisher":{"@type":"Organization","name":"Sola Scriptura LLC","email":"support@subbitcrm.com"}}</script>
 <script>
 /* subbitcrm.com always opens on the home page. Only links that are meant for the app skip it: sign in / create account,
    team invites, email confirmation and password links, the return from Stripe, the installed app, and the demo.
-   Someone who is already signed in sees "Open Subbit" at the top right instead of the sign-in buttons. */
-(function(){var s=null;try{s=localStorage.getItem('subapp_session_v1')}catch(e){}
+   The home page presents both products (this sub app, and the contractor app in contractor/).
+   Someone who is already signed in to either one sees an "Open ..." button at the top right instead of "Sign in". */
+(function(){var s=null,g=null;try{s=localStorage.getItem('subapp_session_v1');g=localStorage.getItem('subbit_gc_session_v1')}catch(e){}
 var c=document.documentElement;
 if(/[?&](app|join|demo|screen|paid)=/.test(location.search)||/access_token=|error_description=/.test(location.hash))c.className+=' skip-landing';
-else if(s)c.className+=' has-session';})();
+else{if(s)c.className+=' has-session';if(g)c.className+=' has-gc';}})();
 </script>
 <style>
 /* Graphite and galvanized greys with one accent: the blue of a snapped chalk line. */
@@ -297,6 +298,45 @@ html:not(.skip-landing) #app{display:none}
   .lp-nav{gap:10px}
 }
 @media (max-width:360px){.lp-wrap{padding:0 16px}.lp-logo{font-size:22px}.lp-logo svg{width:30px;height:30px}.lp-nav{gap:8px}.lp-nav .lp-cta{padding:9px 11px;font-size:14px}.lp-nav a.in{font-size:14px}}
+/* home page for both products: a chooser in the header, then one section per product */
+.lp-gin,.has-session .lp-none,.has-gc .lp-none{display:none}
+.has-gc .lp-gin{display:inline-block}
+.lp-hero2{padding:34px 0 60px}
+.lp-hero2 h1{font:700 clamp(38px,6.4vw,64px)/1.03 var(--disp);letter-spacing:-.02em;margin:0 0 16px;max-width:17ch}
+.lp-hero2>p{font-size:19px;line-height:1.5;color:#c3cad3;margin:0 0 30px;max-width:44ch}
+.lp-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;scroll-margin-top:16px}
+.lp-card{display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border-radius:22px;padding:26px 24px 22px}
+.lp-tag{display:block;font:600 13px/1.2 var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--chalk)}
+.lp-pl .lp-tag{color:#8fb0ff;margin-bottom:14px}
+.lp-sec .lp-tag{margin-bottom:12px}
+.lp-card h2{font:700 30px/1.1 var(--disp);letter-spacing:-.01em;margin:10px 0 8px}
+.lp-card p{flex:1;margin:0 0 20px;color:var(--ink2);font-size:16px;line-height:1.5}
+.lp-btns{display:flex;gap:10px;flex-wrap:wrap}
+.lp-cta.ghost{background:var(--chalk-soft);color:var(--chalk-d)}
+.lp-card small{display:block;margin-top:14px;font-size:14px;color:var(--steel)}
+.lp-steps ol.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lp-note,.lp-steps p.lp-note{margin:30px 0 0;color:var(--steel);font-size:15px;max-width:62ch}
+.lp-steps p.lp-lead{margin:0 0 40px;color:var(--steel)}
+.lp-alt{background:var(--mist)}
+.lp-after{margin-top:40px}
+.lp-split{display:flex;gap:48px;align-items:flex-start;margin-bottom:48px}
+.lp-split>div:first-child{flex:1 1 0}
+.lp-split .lp-lead{margin-bottom:26px}
+.lp-split .lp-phone{flex:0 0 290px;border-radius:38px;padding:12px}
+.lp-split .lp-screen{border-radius:28px;height:360px;padding-bottom:12px}
+.lp-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.lp-plan{display:flex;flex-direction:column;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px var(--line);background:var(--paper)}
+.lp-plan .lp-pl{padding:28px 26px}
+.lp-plan .lp-pl p{margin:14px 0 22px}
+.lp-plan .lp-amt b{font-size:clamp(60px,8vw,80px)}
+.lp-plan .lp-pr{flex:1;padding:14px 26px 22px}
+[id]{scroll-margin-top:12px}
+@media (max-width:820px){
+  .lp-pick,.lp-plans,.lp-steps ol.four{grid-template-columns:1fr}
+  .lp-hero2{padding:22px 0 40px}
+  .lp-split{display:block;margin-bottom:36px}.lp-split .lp-phone{display:none}
+}
+@media (max-width:360px){.lp-card{padding:22px 18px 20px}.lp-card h2{font-size:26px}}
 @media print{#landing{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.busybar::after{animation:none;width:100%;left:0}}
 @media print{header,nav,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{box-shadow:none;border-radius:0;padding:0}table.lines thead th,table.lines tbody tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}table.lines tbody tr{break-inside:avoid}}
@@ -308,18 +348,57 @@ html:not(.skip-landing) #app{display:none}
   <div class="lp-wrap">
     <div class="lp-nav" role="navigation" aria-label="Subbit">
       <a class="lp-logo" href="./"><svg viewBox="0 0 96 96" width="38" height="38" aria-hidden="true"><path d="M57 69H22" fill="none" stroke="#4d83ff" stroke-width="12" stroke-linecap="round"/><path d="M70 27H39a10.5 10.5 0 0 0 0 21h18a10.5 10.5 0 0 1 0 21" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>Subbit</a>
+      <a class="in lp-wide" href="#subcontractors">Subcontractors</a>
+      <a class="in lp-wide" href="#contractors">Contractors</a>
       <a class="in lp-wide" href="#pricing">Pricing</a>
-      <a class="in lp-out" href="?app=signin">Sign in</a>
-      <a class="lp-cta lp-out" href="?app=signup">Create account</a>
-      <a class="lp-cta lp-in" href="?app=signin">Open Subbit</a>
+      <a class="lp-cta lp-none" href="#start">Sign in</a>
+      <a class="lp-cta lp-in" href="?app=signin">Open sub app</a>
+      <a class="lp-cta lp-gin" href="contractor/">Open contractor app</a>
     </div>
-    <div class="lp-hero">
-      <div>
-        <h1>The job app for subcontractors.</h1>
-        <p>Every contractor you work for gets one card. Their jobs, your price list and your invoices all live on it.</p>
-        <a class="lp-cta" href="?app=signup">Create your account</a>
-        <span class="lp-sub">Free for 3 days, then $75 a month for your whole company. Works on your phone and your computer.</span>
+    <div class="lp-hero2">
+      <h1>Work orders between contractors and their subs.</h1>
+      <p>Subbit is two apps that talk to each other. Pick the side you are on.</p>
+      <div class="lp-pick" id="start">
+        <div class="lp-card">
+          <span class="lp-tag">For subcontractors</span>
+          <h2>I do work for contractors</h2>
+          <p>Keep every contractor you work for on one card, with their jobs, your price list and your invoices. Your crew sees the work, never the pay.</p>
+          <div class="lp-btns"><a class="lp-cta" href="?app=signup">Create account</a><a class="lp-cta ghost" href="?app=signin">Sign in</a></div>
+          <small>Free for 3 days, then $75 a month for your whole company. <a href="#subcontractors">See what it does</a></small>
+        </div>
+        <div class="lp-card">
+          <span class="lp-tag">For contractors</span>
+          <h2>I send work to subs</h2>
+          <p>Send work orders to your subs, see photos of the finished work, and approve their invoices. Everything about each sub is in one place.</p>
+          <div class="lp-btns"><a class="lp-cta" href="contractor/?app=signup">Create account</a><a class="lp-cta ghost" href="contractor/">Sign in</a></div>
+          <small>$75 a month for your whole company. Free during early release. <a href="#contractors">See what it does</a></small>
+        </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<div role="main">
+<section class="lp-sec lp-steps"><div class="lp-wrap">
+  <h2>One job, start to paid.</h2>
+  <p class="lp-lead">When a contractor and a sub are linked, the job moves between the two apps on its own.</p>
+  <ol class="four">
+    <li><h3>Contractor sends the work order</h3><p>Items, quantities, photos, the date and what the sub will be paid. The customer's price is never on it.</p></li>
+    <li><h3>Sub accepts and schedules</h3><p>Or declines with a reason. The crew sees the job on their schedule without the pay.</p></li>
+    <li><h3>Sub completes it with photos</h3><p>A job cannot be marked complete without at least one photo of the finished work.</p></li>
+    <li><h3>Sub invoices, contractor approves</h3><p>The invoice starts from the work order. The contractor approves it, then marks it paid.</p></li>
+  </ol>
+  <p class="lp-note">Not linked yet? A sub can use Subbit alone and enter jobs by hand for any contractor.</p>
+</div></section>
+
+<section class="lp-sec" id="subcontractors"><div class="lp-wrap">
+  <div class="lp-split">
+    <div>
+      <span class="lp-tag">For subcontractors</span>
+      <h2>Built around how subs actually get paid.</h2>
+      <p class="lp-lead">You do the work, prove it is done, and bill the contractor. Subbit keeps those three things in one place.</p>
+      <a class="lp-cta" href="?app=signup">Create a subcontractor account</a>
+    </div>
       <div class="lp-phone" aria-hidden="true">
         <div class="lp-screen">
           <div class="doc">
@@ -335,14 +414,7 @@ html:not(.skip-landing) #app{display:none}
           </div>
         </div>
       </div>
-    </div>
   </div>
-</div>
-
-<div role="main">
-<section class="lp-sec"><div class="lp-wrap">
-  <h2>Built around how subs actually get paid.</h2>
-  <p class="lp-lead">You do the work, prove it is done, and bill the contractor. Subbit keeps those three things in one place.</p>
   <div class="lp-feats">
     <div><h3>One card per contractor</h3><p>Open a contractor and see every job you have done for them, every invoice you have sent, and what they still owe you.</p></div>
     <div><h3>Work orders your crew can read</h3><p>Each work order is laid out like an invoice, with items, details and quantities. It has no prices on it, so you can hand it to anyone on the job.</p></div>
@@ -353,47 +425,71 @@ html:not(.skip-landing) #app{display:none}
   </div>
 </div></section>
 
-<section class="lp-sec lp-steps"><div class="lp-wrap">
-  <h2>From first job to paid invoice.</h2>
-  <p class="lp-lead">Setting up takes a few minutes.</p>
-  <ol>
-    <li><h3>Add a contractor</h3><p>Create your company, add your logo, then add the contractors you work for.</p></li>
-    <li><h3>Build the work order</h3><p>Pick items from your price list, set the date, and it is on the schedule for you and your crew.</p></li>
-    <li><h3>Complete and invoice</h3><p>Add photos, mark it complete, and send the invoice. Track it until it is paid.</p></li>
-  </ol>
+<section class="lp-sec lp-alt" id="contractors"><div class="lp-wrap">
+  <span class="lp-tag">For contractors</span>
+  <h2>See the work before you pay for it.</h2>
+  <p class="lp-lead">Every work order you send comes back with an answer, photos of the finished job and an invoice you can check against what you agreed to pay.</p>
+  <div class="lp-feats">
+    <div><h3>One card per sub</h3><p>Open a sub and see every work order you have sent them, every invoice they have sent you, and what you still owe.</p></div>
+    <div><h3>Work orders without your numbers</h3><p>The sub gets the items, quantities, photos and their pay. Your price to the customer never goes on a work order.</p></div>
+    <div><h3>A clear yes or no on the date</h3><p>The sub accepts or declines each work order. If they decline, you see why, change the date and send it again.</p></div>
+    <div><h3>Photos of the finished work</h3><p>A completed job comes back with the sub's photos and notes, so you can look before you approve anything.</p></div>
+    <div><h3>Invoices checked against the work order</h3><p>The app tells you when an invoice is more or less than the pay you set. Approve it or send it back, then mark it paid.</p></div>
+    <div><h3>Linking takes one code</h3><p>Your sub gives you a one-time code from their Subbit app. Either of you can unlink at any time.</p></div>
+  </div>
+  <a class="lp-cta lp-after" href="contractor/?app=signup">Create a contractor account</a>
 </div></section>
 
 <section class="lp-sec" id="pricing"><div class="lp-wrap">
-  <h2>One price for the whole company.</h2>
-  <p class="lp-lead">No per-user fees and no tiers. Put your whole crew on it.</p>
-  <div class="lp-price">
-    <div class="lp-pl">
-      <div class="lp-amt"><b>$75</b><span>a month</span></div>
-      <p>Try everything free for 3 days. You do not need a card to start.</p>
-      <a class="lp-cta" href="?app=signup">Start your free trial</a>
-      <span class="lp-sub">Cancel anytime.</span>
+  <h2>One price per company, not per person.</h2>
+  <p class="lp-lead">Each app is $75 a month for your whole company. No per-user fees and no tiers.</p>
+  <div class="lp-plans">
+    <div class="lp-plan">
+      <div class="lp-pl">
+        <span class="lp-tag">Subcontractor app</span>
+        <div class="lp-amt"><b>$75</b><span>a month</span></div>
+        <p>Try everything free for 3 days. You do not need a card to start.</p>
+        <a class="lp-cta" href="?app=signup">Start your free trial</a>
+      </div>
+      <div class="lp-pr">
+        <ul>
+          <li>Logins for everyone on your crew</li>
+          <li>Unlimited contractors, work orders and invoices</li>
+          <li>A price list for each contractor</li>
+          <li>Job request links your contractors can send jobs through</li>
+          <li>Export for QuickBooks, Xero or a spreadsheet</li>
+        </ul>
+      </div>
     </div>
-    <div class="lp-pr">
-      <h3>Everything is included</h3>
-      <ul>
-        <li>Logins for everyone on your crew</li>
-        <li>Unlimited contractors, work orders and invoices</li>
-        <li>A price list for each contractor</li>
-        <li>Job request links your contractors can send jobs through</li>
-        <li>Export for QuickBooks, Xero or a spreadsheet</li>
-      </ul>
+    <div class="lp-plan">
+      <div class="lp-pl">
+        <span class="lp-tag">Contractor app</span>
+        <div class="lp-amt"><b>$75</b><span>a month</span></div>
+        <p>Free during early release. You do not need a card to start.</p>
+        <a class="lp-cta" href="contractor/?app=signup">Create your account</a>
+      </div>
+      <div class="lp-pr">
+        <ul>
+          <li>Unlimited subs and work orders</li>
+          <li>Job photos on every work order you send</li>
+          <li>Completion photos and notes from your subs</li>
+          <li>Invoice review, approval and paid tracking</li>
+          <li>Works on your phone and your computer</li>
+        </ul>
+      </div>
     </div>
   </div>
+  <p class="lp-note">Cancel anytime. The two apps are separate subscriptions, so a company that uses both pays for each.</p>
 </div></section>
 
 <section class="lp-sec lp-end"><div class="lp-wrap">
-  <h2>Stop rebuilding the same invoice.</h2>
-  <p>Set up your company and your first contractor today. Questions first? Email <a href="mailto:support@subbitcrm.com" style="color:#fff">support@subbitcrm.com</a>.</p>
-  <a class="lp-cta" href="?app=signup">Create your account</a>
+  <h2>Pick your side and get started.</h2>
+  <p>Setting up takes a few minutes. Questions first? Email <a href="mailto:support@subbitcrm.com" style="color:#fff">support@subbitcrm.com</a>.</p>
+  <div class="lp-btns"><a class="lp-cta" href="?app=signup">I am a subcontractor</a><a class="lp-cta" href="contractor/?app=signup">I am a contractor</a></div>
 </div></section>
 </div>
 
-<footer class="lp-foot"><div class="lp-wrap"><span>© 2026 Sola Scriptura LLC</span><span class="lp-links"><a href="mailto:support@subbitcrm.com">support@subbitcrm.com</a><a href="#pricing">Pricing</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="?app=signin">Sign in</a></span></div></footer>
+<footer class="lp-foot"><div class="lp-wrap"><span>© 2026 Sola Scriptura LLC</span><span class="lp-links"><a href="mailto:support@subbitcrm.com">support@subbitcrm.com</a><a href="#subcontractors">Subcontractors</a><a href="#contractors">Contractors</a><a href="#pricing">Pricing</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></span></div></footer>
 </div>
 <div id="app"></div>
 <script>
@@ -839,7 +935,7 @@ function viewAuth() {
     form = '<form data-form="joinsignup"><p class="mut" style="margin:0">' + (iv ? 'You have been invited as ' + esc((ROLE_LABEL[iv.role] || iv.role).toLowerCase()) + '. Create your login to get started.' : 'Your owner or manager sends you an invite link or a code from their Account screen.') + '</p>' + field('jc', 'code', 'Invite code', S.joinCode, 'required autocapitalize="characters" autocomplete="off"') + field('dn', 'display', 'Your name', '', 'required') + email + pw() + '<button class="btn"' + dis() + '>Join my company</button>' + LEGAL + '</form>'; }
   else if (m === 'forgot') { head = 'Reset your password'; form = '<form data-form="forgot"><p class="mut" style="margin:0">We will email you a link to set a new password.</p>' + email + '<button class="btn"' + dis() + '>Send reset link</button></form>'; }
   else if (m === 'newpw') { head = 'Choose a new password'; links = ''; form = '<form data-form="newpw"><p class="mut" style="margin:0">For ' + esc(S.session && S.session.user.email) + '.</p>' + pw(true) + '<button class="btn"' + dis() + '>Save password</button></form>'; }
-  else { form = '<form data-form="signin">' + email + pw() + '<button class="btn"' + dis() + '>Sign in</button></form>'; links = link('signup', 'Start a new company account') + link('join', 'Join your company with an invite') + link('forgot', 'Forgot password?') + '<a class="link" href="./" data-home>What is ' + esc(APP_NAME) + '?</a><a class="link" href="mailto:' + SUPPORT_EMAIL + '">Contact support</a>'; }
+  else { form = '<form data-form="signin">' + email + pw() + '<button class="btn"' + dis() + '>Sign in</button></form>'; links = link('signup', 'Start a new company account') + link('join', 'Join your company with an invite') + link('forgot', 'Forgot password?') + '<a class="link" href="./" data-home>What is ' + esc(APP_NAME) + '?</a><a class="link" href="contractor/">Are you a contractor? Go to the contractor app</a><a class="link" href="mailto:' + SUPPORT_EMAIL + '">Contact support</a>'; }
   return shell('<div class="brandsub">Work orders, scheduling and invoices for subcontractors.</div>', '<h1 class="sheeth">' + head + '</h1>' + form + '<div class="links">' + links + '</div>');
 }
 function viewOnboard() {                  // signed in, not in a company, and wants to join one
@@ -1089,8 +1185,8 @@ function viewContractor() {
   else if (v === 'details') {
     let link;
     if (c.link_status === 'active') link = '<div class="card"><div class="title">Linked' + (c.linked_name ? ' to ' + esc(c.linked_name) : '') + '</div><p class="mut">This contractor can send work orders straight into your account and sees your responses, completion photos and invoices.</p><button class="btn bad" data-act="unlink" data-confirm="Yes, unlink"' + dis() + '>Unlink</button></div>';
-    else if (c.link_status === 'pending' && c.link_code) link = '<div class="card"><div class="title">Link code</div><div class="pay" style="letter-spacing:.12em;margin:6px 0">' + esc(c.link_code) + '</div><p class="mut">Give this code to your contractor. They enter it in their system (for example Better View Pro). It works once and expires ' + esc(fmtDate(String(c.link_code_expires || '').slice(0, 10))) + '.</p><div class="two"><button class="btn bad" data-act="unlink" data-confirm="Yes, cancel code"' + dis() + '>Cancel code</button><button class="btn ghost" data-act="reload"' + dis() + '>Check status</button></div></div>';
-    else link = '<div class="card"><div class="title">Link this contractor</div><p class="mut">If this contractor uses Better View Pro, linking lets them send work orders straight to you. You create a code and give it to them.</p>' + (canBill() ? '<button class="btn" data-act="linkcode"' + dis() + '>Create link code</button>' : '<div class="mut">Only the owner or a manager can link.</div>') + '</div>';
+    else if (c.link_status === 'pending' && c.link_code) link = '<div class="card"><div class="title">Link code</div><div class="pay" style="letter-spacing:.12em;margin:6px 0">' + esc(c.link_code) + '</div><p class="mut">Give this code to your contractor. They enter it in the Subbit contractor app (subbitcrm.com/contractor). It works once and expires ' + esc(fmtDate(String(c.link_code_expires || '').slice(0, 10))) + '.</p><div class="two"><button class="btn bad" data-act="unlink" data-confirm="Yes, cancel code"' + dis() + '>Cancel code</button><button class="btn ghost" data-act="reload"' + dis() + '>Check status</button></div></div>';
+    else link = '<div class="card"><div class="title">Link this contractor</div><p class="mut">If this contractor uses the Subbit contractor app, linking lets them send work orders straight to you. You create a code and give it to them.</p>' + (canBill() ? '<button class="btn" data-act="linkcode"' + dis() + '>Create link code</button>' : '<div class="mut">Only the owner or a manager can link.</div>') + '</div>';
     const others = S.contractors.filter(x => x.id !== c.id).sort((a, b) => a.name.localeCompare(b.name)), nInv = inv.length;
     const del = '<div class="card"><div class="title">Delete this card</div>' + (mine.length
       ? '<p class="mut" style="margin:4px 0 0">' + esc(c.name) + ' has ' + mine.length + (mine.length === 1 ? ' job' : ' jobs') + (nInv ? ' and ' + nInv + (nInv === 1 ? ' invoice' : ' invoices') : '') + '. They are not deleted with the card.</p><label for="delmove">What happens to them</label><select id="delmove"><option value="">Keep them, with no contractor</option>' + others.map(x => '<option value="' + esc(x.id) + '">Move them to ' + esc(x.name) + '</option>').join('') + '</select>'
