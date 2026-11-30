@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16191d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Subbit GC">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Subbit for contractors</title>
+<meta name="description" content="Subbit for contractors: send work orders to your subcontractors, see the finished work, and approve their invoices.">
+<link rel="canonical" href="https://subbitcrm.com/contractor/">
+<style>
+/* Same graphite, galvanized grey and chalk-line blue as the Subbit sub app. */
+:root{
+  --ink:#16191d;--ink2:#2c333b;--steel:#5d6975;--line:#e1e5ea;--mist:#eef1f4;--field:#f5f7f9;--paper:#fff;
+  --chalk:#1f5ae0;--chalk-d:#1848b8;--chalk-soft:#e8effd;
+  --ok:#19794d;--ok-soft:#e2f4ea;--warn:#8a5a0b;--warn-soft:#fbf0d9;--bad:#b8322a;--bad-soft:#fbe7e5;
+  --disp:"Barlow Semi Condensed","Arial Narrow","Helvetica Neue",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --lift:0 0 0 1px rgba(22,25,29,.05),0 1px 2px rgba(22,25,29,.05),0 6px 16px -8px rgba(22,25,29,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.45 var(--body);color:var(--ink);background:var(--mist);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--chalk);text-decoration-thickness:1px;text-underline-offset:2px}
+#app{max-width:720px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:12px 12px 10px 16px;padding-top:calc(12px + env(safe-area-inset-top));background:rgba(238,241,244,.88);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
+header h1{flex:1;margin:0;font:600 27px/1.1 var(--disp);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;padding-bottom:7px}
+header h1::after{content:"";position:absolute;left:0;bottom:0;width:28px;height:3px;border-radius:2px;background:var(--chalk)}
+.hbtn{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:12px;background:transparent;color:var(--ink2);cursor:pointer}
+.hbtn:active{background:rgba(22,25,29,.07)}
+header .hbtn:first-child{margin-left:-8px}
+main{flex:1;padding:8px 14px 104px}
+
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:center}
+nav .tabs{display:flex;width:100%;max-width:720px}
+.navbrand{display:none}
+nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 8px;border:0;background:none;color:var(--steel);font-size:11px;font-weight:500;cursor:pointer;position:relative}
+nav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+nav button.on{color:var(--chalk);font-weight:650}
+nav button em{position:absolute;top:5px;left:calc(50% + 6px);font-style:normal;font-size:10px;font-weight:700;line-height:15px;min-width:15px;padding:0 4px;border-radius:99px;background:var(--bad);color:#fff}
+
+.card{background:var(--paper);border-radius:16px;padding:15px 16px;margin-bottom:10px;box-shadow:var(--lift)}
+button.card{display:block;width:100%;border:0;text-align:left;cursor:pointer;transition:transform .08s ease}
+button.card:active{transform:scale(.985)}
+.row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.who{display:flex;gap:12px;align-items:center;min-width:0}
+.title{font-weight:650;font-size:16px;line-height:1.3}
+.mut{color:var(--steel);font-size:14px}
+.pre{white-space:pre-wrap}
+.center{text-align:center}
+h2{font:600 17px/1.2 var(--disp);color:var(--ink2);margin:22px 2px 9px;letter-spacing:.005em}
+.empty{text-align:center;color:var(--steel);padding:44px 16px;line-height:1.6}
+
+.mono{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--ink);color:#fff;font:600 17px/1 var(--disp);letter-spacing:.02em}
+.mono.big{width:88px;height:88px;border-radius:24px;font-size:34px}
+.sublogo{flex:none;width:44px;height:44px;border-radius:13px;object-fit:contain;background:var(--mist)}
+
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1;padding:6px 9px;border-radius:8px;white-space:nowrap;background:var(--mist);color:var(--ink2)}
+.pill:empty{display:none}
+.pill[class*="s-"]::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.s-sent,.s-submitted{background:var(--warn-soft);color:var(--warn)}
+.s-accepted,.s-approved{background:var(--chalk-soft);color:var(--chalk-d)}
+.s-complete,.s-paid,.s-active{background:var(--ok-soft);color:var(--ok)}
+.s-declined,.s-cancelled,.s-rejected{background:var(--bad-soft);color:var(--bad)}
+
+.chips{display:flex;gap:2px;background:#e0e4e9;border-radius:13px;padding:3px;margin-bottom:12px}
+.chips button{flex:1;min-width:0;border:0;background:none;border-radius:10px;padding:8px 4px;font-size:13px;font-weight:550;color:var(--ink2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips button.on{background:var(--paper);color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(22,25,29,.12)}
+
+label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:14px 0 6px}
+input,textarea,select{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 13px;background:var(--field);transition:border-color .12s,box-shadow .12s,background .12s}
+input[type=search]{background:var(--paper);box-shadow:var(--lift);border-color:transparent}
+textarea{min-height:84px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--chalk);background:var(--paper);box-shadow:0 0 0 3px var(--chalk-soft)}
+button:focus-visible,a:focus-visible,.filebtn:focus-within{outline:2px solid var(--chalk);outline-offset:2px}
+::placeholder{color:#8c96a1}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px 16px;margin-top:12px;font-weight:650;font-size:16px;text-align:center;cursor:pointer;background:var(--chalk);color:#fff;transition:transform .08s ease,background .12s}
+.btn:active{transform:scale(.985);background:var(--chalk-d)}
+.btn.ok{background:var(--ok)}
+.btn.bad{background:var(--bad-soft);color:var(--bad)}
+.btn.ghost{background:var(--chalk-soft);color:var(--chalk-d)}
+.btn[disabled]{opacity:.55;cursor:default}
+.two{display:flex;gap:10px}.two .btn{flex:1}.two input{flex:1;min-width:0}
+.link{background:none;border:0;padding:8px 0;color:var(--chalk);font-size:15px;font-weight:550;cursor:pointer;text-decoration:none}
+.filebtn{position:relative;overflow:hidden;cursor:pointer;margin-top:12px}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+label.link.filebtn{margin:0;display:inline-block}
+.msg{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px;font-weight:500}
+.msg.err{background:var(--bad-soft);color:#7d1f19}.msg.good{background:var(--ok-soft);color:#0f5132}.msg.note{background:var(--chalk-soft);color:#143a8f}
+.demo{background:var(--ink);color:#d7dde4;font-size:12px;font-weight:600;text-align:center;padding:5px 10px;letter-spacing:.02em}
+.code{font:600 26px/1.2 var(--disp);letter-spacing:.14em;text-transform:uppercase;text-align:center}
+
+.pay{font:600 28px/1.15 var(--disp);letter-spacing:-.005em}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}
+.stats .card{margin:0;padding:12px 10px}
+.stats b{display:block;font:600 20px/1.2 var(--disp);margin-top:2px}
+.ccard .title{font-size:17px}
+.cstats{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.cstats div{flex:1;min-width:0}
+.cstats b{display:block;font:600 20px/1.15 var(--disp)}
+.cstats span{font-size:12px;color:var(--steel)}
+
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.photos a,.photos .ph{display:block;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#dfe4ea;position:relative}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.photos .ph button{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(22,25,29,.78);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+
+.doc{background:var(--paper);border-radius:16px;padding:18px 16px;margin-bottom:12px;box-shadow:var(--lift)}
+.dochead{display:flex;justify-content:space-between;gap:14px;margin-bottom:16px}
+.doclogo{display:block;max-height:54px;max-width:150px;margin-bottom:8px;object-fit:contain}
+.doctitle{font:600 19px/1.2 var(--disp)}
+.docmeta{text-align:right;font-size:14px;min-width:38%}
+.docmeta b{display:block;font:700 15px/1 var(--disp);letter-spacing:.14em}
+.docmeta span,.lbl{display:block;font-size:12px;font-weight:600;color:var(--steel);margin-top:9px}
+table.lines thead th{background:var(--ink);color:#fff;padding:9px 10px;font-size:12px;font-weight:600;border:0}
+table.lines thead th:first-child{border-radius:8px 0 0 8px}table.lines thead th:last-child{border-radius:0 8px 8px 0}
+table.lines td{padding:11px 10px;border-bottom:1px dashed #ccd2d9}
+table.lines tbody tr:nth-child(even){background:#f1f3f5}
+.det{white-space:pre-wrap;color:var(--ink2);font-size:14px}
+.totals{margin-left:auto;max-width:300px;margin-top:12px}
+.totals div{display:flex;justify-content:space-between;padding:8px 10px;font-size:14px}
+.totals .due{background:var(--mist);border-radius:10px;font:600 19px/1.2 var(--disp);align-items:center}
+.li{border-radius:14px;padding:12px;margin-top:10px;background:var(--mist)}
+.li input,.li textarea{background:var(--paper)}
+
+.authwrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--ink) repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 27px,rgba(255,255,255,.055) 27px 28px)}
+.brand{padding:calc(46px + env(safe-area-inset-top)) 24px 30px;color:#fff}
+.brandname{display:flex;align-items:center;gap:8px;margin-left:-6px;font:700 42px/1 var(--disp);letter-spacing:-.01em}
+.brandtag{align-self:flex-end;margin:0 0 5px 4px;font:600 14px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase;color:#8fb0ff}
+.brandsub{color:#aeb7c1;font-size:15px;margin-top:14px;max-width:32ch}
+.sheet{flex:1;background:var(--paper);border-radius:26px 26px 0 0;padding:26px 22px 40px}
+.sheeth{font:600 26px/1.15 var(--disp);margin:0 0 6px}
+.links{display:flex;flex-direction:column;align-items:flex-start;margin-top:16px}
+.steps{display:flex;gap:6px;margin-top:22px}
+.steps i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.18)}
+.steps i.on{background:var(--chalk)}
+.steps+.brandsub{margin-top:10px}
+.logodrop{display:grid;place-items:center;height:150px;margin:16px 0 4px;border-radius:18px;background:var(--mist)}
+.logodrop img{max-width:70%;max-height:110px;object-fit:contain}
+.acctlogo{width:44px;height:44px;border-radius:12px;object-fit:contain;background:var(--mist);flex:none}
+.trial{background:var(--chalk-soft);box-shadow:none;color:#143a8f}.trial .mut{color:#2c4f9e}.trial svg{flex:none}
+.trial.warn{background:var(--bad-soft);color:#7d1f19}.trial.warn .mut{color:#8f2a23}
+.plan{margin:16px 0 4px;padding:16px;border-radius:16px;background:var(--mist)}
+.card .plan{margin-top:0}
+.planprice{display:flex;align-items:baseline;gap:8px}
+.planprice b{font:700 46px/1 var(--disp);letter-spacing:-.02em}
+.planprice span{font:600 18px/1 var(--disp);color:var(--steel)}
+.plan ul{margin:12px 0 0;padding:0;list-style:none}
+.plan li{position:relative;padding:5px 0 5px 24px;font-size:15px}
+.plan li::before{content:"";position:absolute;left:3px;top:11px;width:10px;height:5px;border-left:2px solid var(--chalk);border-bottom:2px solid var(--chalk);transform:rotate(-45deg)}
+.waiting{background:var(--warn-soft);box-shadow:none;color:#5c3b05}.waiting .mut{color:#7a5310}.waiting svg{flex:none}
+.linkbox{margin-top:12px;padding:11px 12px;border-radius:12px;background:var(--mist);font-size:14px;-webkit-user-select:all;user-select:all}
+a.btn{text-decoration:none}
+.bigcheck{width:68px;height:68px;border-radius:50%;background:var(--ok-soft);color:var(--ok);font-size:36px;line-height:68px;margin:14px auto 12px}
+ol.how{margin:8px 0 0;padding-left:20px;color:var(--ink2);font-size:15px}
+ol.how li{margin:5px 0}
+.legal{font-size:13px;color:var(--steel);margin:12px 0 0}
+
+.busybar{position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden;background:var(--chalk-soft)}
+.busybar::after{content:"";position:absolute;top:0;bottom:0;width:40%;border-radius:2px;background:var(--chalk);animation:slide 1s ease-in-out infinite}
+#app>.busybar{position:fixed;top:0;bottom:auto;z-index:9}
+@keyframes slide{from{left:-40%}to{left:100%}}
+.btn.armed{background:var(--bad);color:#fff}
+.link.armed{color:var(--bad)}
+
+@media (min-width:900px){
+  #app{max-width:none;display:block}
+  nav{top:0;bottom:0;left:0;right:auto;width:232px;border-top:0;border-right:1px solid var(--line);background:var(--paper);padding:26px 14px;display:block}
+  nav .tabs{flex-direction:column;gap:4px;max-width:none}
+  .navbrand{display:flex;align-items:center;gap:8px;font:700 26px/1 var(--disp);letter-spacing:-.01em;padding:0 8px 4px}
+  .navtag{display:block;font:600 12px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--chalk);padding:0 8px 20px 50px}
+  nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 12px;border-radius:12px;font-size:15px}
+  nav button.on{background:var(--chalk-soft)}
+  nav button em{position:static;margin-left:auto}
+  .inapp header,.inapp main,.inapp .demo{margin-left:232px}
+  header{padding:22px 40px 12px}
+  header h1{font-size:32px}
+  .inapp main{padding:10px 40px 60px;max-width:860px}
+  .authwrap{margin:0;align-items:center;justify-content:center;padding:40px 20px;background-size:auto}
+  .authwrap .brand{width:100%;max-width:460px;padding:0 6px 26px}
+  .authwrap .sheet{flex:none;width:100%;max-width:460px;border-radius:26px;padding:30px 30px 34px}
+  .stats{max-width:560px}
+}
+@media (max-width:899px){.navtag{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.busybar::after{animation:none;width:100%;left:0}}
+@media print{header,nav,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.inapp main{margin:0}.doc{box-shadow:none;border-radius:0;padding:0}table.lines thead th,table.lines tbody tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}table.lines tbody tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* =====================================================================
+   Subbit for contractors — phase 1. Single file, no build step, plain fetch to Supabase (no SDK).
+   Backend: the SUBBIT Supabase project, with contractor-app-MIGRATION.sql run on top of the sub app's schema.
+
+   A contractor links a subcontractor with a one-time code the sub creates in Subbit, then:
+     sends work orders  ->  the sub accepts or declines, does the work, completes it with photos
+     reviews the sub's invoice  ->  approve or send back, then mark paid
+   This app never reads a table. Every call is one of the gc_* functions.
+
+   Add ?demo=1 to the address for DEMO MODE (sample data in memory, nothing saved).
+   ===================================================================== */
+const APP_NAME = 'Subbit', APP_TAG = 'Contractor';
+const SUPPORT_EMAIL = 'support@subbitcrm.com';
+const SUB_APP_URL = 'https://subbitcrm.com/';
+/* ---- subscription settings ----
+   Paste the contractor Stripe Payment Link below when it exists. It must be its own payment link whose
+   "after payment" redirect is https://subbitcrm.com/contractor/?paid=1 (the sub app's link sends people to the sub app).
+   Billing stays off for everyone until app_settings.gc_billing_enforced is turned on in the database. */
+const PRICE_MONTHLY = 75, PRICE_YEARLY = 750, TRIAL_DAYS = 3;
+const STRIPE_LINK_MONTHLY = '';
+const STRIPE_LINK_YEARLY = '';
+const STRIPE_PORTAL_URL = 'https://billing.stripe.com/p/login/14AcN5e1y3jiaN79wz7g400';
+const SB_URL = 'https://uirtgwirsaddtolzahjx.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpcnRnd2lyc2FkZHRvbHphaGp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MzY5MDcsImV4cCI6MjExMTIxMjkwN30.JaLclDcIKkuzdtSpI8sBRmnx5nSbP_tuem2lUfj8XH4'; // anon (public) key, same project as the sub app
+const PHOTO_BUCKET = 'wo-photos';
+const SESSION_KEY = 'subbit_gc_session_v1';      // separate from the sub app's login on the same site
+const DEMO = !SB_URL || !SB_KEY || /[?&]demo=1\b/.test(location.search);
+const SITE_URL = location.origin + location.pathname;
+
+const S = { view: 'loading', authMode: 'signin', setupStep: 1, tab: 'subs', stack: [], edit: null, detailId: null, draft: null, sview: 'jobs',
+  filter: 'open', search: '', session: null, me: null, company: null, billing: null, justPaid: false, subs: [], orders: [],
+  msg: null, busy: false, form: null };
+
+/* ---------- helpers ---------- */
+const $app = document.getElementById('app');
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cents = v => { const n = Math.round(Number(v) * 100); return Number.isFinite(n) ? n : 0; };
+const money = c => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+function parseMoney(str, allowZero) {      // deterministic: digits, optional 1-2 decimals; returns integer cents or null
+  const t = String(str == null ? '' : str).replace(/[$,\s]/g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  const [d, f = ''] = t.split('.');
+  const c = parseInt(d, 10) * 100 + parseInt((f + '00').slice(0, 2), 10);
+  return c > 0 || allowZero ? c : null;
+}
+function parseQty(str) {                   // up to 3 decimals; returns thousandths or null
+  const t = String(str == null ? '' : str).replace(/[,\s]/g, '');
+  if (!/^\d+(\.\d{1,3})?$/.test(t)) return null;
+  const [d, f = ''] = t.split('.');
+  return parseInt(d, 10) * 1000 + parseInt((f + '000').slice(0, 3), 10);
+}
+// same rounding as the database: each line is rate x qty, rounded half-up to the cent
+const lineCents = l => { const r = parseMoney(l.rate, true), q = parseQty(l.qty); return r == null || q == null ? 0 : Math.floor((r * q + 500) / 1000); };
+const qtyText = l => (l.qty == null || l.qty === '' ? '' : String(l.qty)) + (l.unit ? ' ' + l.unit : '');
+const blankLine = () => ({ desc: '', detail: '', qty: '', unit: '' });
+const cleanLines = lines => (lines || []).filter(l => String(l.desc || '').trim()).map(l => ({
+  desc: String(l.desc).trim(), detail: String(l.detail || '').trim(), unit: String(l.unit || '').trim(),
+  qty: parseQty(l.qty) == null ? null : Number(String(l.qty).replace(/[,\s]/g, '')) }));
+const ymd = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d.getFullYear(), d.getMonth(), d.getDate()); };
+function fmtDate(d) {
+  if (!d) return 'No date set';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d); if (!m) return String(d);
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+const ORDER_LABEL = { sent: 'Waiting on sub', accepted: 'Scheduled', declined: 'Declined', complete: 'Complete', cancelled: 'Cancelled' };
+const PAY_LABEL = { submitted: 'To review', approved: 'Approved', paid: 'Paid', rejected: 'Sent back' };
+const ERR = {
+  not_authenticated: 'Your session expired. Sign in again.',
+  not_allowed: 'This login does not have a contractor account yet.',
+  already_has_company: 'This login already has a contractor account.',
+  company_name_required: 'Enter your company name.',
+  display_name_required: 'Enter your name.',
+  logo_invalid: 'That logo could not be saved. Try uploading it again.',
+  invalid_code: 'That code was not found, was already used, or has expired. Ask your sub for a new one.',
+  already_linked_sub: 'You are already linked to this subcontractor.',
+  sub_not_linked: 'This subcontractor is not linked to you anymore. Ask them for a new link code.',
+  title_required: 'Give the job a title.',
+  amount_invalid: 'Enter the sub’s pay as a number, like 1250 or 1250.00.',
+  too_long: 'That is too much for one work order. Shorten the notes, or use fewer lines or photos.',
+  locked_complete: 'This work order is complete or cancelled and can no longer be changed.',
+  not_found: 'That record was not found.',
+  not_found_or_complete: 'This work order is already complete or cancelled.',
+  not_found_or_wrong_state: 'That invoice has already been answered. Refresh to see where it stands.',
+  status_invalid: 'That is not a valid invoice status.',
+  subscription_required: 'Your company needs an active subscription to keep using Subbit.',
+  '42501': 'Permission denied. Sign out and back in, then try again.',
+  PGRST202: 'The database is not set up for the contractor app yet. Run contractor-app-MIGRATION.sql, then try again.',
+  '42883': 'The database is not set up for the contractor app yet. Run contractor-app-MIGRATION.sql, then try again.'
+};
+const errText = e => ERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.';
+function appErr(code, message) { const e = new Error(message || code); e.code = code; return e; }
+
+/* ---------- Supabase REST (no SDK) ---------- */
+function saveSession(s) { S.session = s; try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch (_) {} }
+function loadSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) { return null; } }
+function toSession(j) { return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (Number(j.expires_in) || 3600), user: { id: j.user.id, email: j.user.email } }; }
+async function authCall(path, body) {
+  const r = await fetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw appErr('auth', j.error_description || j.msg || j.message || 'That did not work. Check your details and try again.');
+  return j;
+}
+async function refreshSession() {
+  if (!S.session || !S.session.refresh_token) throw appErr('not_authenticated');
+  try { saveSession(toSession(await authCall('token?grant_type=refresh_token', { refresh_token: S.session.refresh_token }))); }
+  catch (_) { saveSession(null); throw appErr('not_authenticated'); }
+}
+const sb = {
+  async req(path, opt = {}, retried) {
+    if (S.session && S.session.expires_at - 60 < Date.now() / 1000 && !retried) await refreshSession();
+    const headers = Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + (S.session ? S.session.access_token : SB_KEY) }, opt.headers || {});
+    let body = opt.body;
+    if (body !== undefined && !(body instanceof Blob)) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(body); }
+    const r = await fetch(SB_URL + path, { method: opt.method || 'GET', headers, body });
+    if (r.status === 401 && !retried) { await refreshSession(); return sb.req(path, opt, true); }
+    const text = await r.text(); let j = null; try { j = text ? JSON.parse(text) : null; } catch (_) {}
+    if (!r.ok) throw appErr((j && j.code) || 'http_' + r.status, (j && (j.message || j.msg || j.error)) || ('Request failed (' + r.status + ').'));
+    return j;
+  },
+  async rpc(name, args) {
+    const j = await sb.req('/rest/v1/rpc/' + name, { method: 'POST', body: args || {} });
+    if (j && j.error) throw appErr(j.error);
+    return j;
+  }
+};
+const publicUrl = path => SB_URL + '/storage/v1/object/public/' + PHOTO_BUCKET + '/' + String(path).split('/').map(encodeURIComponent).join('/');
+// a photo is {url} (a job photo this contractor attached) or {path} (uploaded by the sub at completion)
+function photoUrl(p) { const v = p.url || p.path || ''; return /^(https:|data:|blob:)/.test(v) ? v : publicUrl(v); }
+function toImage(file, max, type) {        // downscale and re-encode in the browser before upload
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(appErr('photo', 'Could not read that photo.')), type, 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(appErr('photo', 'Could not read that photo. Try a JPG or PNG.')); };
+    img.src = url;
+  });
+}
+
+/* ---------- data layer (live) ---------- */
+const live = {
+  async signIn(email, password) { saveSession(toSession(await authCall('token?grant_type=password', { email, password }))); },
+  async signUp(email, password) {
+    const j = await authCall('signup?redirect_to=' + encodeURIComponent(SITE_URL), { email, password });
+    if (j.access_token) { saveSession(toSession(j)); return true; }
+    return false;                          // email confirmation is on: the link brings them back signed in
+  },
+  recover: email => authCall('recover?redirect_to=' + encodeURIComponent(SITE_URL), { email }),
+  setPassword: password => sb.req('/auth/v1/user', { method: 'PUT', body: { password } }),
+  async sessionFromLink(p) {
+    S.session = { access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_at: Math.floor(Date.now() / 1000) + (Number(p.get('expires_in')) || 3600), user: {} };
+    const u = await sb.req('/auth/v1/user');
+    S.session.user = { id: u.id, email: u.email }; saveSession(S.session);
+  },
+  async loadMe() { const r = await sb.rpc('gc_me'); S.me = r.profile || null; S.company = r.company || null; S.billing = r.billing || null; },
+  async loadData() { const r = await sb.rpc('gc_data'); S.subs = r.subs || []; S.orders = r.work_orders || []; },
+  createCompany: (name, display) => sb.rpc('gc_signup', { p_company_name: name, p_display_name: display }),
+  saveProfile: f => sb.rpc('gc_profile_save', { p_company_name: f.company == null ? null : f.company, p_display_name: f.display == null ? null : f.display,
+    p_phone: f.phone == null ? null : f.phone, p_email: f.email == null ? null : f.email, p_address: f.address == null ? null : f.address,
+    p_logo_path: f.logo_path == null ? null : f.logo_path, p_setup_done: f.setup_done == null ? null : f.setup_done }),
+  async uploadLogo(file) {
+    const png = /png|svg|webp|gif/i.test(file.type), blob = await toImage(file, 600, png ? 'image/png' : 'image/jpeg');
+    const path = 'gc/' + S.company.id + '/logo/' + uuid() + (png ? '.png' : '.jpg');
+    await sb.req('/storage/v1/object/' + PHOTO_BUCKET + '/' + path, { method: 'POST', body: blob, headers: { 'Content-Type': png ? 'image/png' : 'image/jpeg' } });
+    await live.saveProfile({ logo_path: path });
+  },
+  claim: code => sb.rpc('gc_link_claim', { p_code: code }),
+  unlink: cid => sb.rpc('gc_unlink', { p_contractor_id: cid }),
+  async saveOrder(id, d, onProgress) {     // new photos upload first; each one moves into d.photos so a retry never uploads it twice
+    const n = d.files.length; let i = 0;
+    while (d.files.length) {
+      if (onProgress) onProgress(++i, n);
+      const blob = await toImage(d.files[0].file, 1600, 'image/jpeg');
+      const path = 'gc/' + S.company.id + '/jobs/' + uuid() + '.jpg';
+      await sb.req('/storage/v1/object/' + PHOTO_BUCKET + '/' + path, { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' } });
+      URL.revokeObjectURL(d.files[0].url); d.files.shift(); d.photos.push({ url: publicUrl(path), caption: '' });
+    }
+    return sb.rpc('gc_wo_save', { p_id: id || null, p_contractor_id: d.contractor_id || null, p_title: d.title.trim(), p_address: d.address.trim(), p_scope: d.scope.trim(),
+      p_line_items: cleanLines(d.lines), p_photos: d.photos, p_pay_amount: parseMoney(d.pay, true) / 100, p_scheduled_date: d.scheduled_date || null });
+  },
+  cancelOrder: id => sb.rpc('gc_wo_cancel', { p_id: id }),
+  setPay: (id, status) => sb.rpc('gc_pay_set', { p_work_order_id: id, p_status: status }),
+  signOut() { saveSession(null); }
+};
+
+/* ---------- data layer (demo: sample data, same rules and error codes as the server functions) ---------- */
+const swatch = (label, color) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="' + color + '"/><text x="150" y="158" font-family="sans-serif" font-size="22" fill="#fff" text-anchor="middle">' + label + '</text></svg>');
+const demoDb = {
+  user: null,
+  subs: [
+    { contractor_id: 'c-1', sub_company_id: 'sc-1', name: 'Demo Siding Crew LLC', phone: '555-0142', email: 'office@example.com', address: '200 Sample Rd, Anytown, WI', logo_path: null, link_status: 'active', linked_at: day(-40) },
+    { contractor_id: 'c-2', sub_company_id: 'sc-2', name: 'Example Gutter Co', phone: '555-0177', email: 'jobs@example.com', address: '', logo_path: null, link_status: 'active', linked_at: day(-12) }
+  ],
+  orders: [
+    { id: 'wo-1', contractor_id: 'c-1', sub_company_id: 'sc-1', sub_name: 'Demo Siding Crew LLC', title: 'Vinyl siding, 18 sq', address: '123 Sample St, Anytown, WI', scope: 'Remove existing aluminum. Install house wrap and D4 vinyl, all four elevations. Material is on site.', line_items: [{ desc: 'Vinyl siding D4', detail: 'All elevations', qty: 18, unit: 'sq' }, { desc: 'Outside corners', detail: '', qty: 6, unit: 'ea' }], photos: [{ url: swatch('Front elevation', '#64748b'), caption: 'Front' }], pay_amount: 3600, scheduled_date: day(4), status: 'sent', pay_request: null },
+    { id: 'wo-2', contractor_id: 'c-2', sub_company_id: 'sc-2', sub_name: 'Example Gutter Co', title: 'Gutters, 5" K-style', address: '456 Example Ave, Anytown, WI', scope: 'Remove existing. 5" seamless aluminum, 2x3 downspouts, 4 drops.', line_items: [{ desc: 'Gutters and downspouts', detail: "148' gutters\n40' downs", qty: 188, unit: 'lf' }], photos: [], pay_amount: 1410, scheduled_date: day(7), status: 'accepted', pay_request: null },
+    { id: 'wo-3', contractor_id: 'c-1', sub_company_id: 'sc-1', sub_name: 'Demo Siding Crew LLC', title: 'Soffit and fascia wrap', address: '12 Test Ct, Anytown, WI', scope: 'Wrap fascia in coil, vented soffit on front elevation.', line_items: [{ desc: 'Vented soffit', detail: '', qty: 60, unit: 'lf' }, { desc: 'Fascia wrap', detail: '', qty: 140, unit: 'lf' }], photos: [], pay_amount: 880, scheduled_date: day(-6), status: 'complete', completion_photos: [{ url: swatch('Completed', '#15803d'), caption: '' }], completion_notes: 'Done. Replaced two rotted fascia boards on the north side.', completed_at: day(-5),
+      pay_request: { amount: 955, notes: 'Includes two fascia boards replaced.', status: 'submitted', invoice_number: 'INV-1042', invoice_date: day(-4), due_terms: 'Net 15', po: '12 Test Ct', line_items: [{ desc: 'Vented soffit', detail: '', qty: '60', unit: 'lf', rate: '3.00' }, { desc: 'Fascia wrap', detail: '', qty: '140', unit: 'lf', rate: '5.00' }, { desc: 'Replace fascia board', detail: 'North side', qty: '2', unit: 'ea', rate: '37.50' }] } },
+    { id: 'wo-4', contractor_id: 'c-2', sub_company_id: 'sc-2', sub_name: 'Example Gutter Co', title: 'Gutter guards, rear', address: '789 Placeholder Rd, Anytown, WI', scope: '', line_items: [{ desc: 'Gutter guards', detail: '', qty: 64, unit: 'lf' }], photos: [], pay_amount: 384, scheduled_date: day(-15), status: 'complete', completion_photos: [{ url: swatch('Completed', '#15803d'), caption: '' }], completion_notes: '', completed_at: day(-14),
+      pay_request: { amount: 384, notes: '', status: 'approved', invoice_number: 'G-208', invoice_date: day(-13), due_terms: 'On receipt', po: '', line_items: [{ desc: 'Gutter guards', detail: '', qty: '64', unit: 'lf', rate: '6.00' }] } },
+    { id: 'wo-5', contractor_id: 'c-1', sub_company_id: 'sc-1', sub_name: 'Demo Siding Crew LLC', title: 'Siding repair, north wall', address: '77 Sample Way, Anytown, WI', scope: 'Replace 2 sq damaged vinyl.', line_items: [{ desc: 'Vinyl siding D4', detail: '', qty: 2, unit: 'sq' }], photos: [], pay_amount: 400, scheduled_date: day(2), status: 'declined', decline_reason: 'Booked that day. Can do the following Monday.', pay_request: null }
+  ],
+  billing: { enforced: true, access: true, exempt: false, status: 'trialing', trial_ends_at: new Date(Date.now() + 2.5 * 864e5).toISOString(), current_period_end: null, plan: null, has_customer: false }
+};
+const wait = () => new Promise(r => setTimeout(r, 120));
+const dOrder = id => demoDb.orders.find(x => x.id === id);
+const demo = {
+  async signIn() { await wait(); S.session = { user: { id: 'demo', email: 'you@example.com' } }; demoDb.user = demoDb.user || { company: 'Demo General Contracting', name: 'Demo User', phone: '555-0100', email: 'you@example.com', address: '100 Sample Pkwy, Anytown, WI', logo: '', setup_done: true }; },
+  async signUp() { await wait(); S.session = { user: { id: 'demo', email: 'you@example.com' } }; demoDb.user = null; return true; },
+  async recover() { await wait(); },
+  async setPassword() { await wait(); },
+  async loadMe() {
+    const u = demoDb.user;
+    S.me = u ? { id: 'demo', role: 'owner', display_name: u.name, email: 'you@example.com' } : null;
+    S.company = u ? { id: 'demo-gc', name: u.company, phone: u.phone || '', email: u.email || '', address: u.address || '', logo_path: u.logo || '', setup_done: !!u.setup_done } : null;
+    S.billing = u ? Object.assign({}, demoDb.billing) : null;
+  },
+  async loadData() { await wait(); S.subs = demoDb.subs.map(s => ({ ...s })); S.orders = demoDb.orders.map(o => ({ ...o, pay_request: o.pay_request ? { ...o.pay_request } : null })); },
+  async createCompany(name, display) { if (!name) throw appErr('company_name_required'); if (!display) throw appErr('display_name_required'); demoDb.user = { company: name, name: display }; },
+  async saveProfile(f) { await wait(); const u = demoDb.user; if (f.company != null) { if (!f.company) throw appErr('company_name_required'); u.company = f.company; } if (f.display != null) { if (!f.display) throw appErr('display_name_required'); u.name = f.display; }
+    ['phone', 'email', 'address'].forEach(k => { if (f[k] != null) u[k] = f[k]; }); if (f.logo_path != null) u.logo = f.logo_path; if (f.setup_done != null) u.setup_done = f.setup_done; },
+  async uploadLogo(file) { await wait(); demoDb.user.logo = URL.createObjectURL(file); },
+  async claim(code) { await wait(); if (String(code).replace(/[^A-Za-z0-9]/g, '').length !== 10) throw appErr('invalid_code'); const n = demoDb.subs.length + 1; demoDb.subs.push({ contractor_id: 'c-' + n, sub_company_id: 'sc-' + n, name: 'New Linked Sub ' + n, phone: '555-01' + (50 + n), email: '', address: '', logo_path: null, link_status: 'active', linked_at: day(0) }); return { sub_company_name: 'New Linked Sub ' + n, sub_company_id: 'sc-' + n }; },
+  async unlink(cid) { await wait(); const s = demoDb.subs.find(x => x.contractor_id === cid && x.link_status === 'active'); if (!s) throw appErr('not_found'); s.link_status = 'revoked'; },
+  async saveOrder(id, d) {
+    await wait(); if (!d.title.trim()) throw appErr('title_required');
+    d.files.forEach(f => d.photos.push({ url: f.url, caption: '' })); d.files.length = 0;
+    const row = { title: d.title.trim(), address: d.address.trim(), scope: d.scope.trim(), line_items: cleanLines(d.lines), photos: d.photos.slice(), pay_amount: parseMoney(d.pay, true) / 100, scheduled_date: d.scheduled_date || null, status: 'sent', decline_reason: null };
+    if (id) { const o = dOrder(id); if (!o) throw appErr('sub_not_linked'); if (['complete', 'cancelled'].includes(o.status)) throw appErr('locked_complete'); Object.assign(o, row); return { id }; }
+    const s = demoDb.subs.find(x => x.contractor_id === d.contractor_id && x.link_status === 'active'); if (!s) throw appErr('sub_not_linked');
+    const nid = uuid(); demoDb.orders.unshift(Object.assign({ id: nid, contractor_id: s.contractor_id, sub_company_id: s.sub_company_id, sub_name: s.name, pay_request: null }, row)); return { id: nid };
+  },
+  async cancelOrder(id) { await wait(); const o = dOrder(id); if (!o || !['sent', 'accepted', 'declined'].includes(o.status)) throw appErr('not_found_or_complete'); o.status = 'cancelled'; },
+  async setPay(id, status) { await wait(); const o = dOrder(id), p = o && o.pay_request; if (!p || !((['approved', 'rejected'].includes(status) && p.status === 'submitted') || (status === 'paid' && p.status === 'approved'))) throw appErr('not_found_or_wrong_state'); p.status = status; },
+  signOut() { S.session = null; }
+};
+const api = DEMO ? demo : live;
+
+/* ---------- derived ---------- */
+const billingOn = () => !!(S.billing && S.billing.enforced && !S.billing.exempt);
+const locked = () => !!(S.billing && S.billing.enforced && S.billing.access === false);
+const daysUntil = iso => iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 864e5)) : null;
+const longDate = iso => iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+const payLink = base => base + (base.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(S.company.id);
+const subById = id => S.subs.find(s => s.sub_company_id === id) || null;
+const subName = o => (subById(o.sub_company_id) || {}).name || o.sub_name || 'Subcontractor';
+const linkedSubs = () => S.subs.filter(s => s.link_status === 'active');
+const isOpen = o => ['sent', 'accepted', 'declined'].includes(o.status);
+const byDate = (a, b) => String(a.scheduled_date || '9999').localeCompare(String(b.scheduled_date || '9999'));
+const toReview = () => S.orders.filter(o => o.pay_request && o.pay_request.status === 'submitted');
+const declined = () => S.orders.filter(o => o.status === 'declined');
+const ico = d => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const ICON = {
+  subs: ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.6 3.4-5.5 6.5-5.5s5.5 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 5.2"/>'),
+  jobs: ico('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>'),
+  invoices: ico('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/>'),
+  account: ico('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+  back: ico('<path d="M15 5l-7 7 7 7"/>'),
+  refresh: ico('<path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/>'),
+  chev: ico('<path d="M9 5l7 7-7 7"/>')
+};
+const LOGO = (fg, ac, size) => '<svg viewBox="0 0 96 96" width="' + size + '" height="' + size + '" aria-hidden="true"><path d="M57 69H22" fill="none" stroke="' + ac + '" stroke-width="12" stroke-linecap="round"/><path d="M70 27H39a10.5 10.5 0 0 0 0 21h18a10.5 10.5 0 0 1 0 21" fill="none" stroke="' + fg + '" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const logoUrl = () => S.company && S.company.logo_path ? photoUrl({ path: S.company.logo_path }) : '';
+const subBadge = s => s && s.logo_path ? '<img class="sublogo" src="' + esc(photoUrl({ path: s.logo_path })) + '" alt="">' : '<div class="mono" aria-hidden="true">' + esc(initials(s && s.name)) + '</div>';
+const TABS = [['subs', ICON.subs, 'Subs'], ['jobs', ICON.jobs, 'Work orders'], ['invoices', ICON.invoices, 'Invoices'], ['account', ICON.account, 'Account']];
+const INVITE_TEXT = () => 'I send work orders through Subbit. Create your account at ' + SUB_APP_URL + ' then add ' + ((S.company && S.company.name) || 'my company') + ' as a contractor. Open that card, go to Details, tap "Create link code" and send me the code.';
+
+/* ---------- views ---------- */
+const msgHtml = () => S.msg ? '<div class="msg ' + S.msg.kind + ' noprint" role="status">' + esc(S.msg.text) + '</div>' : '';
+const demoBar = () => DEMO ? '<div class="demo">DEMO MODE: sample data, nothing is saved</div>' : '';
+const dis = () => S.busy ? ' disabled' : '';
+const field = (id, name, label, val, extra) => '<label for="' + id + '">' + label + '</label><input id="' + id + '" name="' + name + '" value="' + esc(val) + '" ' + (extra || '') + '>';
+const dfield = (id, key, label, extra) => '<label for="' + id + '">' + label + '</label><input id="' + id + '" data-d="' + key + '" value="' + esc(S.draft[key]) + '" ' + (extra || '') + '>';
+const pill = (cls, text) => '<span class="pill ' + cls + '">' + esc(text) + '</span>';
+const busyBar = () => S.busy ? '<div class="busybar" role="progressbar" aria-label="Working"></div>' : '';
+const LEGAL = '<p class="legal">By creating an account you agree to the <a href="../terms.html" target="_blank" rel="noopener">Terms</a> and <a href="../privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>';
+const brandHtml = size => LOGO('#fff', '#4d83ff', size) + esc(APP_NAME) + '<span class="brandtag">' + esc(APP_TAG) + '</span>';
+const shell = (top, body) => demoBar() + busyBar() + '<div class="authwrap"><div class="brand"><div class="brandname">' + brandHtml(52) + '</div>' + top + '</div><main class="sheet">' + msgHtml() + body + '</main></div>';
+
+function viewAuth() {
+  const m = S.authMode, d = DEMO;
+  const email = field('em', 'email', 'Email', d ? 'you@example.com' : '', 'type="email" autocomplete="email" required');
+  const pw = n => field('pw', 'password', n ? 'New password' : 'Password', d ? 'demo-only' : '', 'type="password" required minlength="6" autocomplete="' + (m === 'signin' ? 'current-password' : 'new-password') + '"');
+  const link = (mode, t) => '<button class="link" data-act="authmode" data-id="' + mode + '">' + t + '</button>';
+  let head = 'Sign in', form, links = link('signin', 'Back to sign in');
+  if (m === 'confirmed') {
+    head = 'Email confirmed'; links = '';
+    form = '<div class="center"><div class="bigcheck" aria-hidden="true">✓</div><p class="mut">' + esc(S.session && S.session.user.email) + ' is confirmed and you are signed in.</p><button class="btn" data-act="confirmcontinue"' + dis() + '>Continue</button></div>';
+  } else if (m === 'checkemail') {
+    head = 'Check your email';
+    form = '<p>We sent a confirmation link to <b>' + esc(S.form && S.form.email) + '</b>. Tap it to confirm your email and finish setup.</p><p class="mut">Open the link on this same phone or computer. Nothing there? Check spam. If you already have a Subbit login with this email, go back and sign in with it instead.</p>';
+  } else if (m === 'signup') {
+    head = 'Create your contractor account';
+    form = '<form data-form="signup"><p class="mut" style="margin:0">You will set up your company right after this. Already have a Subbit login? Sign in with it instead; one login works for both apps.</p>' + email + pw() + '<button class="btn"' + dis() + '>Create account</button>' + LEGAL + '</form>';
+  } else if (m === 'forgot') { head = 'Reset your password'; form = '<form data-form="forgot"><p class="mut" style="margin:0">We will email you a link to set a new password.</p>' + email + '<button class="btn"' + dis() + '>Send reset link</button></form>'; }
+  else if (m === 'newpw') { head = 'Choose a new password'; links = ''; form = '<form data-form="newpw"><p class="mut" style="margin:0">For ' + esc(S.session && S.session.user.email) + '.</p>' + pw(true) + '<button class="btn"' + dis() + '>Save password</button></form>'; }
+  else {
+    form = '<form data-form="signin">' + email + pw() + '<button class="btn"' + dis() + '>Sign in</button></form>';
+    links = link('signup', 'Create a contractor account') + link('forgot', 'Forgot password?') + '<a class="link" href="../">Are you a subcontractor? Go to Subbit</a><a class="link" href="mailto:' + SUPPORT_EMAIL + '">Contact support</a>';
+  }
+  return shell('<div class="brandsub">Send work orders to your subs, see the finished work, and approve their invoices.</div>', '<h1 class="sheeth">' + head + '</h1>' + form + '<div class="links">' + links + '</div>');
+}
+
+/* ---------- subscription screens ---------- */
+function planBox() {
+  return '<div class="plan"><div class="planprice"><b>$' + PRICE_MONTHLY + '</b><span>a month</span></div><div class="mut">One price for your whole company.</div>' +
+    '<ul><li>Unlimited subcontractors and work orders</li><li>Completion photos and invoices in one place</li><li>Cancel anytime</li></ul></div>';
+}
+function subscribeButtons() {
+  if (!STRIPE_LINK_MONTHLY) return '<div class="msg note">Online sign-up for subscriptions is not open yet. Email <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a> and we will set you up.</div>';
+  return '<a class="btn" href="' + esc(payLink(STRIPE_LINK_MONTHLY)) + '">Subscribe for $' + PRICE_MONTHLY + ' a month</a>' +
+    (STRIPE_LINK_YEARLY ? '<a class="btn ghost" href="' + esc(payLink(STRIPE_LINK_YEARLY)) + '">Pay yearly: $' + PRICE_YEARLY + ' (2 months free)</a>' : '') +
+    '<p class="mut" style="margin:10px 0 0">You pay on a secure Stripe page, then come straight back here.</p>';
+}
+function billingLine() {
+  const b = S.billing || {}, d = daysUntil(b.trial_ends_at);
+  if (!b.status) return '';
+  if (b.exempt) return 'No charge on this account.';
+  if (b.status === 'active') return 'Active' + (b.plan === 'year' ? ', paid yearly' : '') + (b.current_period_end ? '. Renews ' + longDate(b.current_period_end) + '.' : '.');
+  if (b.status === 'past_due') return 'The last payment did not go through. Update your card to keep your access.';
+  if (b.status === 'canceled') return b.access ? 'Cancelled. You keep access until ' + longDate(b.current_period_end) + '.' : 'Cancelled.';
+  if (!b.enforced) return 'Free during early release. Paid plans are coming: $' + PRICE_MONTHLY + ' a month for your whole company.';
+  return b.access ? 'Free trial: ' + (d <= 1 ? 'ends ' + (d === 0 ? 'today' : 'tomorrow') : d + ' days left') + '. It ends ' + longDate(b.trial_ends_at) + '.' : 'Your free trial has ended.';
+}
+function viewPaywall() {
+  const b = S.billing || {}, co = (S.company && S.company.name) || 'your company';
+  const head = b.status === 'canceled' ? 'Your subscription has ended' : b.status === 'trialing' ? 'Your free trial has ended' : 'Subscribe to keep going';
+  return shell('<div class="brandsub">' + esc(co) + '</div>', '<h1 class="sheeth">' + head + '</h1>' +
+    '<p class="mut">Your subs, work orders and invoices are saved. Subscribe to pick up where you left off.</p>' + planBox() + subscribeButtons() +
+    '<button class="btn ghost" data-act="recheck"' + dis() + '>I already paid. Check again</button>' +
+    '<div class="links"><a class="link" href="mailto:' + SUPPORT_EMAIL + '">Contact support</a><button class="link" data-act="signout">Sign out</button></div>');
+}
+function viewPlan() {
+  const b = S.billing || {}, canSub = b.enforced && !b.exempt && (b.status === 'trialing' || b.status === 'canceled');
+  return msgHtml() + '<div class="card"><div class="title">' + esc((S.company && S.company.name) || 'Your company') + '</div><p class="mut" style="margin:4px 0 0">' + esc(billingLine()) + '</p></div>' +
+    '<div class="card">' + planBox() + (canSub ? subscribeButtons() : '') +
+    (b.has_customer && STRIPE_PORTAL_URL ? '<a class="btn ghost" href="' + esc(STRIPE_PORTAL_URL) + '" target="_blank" rel="noopener">Update card, see receipts or cancel</a><p class="mut" style="margin:10px 0 0">Sign in there with the email you paid with.</p>' : '') + '</div>' +
+    '<p class="mut" style="margin:0 2px">Questions about billing? Email <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a>.</p>';
+}
+function trialBanner() {
+  const b = S.billing || {};
+  if (!billingOn()) return '';
+  if (b.status === 'past_due') return '<button class="card trial warn" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">Payment did not go through</div><div class="mut">Update your card to keep your access.</div></div>' + ICON.chev + '</div></button>';
+  if (b.status !== 'trialing' || !b.access) return '';
+  const d = daysUntil(b.trial_ends_at);
+  return '<button class="card trial" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">Free trial: ' + (d <= 1 ? 'ends ' + (d === 0 ? 'today' : 'tomorrow') : d + ' days left') + '</div><div class="mut">$' + PRICE_MONTHLY + ' a month for your whole company after that.</div></div>' + ICON.chev + '</div></button>';
+}
+
+/* first-time setup: company name, logo, contact details, done */
+function viewSetup() {
+  const n = S.setupStep, co = S.company || {}, p = S.form || {};
+  const bar = '<div class="steps" role="img" aria-label="Step ' + n + ' of 4">' + [1, 2, 3, 4].map(i => '<i class="' + (i <= n ? 'on' : '') + '"></i>').join('') + '</div><div class="brandsub">Step ' + n + ' of 4</div>';
+  const logoBox = '<div class="logodrop">' + (logoUrl() ? '<img src="' + esc(logoUrl()) + '" alt="Your logo">' : '<div class="mono big" aria-hidden="true">' + esc(initials(co.name)) + '</div>') + '</div>';
+  let body;
+  if (n === 1) body = '<h1 class="sheeth">Name your company</h1><p class="mut">This is how your subs will see you on work orders.</p><form data-form="setup1">' + field('cn', 'company', 'Company name', co.name || p.company, 'required autocomplete="organization"') + field('dn', 'display', 'Your name', (S.me && S.me.display_name) || p.display, 'required autocomplete="name"') + '<button class="btn"' + dis() + '>Continue</button></form>' +
+    (S.me ? '' : '<div class="links"><button class="link" data-act="signout">Sign out</button></div>');
+  else if (n === 2) body = '<h1 class="sheeth">Add your logo</h1><p class="mut">It goes at the top of the work orders you send. You can change it later in Account.</p>' + logoBox +
+    '<label class="btn ghost filebtn">' + (S.busy ? 'Uploading…' : logoUrl() ? 'Choose a different logo' : 'Upload logo') + '<input type="file" accept="image/*" data-change="logo"' + dis() + '></label>' +
+    '<button class="btn" data-act="setupnext"' + dis() + '>' + (logoUrl() ? 'Continue' : 'Skip for now') + '</button>';
+  else if (n === 3) body = '<h1 class="sheeth">How can your subs reach you?</h1><p class="mut">Shown on your work orders. All optional.</p><form data-form="setup3">' + field('sph', 'phone', 'Business phone', co.phone, 'type="tel" autocomplete="tel"') + field('sem', 'email', 'Business email', co.email || S.session.user.email, 'type="email" autocomplete="email"') + field('sad', 'address', 'Business address', co.address, 'autocomplete="street-address"') + '<button class="btn"' + dis() + '>Continue</button></form>';
+  else body = '<h1 class="sheeth">' + esc(co.name || 'Your company') + ' is set up</h1>' + logoBox + '<p class="mut">Next, link a subcontractor. They give you a one-time code from their Subbit app, and after that you can send them work orders.</p>' +
+    '<button class="btn" data-act="setupfinish" data-id="link"' + dis() + '>Link my first sub</button><button class="btn ghost" data-act="setupfinish"' + dis() + '>Go to the app</button>';
+  return shell(bar, body + (n > 1 && n < 4 ? '<div class="links"><button class="link" data-act="setupback">Back</button></div>' : ''));
+}
+
+/* cards */
+function orderCard(o) {
+  const pr = o.pay_request;
+  return '<button class="card" data-act="open" data-id="' + esc(o.id) + '"><div class="row"><div><div class="title">' + esc(o.title || 'Work order') + '</div><div class="mut">' + esc(o.address) + '</div><div class="mut">' + esc(fmtDate(o.scheduled_date)) + ' · ' + esc(subName(o)) + '</div></div>' +
+    '<div style="text-align:right">' + pill('s-' + o.status, ORDER_LABEL[o.status] || o.status) + (pr ? '<div style="margin-top:6px">' + pill('s-' + pr.status, 'Invoice: ' + (PAY_LABEL[pr.status] || pr.status).toLowerCase()) + '</div>' : '') + '</div></div></button>';
+}
+function invoiceCard(o) {
+  const pr = o.pay_request;
+  return '<button class="card" data-act="openinvoice" data-id="' + esc(o.id) + '"><div class="row"><div><div class="title">' + esc(pr.invoice_number || 'Invoice') + '</div><div class="mut">' + esc(subName(o)) + '</div><div class="mut">' + esc(o.title) + '</div></div>' +
+    '<div style="text-align:right"><div class="title">' + money(cents(pr.amount)) + '</div><div style="margin-top:6px">' + pill('s-' + pr.status, PAY_LABEL[pr.status] || pr.status) + '</div></div></div></button>';
+}
+function subCard(s) {
+  const mine = S.orders.filter(o => o.sub_company_id === s.sub_company_id), open = mine.filter(isOpen).length;
+  const owed = mine.reduce((t, o) => t + (o.pay_request && ['submitted', 'approved'].includes(o.pay_request.status) ? cents(o.pay_request.amount) : 0), 0);
+  const flag = mine.some(o => o.pay_request && o.pay_request.status === 'submitted') ? pill('s-submitted', 'Invoice to review') : mine.some(o => o.status === 'declined') ? pill('s-declined', 'Declined a job') : s.link_status === 'active' ? pill('s-active', 'Linked') : pill('', 'Unlinked');
+  return '<button class="card ccard" data-act="opensub" data-id="' + esc(s.sub_company_id) + '"><div class="row"><div class="who">' + subBadge(s) + '<div><div class="title">' + esc(s.name) + '</div><div class="mut">' + esc(s.phone || s.email || '') + '</div></div></div>' + flag + '</div>' +
+    '<div class="cstats"><div><b>' + open + '</b><span>open job' + (open === 1 ? '' : 's') + '</span></div><div><b>' + mine.length + '</b><span>total</span></div><div><b>' + money(owed) + '</b><span>you owe</span></div></div></button>';
+}
+
+/* documents */
+function linesTable(lines, priced) {
+  if (!lines.length) return '';
+  return '<table class="lines"><thead><tr><th>Description</th>' + (priced ? '<th class="n">Rate</th>' : '') + '<th class="n">Qty</th>' + (priced ? '<th class="n">Amount</th>' : '') + '</tr></thead><tbody>' +
+    lines.map(l => '<tr><td>' + (l.detail ? '<b>' + esc(l.desc) + '</b><div class="det">' + esc(l.detail) + '</div>' : esc(l.desc)) + '</td>' + (priced ? '<td class="n">' + money(parseMoney(l.rate, true) || 0) + '</td>' : '') + '<td class="n">' + esc(qtyText(l)) + '</td>' + (priced ? '<td class="n">' + money(lineCents(l)) + '</td>' : '') + '</tr>').join('') + '</tbody></table>';
+}
+function docHead(from, logo, kind, metaRows) {
+  return '<div class="dochead"><div>' + (logo ? '<img class="doclogo" src="' + esc(logo) + '" alt="">' : '') + '<div class="doctitle">' + esc(from.name || '') + '</div>' + [from.phone, from.email, from.address].filter(Boolean).map(v => '<div class="mut">' + esc(v) + '</div>').join('') + '</div>' +
+    '<div class="docmeta"><b>' + kind + '</b>' + metaRows.filter(r => r[1]).map(r => '<span>' + r[0] + '</span><div>' + r[1] + '</div>').join('') + '</div></div>';
+}
+function workOrderDoc(o) {
+  const items = Array.isArray(o.line_items) ? o.line_items : [];
+  const addr = o.address ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.address) + '" target="_blank" rel="noopener">' + esc(o.address) + '</a>' : '';
+  return '<div class="doc">' + docHead(S.company || {}, logoUrl(), 'WORK ORDER', [['Date', esc(fmtDate(o.scheduled_date))], ['Job address', addr], ['Status', esc(ORDER_LABEL[o.status] || o.status)]]) +
+    '<div class="lbl">To</div><div class="doctitle" style="font-size:17px;margin-bottom:10px">' + esc(subName(o)) + '</div>' +
+    '<div class="title" style="margin:6px 0 8px">' + esc(o.title || 'Work order') + '</div>' + linesTable(items, false) +
+    (o.scope ? '<div class="lbl" style="margin-top:14px">Scope and notes</div><div class="pre">' + esc(o.scope) + '</div>' : '') + '</div>';
+}
+function invoiceDoc(o, pr) {
+  const s = subById(o.sub_company_id) || { name: o.sub_name }, co = S.company || {};
+  const lines = Array.isArray(pr.line_items) && pr.line_items.length ? pr.line_items : [{ desc: o.title, detail: '', qty: '1', unit: '', rate: (cents(pr.amount) / 100).toFixed(2) }];
+  const total = cents(pr.amount), due = pr.status === 'paid' ? 0 : total;
+  return '<div class="doc">' + docHead(s, s.logo_path ? photoUrl({ path: s.logo_path }) : '', 'INVOICE', [['Number', esc(pr.invoice_number)], ['Date', esc(fmtDate(pr.invoice_date))], ['Due', esc(pr.due_terms)], ['PO #', esc(pr.po)], ['Balance due', '<b style="display:inline;font-size:16px;letter-spacing:0">' + money(due) + '</b>']]) +
+    '<div class="lbl">Bill to</div><div class="doctitle" style="font-size:17px">' + esc(co.name || '') + '</div>' + [co.address, co.phone, co.email].filter(Boolean).map(v => '<div class="mut">' + esc(v) + '</div>').join('') +
+    '<div style="height:12px"></div>' + linesTable(lines, true) +
+    '<div class="totals"><div><span>Total</span><span>' + money(total) + '</span></div><div class="due"><span>Balance due</span><span>' + money(due) + '</span></div></div>' +
+    (pr.notes ? '<div class="lbl" style="margin-top:14px">Notes</div><div class="pre">' + esc(pr.notes) + '</div>' : '') + '</div>';
+}
+function photoGrid(arr) {
+  return '<div class="photos">' + arr.map(p => '<a href="' + esc(photoUrl(p)) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(photoUrl(p)) + '" alt="' + esc(p.caption || 'Job photo') + '"></a>').join('') + '</div>';
+}
+
+/* tabs */
+function attention() {                    // what needs the contractor: invoices to review, jobs a sub declined
+  const r = toReview().length, d = declined().length; let h = '';
+  if (r) h += '<button class="card waiting" data-act="tab" data-id="invoices"><div class="row" style="align-items:center"><div><div class="title">' + r + ' invoice' + (r === 1 ? '' : 's') + ' to review</div><div class="mut">Approve ' + (r === 1 ? 'it' : 'them') + ' or send ' + (r === 1 ? 'it' : 'them') + ' back.</div></div>' + ICON.chev + '</div></button>';
+  if (d) h += '<button class="card waiting" data-act="showdeclined"><div class="row" style="align-items:center"><div><div class="title">' + d + ' job' + (d === 1 ? '' : 's') + ' declined by a sub</div><div class="mut">Change the date and resend, or cancel.</div></div>' + ICON.chev + '</div></button>';
+  return h;
+}
+function viewSubs() {
+  return msgHtml() + attention() + '<button class="btn ghost" style="margin:0 0 12px" data-act="openlink">+ Link a subcontractor</button>' +
+    (S.subs.length ? S.subs.map(subCard).join('') : '<div class="empty">No subcontractors linked yet.<br>Your sub creates a link code in their Subbit app and gives it to you.</div>');
+}
+function viewLink() {
+  const text = INVITE_TEXT();
+  return msgHtml() + '<form data-form="link" class="card"><div class="title">Enter your sub’s link code</div><p class="mut" style="margin:4px 0 0">10 characters. It works once and expires 7 days after they create it.</p>' +
+    '<label for="lc">Link code</label><input id="lc" name="code" class="code" required maxlength="14" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXXXXXXXX" value="' + esc((S.form && S.form.code) || '') + '">' +
+    '<button class="btn"' + dis() + '>Link subcontractor</button></form>' +
+    '<div class="card"><div class="title">Where the code comes from</div><ol class="how"><li>Your sub opens Subbit and adds your company as a contractor.</li><li>They open your card, go to <b>Details</b>, and tap <b>Create link code</b>.</li><li>They send you the code. You enter it here.</li></ol></div>' +
+    '<div class="card"><div class="title">Sub not on Subbit yet?</div><p class="mut" style="margin:4px 0 0">Send them this. They get a free trial.</p><div class="linkbox">' + esc(text) + '</div>' +
+    '<div class="two"><button class="btn" data-act="copyinvite">Copy</button>' + (navigator.share ? '<button class="btn ghost" data-act="shareinvite">Share</button>' : '') + '</div>' +
+    '<div class="two"><a class="btn ghost" href="sms:?&body=' + encodeURIComponent(text) + '">Text it</a><a class="btn ghost" href="mailto:?subject=' + encodeURIComponent('Work orders through Subbit') + '&body=' + encodeURIComponent(text) + '">Email it</a></div></div>';
+}
+function viewSub() {
+  const s = subById(S.edit.id);
+  if (!s) return msgHtml() + '<div class="empty">That subcontractor is no longer in your list.</div>';
+  const v = S.sview, mine = S.orders.filter(o => o.sub_company_id === s.sub_company_id).sort(byDate), inv = mine.filter(o => o.pay_request), active = s.link_status === 'active';
+  const chip = (k, t) => '<button data-act="sview" data-id="' + k + '" class="' + (v === k ? 'on' : '') + '" aria-pressed="' + (v === k) + '">' + t + '</button>';
+  let body;
+  if (v === 'invoices') body = inv.length ? inv.map(invoiceCard).join('') : '<div class="empty">No invoices from this sub yet.<br>They invoice a work order after they complete it.</div>';
+  else if (v === 'details') body = active
+    ? '<div class="card"><div class="title">Linked' + (s.linked_at ? ' since ' + esc(fmtDate(String(s.linked_at).slice(0, 10))) : '') + '</div><p class="mut">You can send this sub work orders. They see only what you put on each one. Either of you can unlink at any time.</p><button class="btn bad" data-act="unlink" data-confirm="Yes, unlink"' + dis() + '>Unlink</button><p class="mut" style="margin:10px 0 0">Unlinking keeps the job history. You will not be able to send, change or cancel work orders, or answer invoices, until you link again.</p></div>'
+    : '<div class="card"><div class="title">Not linked</div><p class="mut">This sub is no longer linked to you, so their work orders are read-only. To link again, ask them for a new link code from your card in their Subbit app.</p><button class="btn" data-act="openlink">Enter a link code</button></div>';
+  else body = (active ? '<button class="btn ghost" style="margin:0 0 12px" data-act="neworder" data-cid="' + esc(s.contractor_id) + '">+ New work order</button>' : '<div class="msg note">Not linked. Link again to send this sub work.</div>') +
+    (mine.length ? mine.map(orderCard).join('') : '<div class="empty" style="padding:22px 16px">No work orders for this sub yet.</div>');
+  return msgHtml() + '<div class="card"><div class="row"><div class="who">' + subBadge(s) + '<div><div class="title" style="font-size:20px">' + esc(s.name) + '</div>' +
+    (s.phone ? '<div><a href="tel:' + esc(String(s.phone).replace(/[^\d+]/g, '')) + '">' + esc(s.phone) + '</a></div>' : '') + (s.email ? '<div><a href="mailto:' + esc(s.email) + '">' + esc(s.email) + '</a></div>' : '') + (s.address ? '<div class="mut">' + esc(s.address) + '</div>' : '') + '</div></div>' +
+    (active ? pill('s-active', 'Linked') : pill('', 'Unlinked')) + '</div></div>' +
+    '<div class="chips">' + chip('jobs', 'Work orders (' + mine.length + ')') + chip('invoices', 'Invoices (' + inv.length + ')') + chip('details', 'Details') + '</div>' + body;
+}
+function orderListHtml() {
+  const f = S.filter, q = S.search.trim().toLowerCase();
+  const list = S.orders.filter(o => f === 'all' || (f === 'open' ? isOpen(o) : f === 'declined' ? o.status === 'declined' : o.status === 'complete'))
+    .filter(o => !q || [o.title, o.address, o.scope, subName(o)].some(v => String(v || '').toLowerCase().includes(q))).sort(byDate);
+  return list.length ? list.map(orderCard).join('') : '<div class="empty">' + (q ? 'Nothing matches that search.' : f === 'declined' ? 'No declined jobs.' : 'No work orders here.<br>Link a sub, then send them one.') + '</div>';
+}
+function viewJobs() {
+  const f = S.filter, chip = (k, t) => '<button data-act="filter" data-id="' + k + '" class="' + (f === k ? 'on' : '') + '" aria-pressed="' + (f === k) + '">' + t + '</button>';
+  return '<div class="chips">' + chip('open', 'Open') + chip('declined', 'Declined') + chip('done', 'Complete') + chip('all', 'All') + '</div>' + msgHtml() +
+    '<input id="q" type="search" placeholder="Search title, address, sub" aria-label="Search work orders" value="' + esc(S.search) + '" style="margin-bottom:12px">' +
+    '<button class="btn ghost" style="margin:0 0 12px" data-act="neworder">+ New work order</button><div id="olist">' + orderListHtml() + '</div>';
+}
+function viewJobForm() {
+  const d = S.draft, editing = !!S.edit.id, subs = linkedSubs();
+  if (!editing && !subs.length) return msgHtml() + '<div class="card"><div class="title">Link a subcontractor first</div><p class="mut">A work order goes to a sub you are linked with.</p><button class="btn" data-act="openlink">+ Link a subcontractor</button></div>';
+  const cur = editing ? S.orders.find(o => o.id === S.edit.id) : null;
+  const who = editing ? '<div class="lbl" style="margin-top:0">Subcontractor</div><div class="title">' + esc(cur ? subName(cur) : '') + '</div>'
+    : '<label for="oc" style="margin-top:0">Subcontractor</label><select id="oc" data-d="contractor_id" required><option value="">Choose a sub</option>' + subs.map(s => '<option value="' + esc(s.contractor_id) + '"' + (d.contractor_id === s.contractor_id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select>';
+  const thumbs = d.photos.map((p, i) => '<div class="ph"><img src="' + esc(photoUrl(p)) + '" alt="Job photo ' + (i + 1) + '"><button type="button" data-act="rmphoto" data-id="p' + i + '" aria-label="Remove photo ' + (i + 1) + '">×</button></div>').join('') +
+    d.files.map((f, i) => '<div class="ph"><img src="' + esc(f.url) + '" alt="New photo ' + (i + 1) + '"><button type="button" data-act="rmphoto" data-id="f' + i + '" aria-label="Remove new photo ' + (i + 1) + '">×</button></div>').join('');
+  return msgHtml() + (editing && cur && cur.status === 'accepted' ? '<div class="msg note">' + esc(subName(cur)) + ' already accepted this job. Saving a change sends it back to them to accept again.</div>' : '') +
+    '<form data-form="job" class="card">' + who +
+    dfield('ot', 'title', 'Job title', 'required maxlength="300" placeholder="e.g. Vinyl siding, 18 sq"') + dfield('oa', 'address', 'Job address', 'autocomplete="off"') + dfield('od', 'scheduled_date', 'Date you need it', 'type="date"') +
+    '<h2>Line items</h2><div class="mut">What needs doing and how much of it. No prices go on a work order.</div>' +
+    d.lines.map((l, i) => '<div class="li" data-li="' + i + '"><input data-k="desc" value="' + esc(l.desc) + '" placeholder="Item, e.g. Vinyl siding" aria-label="Line ' + (i + 1) + ' item">' +
+      '<textarea data-k="detail" placeholder="Details, one per line (optional)" aria-label="Line ' + (i + 1) + ' details" style="min-height:52px;margin-top:8px">' + esc(l.detail) + '</textarea>' +
+      '<div class="two" style="margin-top:8px"><input data-k="qty" value="' + esc(l.qty) + '" inputmode="decimal" placeholder="Qty" aria-label="Line ' + (i + 1) + ' quantity"><input data-k="unit" value="' + esc(l.unit) + '" placeholder="Unit (sq, lf, ea)" aria-label="Line ' + (i + 1) + ' unit"></div>' +
+      '<button type="button" class="link" data-act="rmline" data-id="' + i + '">Remove</button></div>').join('') +
+    '<button type="button" class="btn ghost" data-act="addline">+ Add a line</button>' +
+    '<label for="os">Scope and notes</label><textarea id="os" data-d="scope" maxlength="6000" placeholder="Access, materials on site, anything the sub should know">' + esc(d.scope) + '</textarea>' +
+    '<h2>Job photos</h2>' + (thumbs ? '<div class="photos">' + thumbs + '</div>' : '<div class="mut">Optional. Photos of the house or the area to be worked on.</div>') +
+    '<label class="btn ghost filebtn">Add photos<input type="file" accept="image/*" multiple data-change="jobphotos" aria-label="Add job photos"></label>' +
+    dfield('op', 'pay', 'What you will pay the sub for this job', 'inputmode="decimal" required placeholder="e.g. 3600"') +
+    '<div class="mut" style="margin-top:8px">Your sub sees everything on this work order. Leave off the homeowner’s name and phone and your price to the customer.</div>' +
+    '<button class="btn" id="jobsave"' + dis() + '>' + (S.busy ? 'Sending…' : editing ? 'Save and resend to sub' : 'Send to sub') + '</button></form>';
+}
+function viewJob(o) {
+  const pr = o.pay_request, ph = Array.isArray(o.photos) ? o.photos : [], cph = Array.isArray(o.completion_photos) ? o.completion_photos : [];
+  const linked = !!linkedSubs().find(s => s.sub_company_id === o.sub_company_id), sn = esc(subName(o));
+  let act = '';
+  if (o.status === 'sent') act = '<div class="card noprint"><div class="title">Waiting on ' + sn + '</div><p class="mut" style="margin:4px 0 0">They have not accepted or declined yet.</p></div>';
+  else if (o.status === 'declined') act = '<div class="card noprint"><div class="title">' + sn + ' declined this job</div>' + (o.decline_reason ? '<p class="pre" style="margin:6px 0 0">' + esc(o.decline_reason) + '</p>' : '<p class="mut" style="margin:4px 0 0">They did not give a reason.</p>') + '</div>';
+  else if (o.status === 'accepted') act = '<div class="card noprint"><div class="title">Accepted</div><p class="mut" style="margin:4px 0 0">' + sn + ' has this on their schedule for ' + esc(fmtDate(o.scheduled_date)) + '.</p></div>';
+  else if (o.status === 'complete') act = pr
+    ? '<div class="card noprint"><div class="row" style="align-items:center"><div><div class="title">Invoice ' + esc(pr.invoice_number || '') + '</div><div class="pay">' + money(cents(pr.amount)) + '</div></div>' + pill('s-' + pr.status, PAY_LABEL[pr.status] || pr.status) + '</div><button class="btn' + (pr.status === 'submitted' ? '' : ' ghost') + '" data-act="openinvoice" data-id="' + esc(o.id) + '">' + (pr.status === 'submitted' ? 'Review invoice' : 'View invoice') + '</button></div>'
+    : '<div class="card noprint"><div class="title">Complete</div><p class="mut" style="margin:4px 0 0">' + sn + ' has not sent an invoice for this job yet.</p></div>';
+  else act = '<div class="card noprint"><div class="title">Cancelled</div></div>';
+  const edit = isOpen(o) ? (linked
+    ? '<div class="two noprint" style="margin-bottom:12px"><button class="btn ghost" style="margin-top:0" data-act="editorder"' + dis() + '>' + (o.status === 'declined' ? 'Change and resend' : 'Edit') + '</button><button class="btn bad" style="margin-top:0" data-act="cancelorder" data-confirm="Yes, cancel job"' + dis() + '>Cancel job</button></div>'
+    : '<div class="msg note noprint">You are no longer linked with this sub, so this work order cannot be changed.</div>') : '';
+  return msgHtml() + '<div class="card noprint"><div class="row" style="align-items:center"><div><span class="mut">Sub’s pay</span><div class="pay">' + money(cents(o.pay_amount)) + '</div></div><div style="text-align:right">' + pill('s-' + o.status, ORDER_LABEL[o.status] || o.status) + '<div><button class="link" data-act="print">Print</button></div></div></div><div class="mut">Pay is not printed on the work order.</div></div>' +
+    act + edit + workOrderDoc(o) +
+    (ph.length ? '<h2 class="noprint">Job photos</h2><div class="card noprint">' + photoGrid(ph) + '</div>' : '') +
+    (cph.length || o.completion_notes ? '<h2 class="noprint">Completion from ' + sn + '</h2><div class="card noprint">' + (cph.length ? photoGrid(cph) : '') + (o.completion_notes ? '<p class="pre" style="margin:10px 0 0">' + esc(o.completion_notes) + '</p>' : '') + '</div>' : '');
+}
+function viewInvoice(o) {
+  const pr = o.pay_request;
+  if (!pr) return msgHtml() + '<div class="empty">No invoice for this work order yet.</div>';
+  const diff = cents(pr.amount) - cents(o.pay_amount), linked = !!linkedSubs().find(s => s.sub_company_id === o.sub_company_id);
+  let act = '';
+  if (!linked && pr.status !== 'paid' && pr.status !== 'rejected') act = '<div class="msg note" style="margin:12px 0 0">You are no longer linked with this sub, so this invoice cannot be answered here.</div>';
+  else if (pr.status === 'submitted') act = '<div class="two"><button class="btn bad" data-act="setpay" data-id="rejected" data-confirm="Yes, send it back"' + dis() + '>Send back</button><button class="btn ok" data-act="setpay" data-id="approved"' + dis() + '>Approve</button></div><p class="mut" style="margin:10px 0 0">Sending it back lets the sub fix the invoice and send it again. Call or text them with what needs to change.</p>';
+  else if (pr.status === 'approved') act = '<button class="btn ok" data-act="setpay" data-id="paid" data-confirm="Yes, I paid ' + esc(money(cents(pr.amount))) + '"' + dis() + '>Mark paid</button><p class="mut" style="margin:10px 0 0">This only records that you paid. It does not move money.</p>';
+  else if (pr.status === 'rejected') act = '<p class="mut" style="margin:10px 0 0">You sent this back. It will return to "To review" when the sub resends it.</p>';
+  return msgHtml() + '<div class="card noprint"><div class="row" style="align-items:center"><div>' + pill('s-' + pr.status, PAY_LABEL[pr.status] || pr.status) + '</div><div><button class="link" data-act="open" data-id="' + esc(o.id) + '">Work order</button> · <button class="link" data-act="print">Print</button></div></div>' +
+    (diff ? '<div class="msg note" style="margin:12px 0 0">This invoice is ' + money(Math.abs(diff)) + (diff > 0 ? ' more' : ' less') + ' than the ' + money(cents(o.pay_amount)) + ' you set on the work order.</div>' : '<p class="mut" style="margin:10px 0 0">Matches the ' + money(cents(o.pay_amount)) + ' you set on the work order.</p>') + act + '</div>' + invoiceDoc(o, pr);
+}
+function viewInvoices() {
+  const withPr = S.orders.filter(o => o.pay_request), sum = st => withPr.reduce((t, o) => t + (o.pay_request.status === st ? cents(o.pay_request.amount) : 0), 0);
+  const byInv = (a, b) => String(b.pay_request.invoice_date || '').localeCompare(String(a.pay_request.invoice_date || ''));
+  const sec = (st, title, none) => { const l = withPr.filter(o => o.pay_request.status === st).sort(byInv); return l.length || none ? '<h2>' + title + '</h2>' + (l.length ? l.map(invoiceCard).join('') : '<div class="mut" style="padding:4px 2px 10px">' + none + '</div>') : ''; };
+  const waiting = S.orders.filter(o => o.status === 'complete' && !o.pay_request).length;
+  return msgHtml() + '<div class="stats"><div class="card"><span class="mut">To review</span><b>' + money(sum('submitted')) + '</b></div><div class="card"><span class="mut">Approved, unpaid</span><b>' + money(sum('approved')) + '</b></div><div class="card"><span class="mut">Paid</span><b>' + money(sum('paid')) + '</b></div></div>' +
+    sec('submitted', 'Needs your review', 'Nothing waiting.') + sec('approved', 'Approved, not paid yet', '') + sec('rejected', 'Sent back to the sub', '') + sec('paid', 'Paid', '') +
+    (waiting ? '<p class="mut" style="margin:16px 2px 0">' + waiting + ' completed job' + (waiting === 1 ? ' has' : 's have') + ' no invoice from the sub yet.</p>' : '');
+}
+function viewAccount() {
+  const co = S.company || {};
+  return msgHtml() + '<div class="card"><div class="row" style="align-items:center"><div class="who">' + (logoUrl() ? '<img class="acctlogo" src="' + esc(logoUrl()) + '" alt="Your logo">' : '<div class="mono" aria-hidden="true">' + esc(initials(co.name)) + '</div>') + '<div><div class="title">' + esc(co.name) + '</div><div class="mut">Logo for your work orders</div></div></div>' +
+    '<label class="link filebtn">' + (S.busy ? 'Uploading…' : logoUrl() ? 'Change' : 'Upload') + '<input type="file" accept="image/*" data-change="logo"' + dis() + '></label></div></div>' +
+    '<form data-form="account" class="card">' + field('ac', 'company', 'Company name', co.name, 'required') + field('aph', 'phone', 'Business phone', co.phone, 'type="tel"') + field('aem', 'email', 'Business email', co.email, 'type="email"') + field('aad', 'address', 'Business address', co.address) +
+    '<div class="mut" style="margin-top:6px">Your subs see these on work orders and as the "Bill to" on their invoices.</div>' + field('an', 'display', 'Your name', S.me.display_name, 'required') +
+    '<div class="mut" style="margin-top:8px">' + esc(S.session.user.email) + '</div><button class="btn ghost"' + dis() + '>Save</button></form>' +
+    (billingLine() ? '<h2>Subscription</h2><button class="card" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">$' + PRICE_MONTHLY + ' a month, whole company</div><div class="mut">' + esc(billingLine()) + '</div></div>' + ICON.chev + '</div></button>' : '') +
+    '<h2>Help</h2><div class="card"><div class="title">Questions or a problem?</div><p class="mut" style="margin:4px 0 0">Email <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a> and we will get back to you.</p><p class="mut" style="margin:10px 0 0"><a href="../terms.html" target="_blank" rel="noopener">Terms</a> · <a href="../privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p></div>' +
+    '<button class="btn ghost" data-act="signout">Sign out</button>';
+}
+function render() {
+  let h;
+  if (S.view === 'loading') h = '<div class="authwrap"><div class="brand"><div class="brandname">' + brandHtml(52) + '</div></div></div>';
+  else if (S.view === 'auth') h = viewAuth();
+  else if (S.view === 'setup') h = viewSetup();
+  else if (S.view === 'paywall') h = viewPaywall();
+  else {
+    const e = S.edit, o = S.detailId ? S.orders.find(x => String(x.id) === String(S.detailId)) : null, sub = e || o;
+    let title, body;
+    if (e && e.kind === 'job') { title = e.id ? 'Edit work order' : 'New work order'; body = viewJobForm(); }
+    else if (e && e.kind === 'sub') { title = 'Subcontractor'; body = viewSub(); }
+    else if (e && e.kind === 'link') { title = 'Link a subcontractor'; body = viewLink(); }
+    else if (e && e.kind === 'plan') { title = 'Subscription'; body = viewPlan(); }
+    else if (e && e.kind === 'invoice' && o) { title = 'Invoice ' + ((o.pay_request || {}).invoice_number || ''); body = viewInvoice(o); }
+    else if (o) { title = 'Work order'; body = viewJob(o); }
+    else { title = TABS.find(t => t[0] === S.tab)[2]; body = S.tab === 'jobs' ? viewJobs() : S.tab === 'invoices' ? viewInvoices() : S.tab === 'account' ? viewAccount() : viewSubs(); }
+    const badge = { invoices: toReview().length, jobs: declined().length };
+    h = demoBar() + '<header>' + (sub ? '<button class="hbtn" data-act="back" aria-label="Back">' + ICON.back + '</button>' : '') + '<h1>' + esc(title) + '</h1>' + (sub ? '' : '<button class="hbtn" data-act="reload" aria-label="Refresh">' + ICON.refresh + '</button>') + busyBar() + '</header><main>' + (sub ? '' : trialBanner()) + body + '</main>' +
+      '<nav aria-label="Sections"><div class="navbrand">' + LOGO('#16191d', '#1f5ae0', 34) + esc(APP_NAME) + '</div><div class="navtag">' + esc(APP_TAG) + '</div><div class="tabs">' + TABS.map(t => '<button data-act="tab" data-id="' + t[0] + '" class="' + (!sub && S.tab === t[0] ? 'on' : '') + '"' + (!sub && S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '<span>' + t[2] + '</span>' + (badge[t[0]] ? '<em aria-label="' + badge[t[0]] + ' need attention">' + badge[t[0]] + '</em>' : '') + '</button>').join('') + '</div></nav>';
+  }
+  $app.className = S.view === 'app' ? 'inapp' : '';
+  $app.innerHTML = h;
+}
+
+/* ---------- flow ---------- */
+const flash = (kind, text) => { S.msg = { kind, text }; };
+function dropDraft() { if (S.draft && S.draft.files) S.draft.files.forEach(f => URL.revokeObjectURL(f.url)); S.draft = null; }
+// screens stack, so Back always returns to where you came from
+function go(edit, detailId, replace) {
+  if (!replace) S.stack.push({ edit: S.edit, detailId: S.detailId, draft: S.draft });
+  S.edit = edit || null; S.detailId = detailId || null; S.msg = null; S.form = null; window.scrollTo(0, 0);
+}
+function back() { const p = S.stack.pop() || {}; if (S.draft !== p.draft) dropDraft(); S.edit = p.edit || null; S.detailId = p.detailId || null; S.draft = p.draft || null; S.msg = null; S.form = null; }
+function jobDraft(o, cid) {
+  return o ? { contractor_id: o.contractor_id || '', title: o.title || '', address: o.address || '', scheduled_date: o.scheduled_date || '', scope: o.scope || '', pay: (cents(o.pay_amount) / 100).toFixed(2),
+      lines: (Array.isArray(o.line_items) && o.line_items.length ? o.line_items : [blankLine()]).map(l => ({ desc: l.desc || '', detail: l.detail || '', qty: l.qty == null ? '' : String(l.qty), unit: l.unit || '' })),
+      photos: (Array.isArray(o.photos) ? o.photos : []).map(p => ({ url: p.url, caption: p.caption || '' })), files: [] }
+    : { contractor_id: cid || (linkedSubs().length === 1 ? linkedSubs()[0].contractor_id : ''), title: '', address: '', scheduled_date: '', scope: '', pay: '', lines: [blankLine()], photos: [], files: [] };
+}
+async function enter() {                  // after a session exists: account -> first-time setup if needed -> data
+  await api.loadMe();
+  if (!S.me) { S.form = {}; S.setupStep = 1; S.view = 'setup'; return; }
+  if (S.company && !S.company.setup_done) { S.setupStep = 2; S.view = 'setup'; return; }
+  if (S.justPaid) {                       // back from the Stripe page: the payment can take a few seconds to register
+    S.justPaid = false;
+    for (let i = 0; i < 6 && S.billing && S.billing.status !== 'active'; i++) { await new Promise(r => setTimeout(r, 2000)); await api.loadMe(); }
+    if (S.billing && S.billing.status === 'active') flash('good', 'You are subscribed. Thank you.');
+    else flash('note', 'Thanks. Your payment can take a minute to show up here. Tap "Check again" if this screen does not update.');
+  }
+  if (locked()) { S.view = 'paywall'; return; }
+  await openApp();
+}
+async function reloadAll() {
+  await api.loadMe();
+  if (locked()) { S.view = 'paywall'; S.stack = []; S.edit = null; S.detailId = null; return; }
+  await api.loadData();
+}
+async function openApp() { await api.loadData(); S.view = 'app'; S.tab = 'subs'; S.stack = []; S.edit = null; S.detailId = null; }
+async function run(fn, okText) {          // one place for busy state and error display
+  if (S.busy) return; S.busy = true; S.msg = null; render();
+  try { await fn(); if (okText) flash('good', okText); }
+  catch (e) {
+    if (e.code === 'not_authenticated') { api.signOut(); S.view = 'auth'; S.authMode = 'signin'; }
+    else if (e.code === 'subscription_required') { try { await api.loadMe(); } catch (_) {} S.view = 'paywall'; S.stack = []; S.edit = null; S.detailId = null; }
+    flash('err', errText(e));
+  }
+  S.busy = false; render();
+}
+async function copyText(t) {
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; } } catch (_) {}
+  try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return !!ok; } catch (_) { return false; }
+}
+const fields = form => Object.fromEntries([...new FormData(form)].filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, v.trim()]));
+
+document.addEventListener('submit', ev => {
+  const form = ev.target.closest('[data-form]'); if (!form) return; ev.preventDefault();
+  const f = fields(form), kind = form.dataset.form, d = S.draft;
+  if (kind === 'signin') run(async () => { await api.signIn(f.email, f.password); await enter(); });
+  else if (kind === 'signup') run(async () => { const signedIn = await api.signUp(f.email, f.password); if (!signedIn) { S.authMode = 'checkemail'; S.form = { email: f.email }; return; } await enter(); });
+  else if (kind === 'forgot') run(async () => { await api.recover(f.email); S.authMode = 'signin'; }, 'If that email has an account, a reset link is on its way.');
+  else if (kind === 'newpw') run(async () => { await api.setPassword(f.password); await enter(); }, 'Password saved.');
+  else if (kind === 'setup1') run(async () => {
+    S.form = f;
+    if (S.me) await api.saveProfile({ company: f.company, display: f.display }); else await api.createCompany(f.company, f.display);
+    await api.loadMe(); S.setupStep = 2;
+  });
+  else if (kind === 'setup3') run(async () => { await api.saveProfile({ phone: f.phone, email: f.email, address: f.address }); await api.loadMe(); S.setupStep = 4; });
+  else if (kind === 'account') run(async () => { await api.saveProfile({ company: f.company, display: f.display, phone: f.phone, email: f.email, address: f.address }); await api.loadMe(); }, 'Saved.');
+  else if (kind === 'link') { S.form = { code: f.code }; run(async () => {
+    const r = await api.claim(f.code); await api.loadData(); S.form = null;
+    S.edit = { kind: 'sub', id: r.sub_company_id }; S.sview = 'jobs';
+    flash('good', 'Linked with ' + (r.sub_company_name || 'your sub') + '. You can send them work orders now.');
+  }); }
+  else if (kind === 'job') run(async () => {
+    if (parseMoney(d.pay, true) == null) throw appErr('amount_invalid');
+    if (!S.edit.id && !d.contractor_id) throw appErr('sub_not_linked', 'Choose a subcontractor.');
+    const editing = !!S.edit.id;
+    const r = await api.saveOrder(S.edit.id, d, (i, n) => { const b = document.getElementById('jobsave'); if (b) b.textContent = 'Uploading photo ' + i + ' of ' + n + '…'; });
+    await api.loadData(); S.draft = null;
+    if (editing) back(); else go(null, r && r.id, true);
+    flash('good', editing ? 'Saved and sent back to the sub to accept.' : 'Sent. The sub will accept or decline it.');
+  });
+});
+document.addEventListener('input', ev => {            // typing never redraws the screen; it only updates state
+  const t = ev.target;
+  if (t.id === 'q') { S.search = t.value; const l = document.getElementById('olist'); if (l) l.innerHTML = orderListHtml(); return; }
+  if (!S.draft || t.type === 'file') return;
+  if (t.dataset.d) S.draft[t.dataset.d] = t.value;
+  else if (t.dataset.k) { const row = t.closest('[data-li]'); if (row) S.draft.lines[Number(row.dataset.li)][t.dataset.k] = t.value; }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target, el = t.closest('[data-change]');
+  if (!el) { if (S.draft && t.dataset.d) S.draft[t.dataset.d] = t.value; return; }
+  if (el.dataset.change === 'logo') { const file = el.files && el.files[0]; if (file) run(async () => { await api.uploadLogo(file); await api.loadMe(); }, S.view === 'setup' ? null : 'Logo updated.'); }
+  else if (el.dataset.change === 'jobphotos' && S.draft) {
+    const room = 30 - S.draft.photos.length - S.draft.files.length, picked = [...(el.files || [])];
+    picked.slice(0, Math.max(0, room)).forEach(file => S.draft.files.push({ file, url: URL.createObjectURL(file) }));
+    if (picked.length > room) flash('note', 'A work order holds up to 30 photos. The extra ones were left off.');
+    render();
+  }
+});
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]');
+  document.querySelectorAll('.armed').forEach(x => { if (x !== b) { x.classList.remove('armed'); x.textContent = x.dataset.label; } });
+  if (!b || b.disabled) return;
+  if (b.dataset.confirm && !b.classList.contains('armed')) { b.dataset.label = b.textContent; b.textContent = b.dataset.confirm; b.classList.add('armed'); return; }   // destructive: ask once
+  const a = b.dataset.act, id = b.dataset.id, cur = S.detailId ? S.orders.find(x => x.id === S.detailId) : null;
+  if (a === 'authmode') { S.authMode = id; S.msg = null; }
+  else if (a === 'confirmcontinue') return run(() => enter());
+  else if (a === 'setupnext') { S.setupStep = 3; S.msg = null; }
+  else if (a === 'setupback') { S.setupStep = Math.max(1, S.setupStep - 1); S.msg = null; }
+  else if (a === 'setupfinish') return run(async () => { await api.saveProfile({ setup_done: true }); await api.loadMe(); if (locked()) { S.view = 'paywall'; return; } await openApp(); if (id === 'link') go({ kind: 'link' }); });
+  else if (a === 'tab') { dropDraft(); S.tab = id; S.stack = []; S.detailId = null; S.edit = null; S.msg = null; S.form = null; window.scrollTo(0, 0); }
+  else if (a === 'showdeclined') { S.tab = 'jobs'; S.filter = 'declined'; S.search = ''; S.stack = []; S.edit = null; S.detailId = null; S.msg = null; }
+  else if (a === 'filter') S.filter = id;
+  else if (a === 'sview') { S.sview = id; S.msg = null; }
+  else if (a === 'open') go(null, id);
+  else if (a === 'openinvoice') go({ kind: 'invoice' }, id);
+  else if (a === 'opensub') { go({ kind: 'sub', id }); S.sview = 'jobs'; }
+  else if (a === 'openlink') go({ kind: 'link' });
+  else if (a === 'back') back();
+  else if (a === 'neworder') { go({ kind: 'job', id: null }); S.draft = jobDraft(null, b.dataset.cid); }
+  else if (a === 'editorder') { if (cur) { go({ kind: 'job', id: cur.id }, cur.id); S.draft = jobDraft(cur); } }
+  else if (a === 'addline') S.draft.lines.push(blankLine());
+  else if (a === 'rmline') { S.draft.lines.splice(Number(id), 1); if (!S.draft.lines.length) S.draft.lines.push(blankLine()); }
+  else if (a === 'rmphoto') { const i = Number(id.slice(1)); if (id[0] === 'p') S.draft.photos.splice(i, 1); else { URL.revokeObjectURL(S.draft.files[i].url); S.draft.files.splice(i, 1); } }
+  else if (a === 'print') { window.print(); return; }
+  else if (a === 'cancelorder') return run(async () => { await api.cancelOrder(S.detailId); await api.loadData(); }, 'Job cancelled. The sub will see it as cancelled.');
+  else if (a === 'setpay') return run(async () => { await api.setPay(S.detailId, id); await api.loadData(); }, id === 'approved' ? 'Approved. The sub can see it.' : id === 'paid' ? 'Marked paid.' : 'Sent back to the sub.');
+  else if (a === 'unlink') { const s = subById(S.edit.id); return run(async () => { await api.unlink(s.contractor_id); await api.loadData(); }, 'Unlinked.'); }
+  else if (a === 'copyinvite') { copyText(INVITE_TEXT()).then(ok => { flash(ok ? 'good' : 'err', ok ? 'Copied. Paste it into a text or email.' : 'Could not copy. Press and hold the text to copy it.'); render(); }); return; }
+  else if (a === 'shareinvite') { navigator.share({ title: 'Work orders through Subbit', text: INVITE_TEXT() }).catch(() => {}); return; }
+  else if (a === 'reload') return run(() => reloadAll());
+  else if (a === 'openplan') { go({ kind: 'plan' }); return run(() => api.loadMe()); }
+  else if (a === 'recheck') return run(async () => { await api.loadMe(); if (locked()) flash('note', 'No active subscription yet. If you just paid, give it a minute and try again.'); else await openApp(); });
+  else if (a === 'signout') { api.signOut(); dropDraft(); Object.assign(S, { view: 'auth', authMode: 'signin', detailId: null, edit: null, stack: [], msg: null, me: null, company: null, billing: null, subs: [], orders: [], search: '', filter: 'open', form: null }); }
+  render();
+});
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+(async function boot() {
+  render();
+  const qs = new URLSearchParams(location.search), want = qs.get('app');
+  if (qs.get('paid')) { S.justPaid = true; qs.delete('paid'); }
+  if (want) { qs.delete('app'); if (want === 'signup') S.authMode = 'signup'; }
+  if (S.justPaid || want) history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs.toString() : '') + location.hash);
+  if (!DEMO) {
+    const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (hp.get('access_token') || hp.get('error_description')) {      // came back from an email link
+      history.replaceState(null, '', location.pathname + location.search);
+      if (hp.get('error_description')) { S.view = 'auth'; flash('err', hp.get('error_description') + '. Sign in, or ask for a new link.'); render(); return; }
+      try { await api.sessionFromLink(hp); S.view = 'auth'; S.authMode = hp.get('type') === 'recovery' ? 'newpw' : 'confirmed'; render(); return; }
+      catch (e) { saveSession(null); S.view = 'auth'; flash('err', errText(e)); render(); return; }
+    }
+    const s = loadSession();
+    if (s && s.access_token) {
+      S.session = s;
+      try { await enter(); render(); return; }
+      catch (e) { if (e.code === 'not_authenticated') saveSession(null); else { S.view = 'auth'; flash('err', errText(e)); render(); return; } }
+    }
+  } else if (/[?&]screen=paywall\b/.test(location.search)) { await api.signIn(); demoDb.billing = Object.assign({}, demoDb.billing, { access: false, trial_ends_at: new Date(Date.now() - 864e5).toISOString() }); await api.loadMe(); S.view = 'paywall'; render(); return; }
+  else if (/[?&]screen=setup\b/.test(location.search)) { S.session = { user: { id: 'demo', email: 'you@example.com' } }; S.form = {}; S.setupStep = 1; S.view = 'setup'; render(); return; }
+  S.view = 'auth'; render();
+})();
+</script>
+</body>
+</html>

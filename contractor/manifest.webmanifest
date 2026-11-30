@@ -1,0 +1,16 @@
+{
+  "name": "Subbit for Contractors",
+  "short_name": "Subbit GC",
+  "description": "Send work orders to your subcontractors and approve their invoices.",
+  "id": "/contractor/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#16191d",
+  "theme_color": "#16191d",
+  "icons": [
+    { "src": "../icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
