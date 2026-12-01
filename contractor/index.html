@@ -17,7 +17,7 @@
 <link rel="icon" type="image/png" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <title>Subbit for contractors</title>
-<meta name="description" content="Subbit for contractors: send work orders to your subcontractors, see the finished work, and approve their invoices.">
+<meta name="description" content="Subbit for contractors: keep your customers and jobs in one place, send work orders to your subcontractors, see the finished work, and approve their invoices.">
 <link rel="canonical" href="https://subbitcrm.com/contractor/">
 <style>
 /* Same graphite, galvanized grey and chalk-line blue as the Subbit sub app. */
@@ -628,7 +628,7 @@ function viewAuth() {
     form = '<form data-form="signin">' + email + pw() + '<button class="btn"' + dis() + '>Sign in</button></form>';
     links = link('signup', 'Create a contractor account') + link('forgot', 'Forgot password?') + '<a class="link" href="../">Are you a subcontractor? Go to Subbit</a><a class="link" href="mailto:' + SUPPORT_EMAIL + '">Contact support</a>';
   }
-  return shell('<div class="brandsub">Send work orders to your subs, see the finished work, and approve their invoices.</div>', '<h1 class="sheeth">' + head + '</h1>' + form + '<div class="links">' + links + '</div>');
+  return shell('<div class="brandsub">Send work orders to your subcontractors, see the finished work, and approve their invoices.</div>', '<h1 class="sheeth">' + head + '</h1>' + form + '<div class="links">' + links + '</div>');
 }
 
 /* ---------- subscription screens ---------- */
