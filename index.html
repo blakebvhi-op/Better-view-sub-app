@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Subbit | Work Order and Invoice Software for Contractors and Subcontractors</title>
-<meta name="description" content="Subbit is work order and invoice software for contractors and the subcontractors they hire. Send the job, see it finished with photos, and get the invoice approved and paid. $75 a month per company.">
+<meta name="description" content="Subbit is work order and invoice software for contractors and the subcontractors they hire. Send the job, see it finished with photos, and get the invoice approved and paid. Free for 14 days.">
 <link rel="canonical" href="https://subbitcrm.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Subbit">
@@ -426,14 +426,14 @@ html:not(.skip-landing) #app{display:none}
       <h3>I do work for contractors</h3>
       <p>Keep every contractor you work for on one card with their jobs, your prices and your invoices. Your crew sees the work. They don't see the pay.</p>
       <div class="lp-btns"><a class="lp-cta" href="?app=signup">Start Free Trial</a><a class="lp-cta ghost" href="?app=signin">Sign In</a></div>
-      <small>Free for 3 days. Then $75 a month for your whole company.</small>
+      <small>Free for 14 days. Then $75 a month for your whole company.</small>
     </div>
     <div class="lp-card">
       <span class="lp-tag">Contractor app</span>
       <h3>I hire subcontractors</h3>
       <p>Keep your customers and jobs in one place. Send work orders to your subcontractors, look at the finished work, and approve their invoices.</p>
-      <div class="lp-btns"><a class="lp-cta" href="contractor/?app=signup">Create Account</a><a class="lp-cta ghost" href="contractor/">Sign In</a></div>
-      <small>$75 a month for your whole company. Free during early release.</small>
+      <div class="lp-btns"><a class="lp-cta" href="contractor/?app=signup">Start Free Trial</a><a class="lp-cta ghost" href="contractor/">Sign In</a></div>
+      <small>Free for 14 days. Then $150 a month for your whole company.</small>
     </div>
   </div>
 </div></section>
@@ -477,18 +477,18 @@ html:not(.skip-landing) #app{display:none}
     <div><h3>Photos before you pay</h3><p>A finished job comes back with the subcontractor's photos and notes. Look it over, then approve the invoice.</p></div>
     <div><h3>Invoices checked against the work order</h3><p>If an invoice comes in higher or lower than the pay you set, the app tells you. Approve it or send it back.</p></div>
   </div>
-  <a class="lp-cta lp-after" href="contractor/?app=signup">CREATE A CONTRACTOR ACCOUNT</a>
+  <a class="lp-cta lp-after" href="contractor/?app=signup">START YOUR FREE TRIAL</a>
 </div></section>
 
 <section class="lp-sec lp-alt" id="pricing"><div class="lp-wrap">
   <h2>Simple Pricing</h2>
-  <p class="lp-lead">$75 a month per company. Everybody on your team is included, and there are no contracts.</p>
+  <p class="lp-lead">One flat price per company. Everybody on your team is included, and there are no contracts.</p>
   <div class="lp-plans">
     <div class="lp-plan">
       <div class="lp-pl">
         <span class="lp-tag">Subcontractor app</span>
         <div class="lp-amt"><b>$75</b><span>a month</span></div>
-        <p>Free for 3 days. No card needed to start.</p>
+        <p>Free for 14 days. No card needed to start.</p>
         <a class="lp-cta" href="?app=signup">Start Free Trial</a>
       </div>
       <div class="lp-pr">
@@ -504,9 +504,9 @@ html:not(.skip-landing) #app{display:none}
     <div class="lp-plan">
       <div class="lp-pl">
         <span class="lp-tag">Contractor app</span>
-        <div class="lp-amt"><b>$75</b><span>a month</span></div>
-        <p>Free during early release. No card needed to start.</p>
-        <a class="lp-cta" href="contractor/?app=signup">Create Account</a>
+        <div class="lp-amt"><b>$150</b><span>a month</span></div>
+        <p>Free for 14 days. No card needed to start.</p>
+        <a class="lp-cta" href="contractor/?app=signup">Start Free Trial</a>
       </div>
       <div class="lp-pr">
         <ul>
@@ -529,7 +529,7 @@ html:not(.skip-landing) #app{display:none}
     <details><summary>Does the other company have to use Subbit too?</summary><p>No. A subcontractor can use Subbit alone and type in jobs for any contractor. A subcontractor can also send a contractor a link to submit jobs, and the contractor doesn't need a login for that. When both companies are on Subbit, work orders and invoices move between them without anyone retyping.</p></details>
     <details><summary>Can my subcontractor see what my customer is paying?</summary><p>No. A work order shows the work, the quantities and the subcontractor's own pay. Your customer's name, phone number and contract price stay in your account.</p></details>
     <details><summary>Does it work on a phone?</summary><p>Yes. It works on a phone, a tablet and a computer. There's nothing to download from an app store, and you can add it to your home screen so it opens like any other app.</p></details>
-    <details><summary>What does it cost?</summary><p>$75 a month per company for each app, with everyone on your team included. The subcontractor app is free for 3 days and doesn't ask for a card up front. The contractor app is free during its early release.</p></details>
+    <details><summary>What does it cost?</summary><p>The subcontractor app is $75 a month and the contractor app is $150 a month. That's per company, with everyone on your team included. Both are free for 14 days, and neither asks for a card up front.</p></details>
     <details><summary>Can I cancel?</summary><p>Yes, anytime. There's no contract.</p></details>
     <details><summary>Who makes Subbit?</summary><p>Subbit is made by Sola Scriptura LLC. It was built by a working roofing and siding contractor in Wisconsin.</p></details>
   </div>
@@ -564,7 +564,7 @@ const SUPPORT_EMAIL = 'support@subbitcrm.com';
    One plan for the whole company. The price and trial length shown in the app come from here; the trial length that
    actually applies is the trial_ends_at default in the setup SQL, and the amount charged is whatever the Stripe link charges.
    Paste the Stripe Payment Link URLs below when they exist. Leave the yearly one empty to offer monthly only. */
-const PRICE_MONTHLY = 75, PRICE_YEARLY = 750, TRIAL_DAYS = 3;
+const PRICE_MONTHLY = 75, PRICE_YEARLY = 750, TRIAL_DAYS = 14;
 const STRIPE_LINK_MONTHLY = 'https://buy.stripe.com/14AcN5e1y3jiaN79wz7g400';
 const STRIPE_LINK_YEARLY = '';
 const STRIPE_PORTAL_URL = 'https://billing.stripe.com/p/login/14AcN5e1y3jiaN79wz7g400';             // Stripe customer portal login link: where a customer updates a card or cancels
@@ -842,7 +842,7 @@ const demoDb = {
   ],
   team: [{ id: 'demo', role: 'owner', display_name: 'Demo User', email: 'you@example.com' }, { id: 'm-2', role: 'laborer', display_name: 'Sample Crew', email: 'crew@example.com' }],
   invites: [],
-  billing: { ok: true, enforced: true, access: true, exempt: false, status: 'trialing', trial_ends_at: new Date(Date.now() + 2.5 * 864e5).toISOString(), current_period_end: null, plan: null, has_customer: false },
+  billing: { ok: true, enforced: true, access: true, exempt: false, status: 'trialing', trial_ends_at: new Date(Date.now() + 13.5 * 864e5).toISOString(), current_period_end: null, plan: null, has_customer: false },
   user: null
 };
 const wait = () => new Promise(r => setTimeout(r, 120));
