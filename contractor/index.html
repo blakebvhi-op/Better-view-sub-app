@@ -258,7 +258,7 @@ const SUB_APP_URL = 'https://subbitcrm.com/';
    Paste the contractor Stripe Payment Link below when it exists. It must be its own payment link whose
    "after payment" redirect is https://subbitcrm.com/contractor/?paid=1 (the sub app's link sends people to the sub app).
    Billing stays off for everyone until app_settings.gc_billing_enforced is turned on in the database. */
-const PRICE_MONTHLY = 75, PRICE_YEARLY = 750, TRIAL_DAYS = 3;
+const PRICE_MONTHLY = 150, PRICE_YEARLY = 1500, TRIAL_DAYS = 14;
 const STRIPE_LINK_MONTHLY = '';
 const STRIPE_LINK_YEARLY = '';
 const STRIPE_PORTAL_URL = 'https://billing.stripe.com/p/login/14AcN5e1y3jiaN79wz7g400';
@@ -483,7 +483,7 @@ const demoDb = {
       pay_request: { amount: 384, notes: '', status: 'approved', invoice_number: 'G-208', invoice_date: day(-13), due_terms: 'On receipt', po: '', line_items: [{ desc: 'Gutter guards', detail: '', qty: '64', unit: 'lf', rate: '6.00' }] } },
     { id: 'wo-5', job_id: null, contractor_id: 'c-1', sub_company_id: 'sc-1', sub_name: 'Demo Siding Crew LLC', title: 'Siding repair, north wall', address: '77 Sample Way, Anytown, WI', scope: 'Replace 2 sq damaged vinyl.', line_items: [{ desc: 'Vinyl siding D4', detail: '', qty: 2, unit: 'sq' }], photos: [], pay_amount: 400, scheduled_date: day(2), status: 'declined', decline_reason: 'Booked that day. Can do the following Monday.', pay_request: null }
   ],
-  billing: { enforced: true, access: true, exempt: false, status: 'trialing', trial_ends_at: new Date(Date.now() + 2.5 * 864e5).toISOString(), current_period_end: null, plan: null, has_customer: false }
+  billing: { enforced: true, access: true, exempt: false, status: 'trialing', trial_ends_at: new Date(Date.now() + 13.5 * 864e5).toISOString(), current_period_end: null, plan: null, has_customer: false }
 };
 const wait = () => new Promise(r => setTimeout(r, 120));
 const dOrder = id => demoDb.orders.find(x => x.id === id);
@@ -649,7 +649,7 @@ function billingLine() {
   if (b.status === 'active') return 'Active' + (b.plan === 'year' ? ', paid yearly' : '') + (b.current_period_end ? '. Renews ' + longDate(b.current_period_end) + '.' : '.');
   if (b.status === 'past_due') return 'The last payment did not go through. Update your card to keep your access.';
   if (b.status === 'canceled') return b.access ? 'Cancelled. You keep access until ' + longDate(b.current_period_end) + '.' : 'Cancelled.';
-  if (!b.enforced) return 'Free during early release. Paid plans are coming: $' + PRICE_MONTHLY + ' a month for your whole company.';
+  if (!b.enforced) return 'Free for now. The plan is a ' + TRIAL_DAYS + '-day free trial, then $' + PRICE_MONTHLY + ' a month for your whole company.';
   return b.access ? 'Free trial: ' + (d <= 1 ? 'ends ' + (d === 0 ? 'today' : 'tomorrow') : d + ' days left') + '. It ends ' + longDate(b.trial_ends_at) + '.' : 'Your free trial has ended.';
 }
 function viewPaywall() {
