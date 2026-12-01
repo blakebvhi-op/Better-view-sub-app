@@ -16,17 +16,17 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Subbit: work orders between contractors and subcontractors</title>
-<meta name="description" content="Subbit is two apps that work together. Subcontractors keep every contractor, job and invoice on one card. Contractors send work orders to their subs, see the finished work and approve invoices.">
+<title>Subbit | Work Order and Invoice Software for Contractors and Subcontractors</title>
+<meta name="description" content="Subbit is work order and invoice software for contractors and the subcontractors they hire. Send the job, see it finished with photos, and get the invoice approved and paid. $75 a month per company.">
 <link rel="canonical" href="https://subbitcrm.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Subbit">
-<meta property="og:title" content="Subbit: work orders between contractors and subcontractors">
-<meta property="og:description" content="Two apps that work together: one for subcontractors, one for the contractors who send them work.">
+<meta property="og:title" content="Subbit | Work Order and Invoice Software for Contractors and Subcontractors">
+<meta property="og:description" content="Send the job, see it finished, and get the invoice paid. One app for contractors and one for subcontractors, and they work together.">
 <meta property="og:url" content="https://subbitcrm.com/">
 <meta property="og:image" content="https://subbitcrm.com/icon-512.png">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Subbit","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","url":"https://subbitcrm.com/","description":"Work orders, scheduling and invoices between contractors and subcontractors.","publisher":{"@type":"Organization","name":"Sola Scriptura LLC","email":"support@subbitcrm.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Subbit","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","url":"https://subbitcrm.com/","description":"Work order and invoice software for contractors and subcontractors.","publisher":{"@type":"Organization","name":"Sola Scriptura LLC","email":"support@subbitcrm.com"}}</script>
 <script>
 /* subbitcrm.com always opens on the home page. Only links that are meant for the app skip it: sign in / create account,
    team invites, email confirmation and password links, the return from Stripe, the installed app, and the demo.
@@ -337,6 +337,34 @@ html:not(.skip-landing) #app{display:none}
   .lp-split{display:block;margin-bottom:36px}.lp-split .lp-phone{display:none}
 }
 @media (max-width:360px){.lp-card{padding:22px 18px 20px}.lp-card h2{font-size:26px}}
+/* home page, second pass: plain wording and a simpler layout (hero, the problem, pick an app, how it works, what each side gets, pricing, questions, contact) */
+.lp-hero h1{max-width:17ch;font-size:clamp(34px,5.2vw,56px);line-height:1.06}
+.lp-hero p{max-width:40ch}
+.lp-three{list-style:none;display:flex;flex-wrap:wrap;gap:8px 22px;margin:26px 0 0;padding:0;font:600 14px/1.2 var(--disp);letter-spacing:.12em;text-transform:uppercase;color:#c3cad3}
+.lp-three li{display:flex;align-items:center;gap:8px}
+.lp-three li::before{content:"";width:11px;height:6px;border-left:2px solid #4d83ff;border-bottom:2px solid #4d83ff;transform:rotate(-45deg) translateY(-2px)}
+.lp-narrow{max-width:820px}
+.lp-narrow h2{max-width:none}
+.lp-body{font-size:18px;line-height:1.6;color:var(--ink2);margin:0 0 16px}
+.lp-sec .lp-pick{margin-top:0}
+.lp-card{box-shadow:0 0 0 1px var(--line)}
+.lp-card h3{font:700 28px/1.12 var(--disp);letter-spacing:-.01em;margin:10px 0 8px}
+.lp-plain{background:var(--paper)}
+.lp-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lp-cards>div{background:var(--paper);border-radius:16px;padding:22px 20px;box-shadow:0 0 0 1px var(--line)}
+#contractors .lp-cards>div{background:var(--mist);box-shadow:none}
+.lp-cards h3{font:600 21px/1.2 var(--disp);margin:0 0 8px}
+.lp-cards p{margin:0;color:var(--ink2);font-size:16px;line-height:1.55}
+.lp-faq details{border-top:1px solid var(--line);padding:4px 0}
+.lp-faq details:last-child{border-bottom:1px solid var(--line)}
+.lp-faq summary{cursor:pointer;list-style:none;position:relative;padding:16px 34px 16px 0;font:600 20px/1.3 var(--disp)}
+.lp-faq summary::-webkit-details-marker{display:none}
+.lp-faq summary::after{content:"+";position:absolute;right:4px;top:12px;font:500 26px/1 var(--disp);color:var(--chalk)}
+.lp-faq details[open] summary::after{content:"\2212"}
+.lp-faq p{margin:0 0 18px;color:var(--ink2);font-size:17px;line-height:1.6;max-width:66ch}
+.lp-end h2{letter-spacing:.04em}
+@media (max-width:980px){.lp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.lp-cards{grid-template-columns:1fr}.lp-body{font-size:17px}.lp-card h3{font-size:25px}}
 @media print{#landing{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.busybar::after{animation:none;width:100%;left:0}}
 @media print{header,nav,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{box-shadow:none;border-radius:0;padding:0}table.lines thead th,table.lines tbody tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}table.lines tbody tr{break-inside:avoid}}
@@ -351,54 +379,18 @@ html:not(.skip-landing) #app{display:none}
       <a class="in lp-wide" href="#subcontractors">Subcontractors</a>
       <a class="in lp-wide" href="#contractors">Contractors</a>
       <a class="in lp-wide" href="#pricing">Pricing</a>
-      <a class="lp-cta lp-none" href="#start">Sign in</a>
-      <a class="lp-cta lp-in" href="?app=signin">Open sub app</a>
-      <a class="lp-cta lp-gin" href="contractor/">Open contractor app</a>
+      <a class="in lp-wide" href="#questions">Questions</a>
+      <a class="lp-cta lp-none" href="#start">Sign In</a>
+      <a class="lp-cta lp-in" href="?app=signin">Open Subbit</a>
+      <a class="lp-cta lp-gin" href="contractor/">Open Contractor App</a>
     </div>
-    <div class="lp-hero2">
-      <h1>Work orders between contractors and their subs.</h1>
-      <p>Subbit is two apps that talk to each other. Pick the side you are on.</p>
-      <div class="lp-pick" id="start">
-        <div class="lp-card">
-          <span class="lp-tag">For subcontractors</span>
-          <h2>I do work for contractors</h2>
-          <p>Keep every contractor you work for on one card, with their jobs, your price list and your invoices. Your crew sees the work, never the pay.</p>
-          <div class="lp-btns"><a class="lp-cta" href="?app=signup">Create account</a><a class="lp-cta ghost" href="?app=signin">Sign in</a></div>
-          <small>Free for 3 days, then $75 a month for your whole company. <a href="#subcontractors">See what it does</a></small>
-        </div>
-        <div class="lp-card">
-          <span class="lp-tag">For contractors</span>
-          <h2>I send work to subs</h2>
-          <p>Send work orders to your subs, see photos of the finished work, and approve their invoices. Everything about each sub is in one place.</p>
-          <div class="lp-btns"><a class="lp-cta" href="contractor/?app=signup">Create account</a><a class="lp-cta ghost" href="contractor/">Sign in</a></div>
-          <small>$75 a month for your whole company. Free during early release. <a href="#contractors">See what it does</a></small>
-        </div>
+    <div class="lp-hero">
+      <div>
+        <h1>Work Order and Invoice Software for Contractors and Subcontractors</h1>
+        <p>Send the job, see it finished, and get the invoice paid. Subbit keeps the contractor and the subcontractor looking at the same work order from start to finish.</p>
+        <a class="lp-cta" href="#start">START YOUR FREE TRIAL</a>
+        <ul class="lp-three"><li>Clear work orders</li><li>Photo proof</li><li>Simple invoices</li></ul>
       </div>
-    </div>
-  </div>
-</div>
-
-<div role="main">
-<section class="lp-sec lp-steps"><div class="lp-wrap">
-  <h2>One job, start to paid.</h2>
-  <p class="lp-lead">When a contractor and a sub are linked, the job moves between the two apps on its own.</p>
-  <ol class="four">
-    <li><h3>Contractor sends the work order</h3><p>Items, quantities, photos, the date and what the sub will be paid. The customer's price is never on it.</p></li>
-    <li><h3>Sub accepts and schedules</h3><p>Or declines with a reason. The crew sees the job on their schedule without the pay.</p></li>
-    <li><h3>Sub completes it with photos</h3><p>A job cannot be marked complete without at least one photo of the finished work.</p></li>
-    <li><h3>Sub invoices, contractor approves</h3><p>The invoice starts from the work order. The contractor approves it, then marks it paid.</p></li>
-  </ol>
-  <p class="lp-note">Not linked yet? A sub can use Subbit alone and enter jobs by hand for any contractor.</p>
-</div></section>
-
-<section class="lp-sec" id="subcontractors"><div class="lp-wrap">
-  <div class="lp-split">
-    <div>
-      <span class="lp-tag">For subcontractors</span>
-      <h2>Built around how subs actually get paid.</h2>
-      <p class="lp-lead">You do the work, prove it is done, and bill the contractor. Subbit keeps those three things in one place.</p>
-      <a class="lp-cta" href="?app=signup">Create a subcontractor account</a>
-    </div>
       <div class="lp-phone" aria-hidden="true">
         <div class="lp-screen">
           <div class="doc">
@@ -414,49 +406,97 @@ html:not(.skip-landing) #app{display:none}
           </div>
         </div>
       </div>
+    </div>
   </div>
-  <div class="lp-feats">
-    <div><h3>One card per contractor</h3><p>Open a contractor and see every job you have done for them, every invoice you have sent, and what they still owe you.</p></div>
-    <div><h3>Work orders your crew can read</h3><p>Each work order is laid out like an invoice, with items, details and quantities. It has no prices on it, so you can hand it to anyone on the job.</p></div>
-    <div><h3>A price list for each contractor</h3><p>Save the items you do and what you charge that contractor. Add them to a work order or an invoice in one tap.</p></div>
-    <div><h3>Invoices that write themselves</h3><p>When a job is complete, the invoice starts from the work order and fills in your saved rates. Print it, save it as a PDF, or download it for QuickBooks.</p></div>
-    <div><h3>Photos before the job closes</h3><p>A job cannot be marked complete without at least one photo of the finished work, so you always have proof when it is time to bill.</p></div>
-    <div><h3>The right view for each person</h3><p>Crew see the schedule and the work, and can mark jobs complete. They never see pay or rates. Managers see everything.</p></div>
+</div>
+
+<div role="main">
+<section class="lp-sec"><div class="lp-wrap lp-narrow">
+  <h2>Keeping track of subcontracted work shouldn't take a stack of text messages.</h2>
+  <p class="lp-body">You know how it goes. The scope is in a text thread. The photos are on somebody's phone. The invoice shows up three weeks later with a number nobody remembers agreeing to.</p>
+  <p class="lp-body">Subbit was built by a roofing and siding contractor who got tired of running jobs that way. The work order, the finished photos and the invoice all stay in one place, and both companies can see them.</p>
+</div></section>
+
+<section class="lp-sec lp-alt" id="start"><div class="lp-wrap">
+  <h2>Which one do you need?</h2>
+  <p class="lp-lead">Subbit is two apps that work together. Pick the one that fits your company.</p>
+  <div class="lp-pick">
+    <div class="lp-card">
+      <span class="lp-tag">Subcontractor app</span>
+      <h3>I do work for contractors</h3>
+      <p>Keep every contractor you work for on one card with their jobs, your prices and your invoices. Your crew sees the work. They don't see the pay.</p>
+      <div class="lp-btns"><a class="lp-cta" href="?app=signup">Start Free Trial</a><a class="lp-cta ghost" href="?app=signin">Sign In</a></div>
+      <small>Free for 3 days. Then $75 a month for your whole company.</small>
+    </div>
+    <div class="lp-card">
+      <span class="lp-tag">Contractor app</span>
+      <h3>I hire subcontractors</h3>
+      <p>Keep your customers and jobs in one place. Send work orders to your subcontractors, look at the finished work, and approve their invoices.</p>
+      <div class="lp-btns"><a class="lp-cta" href="contractor/?app=signup">Create Account</a><a class="lp-cta ghost" href="contractor/">Sign In</a></div>
+      <small>$75 a month for your whole company. Free during early release.</small>
+    </div>
   </div>
 </div></section>
 
-<section class="lp-sec lp-alt" id="contractors"><div class="lp-wrap">
+<section class="lp-sec lp-steps lp-plain"><div class="lp-wrap">
+  <h2>How a job moves through Subbit</h2>
+  <p class="lp-lead">Once a contractor and a subcontractor are connected, each step shows up for the other company on its own.</p>
+  <ol class="four">
+    <li><h3>The contractor sends a work order</h3><p>It lists the work, the quantities, the date and what the subcontractor will be paid. The customer's price is never on it.</p></li>
+    <li><h3>The subcontractor accepts the date</h3><p>If the date doesn't work, they decline and say why. The contractor changes it and sends it again.</p></li>
+    <li><h3>The crew finishes and adds photos</h3><p>A job needs at least one photo of the finished work before it can be marked complete.</p></li>
+    <li><h3>The invoice gets approved and paid</h3><p>The invoice starts from the work order. The contractor approves it and marks it paid.</p></li>
+  </ol>
+  <p class="lp-note">Not connected to anyone yet? A subcontractor can use Subbit alone and type in jobs for any contractor.</p>
+</div></section>
+
+<section class="lp-sec lp-alt" id="subcontractors"><div class="lp-wrap">
+  <span class="lp-tag">For subcontractors</span>
+  <h2>What Subcontractors Get</h2>
+  <p class="lp-lead">You do the work, show it's done, and send the bill. This keeps all three together so nothing gets lost between the job and the check.</p>
+  <div class="lp-cards">
+    <div><h3>A card for every contractor</h3><p>Every job you've done for them and every invoice you've sent is on their card. You can see what they still owe you.</p></div>
+    <div><h3>Work orders without prices</h3><p>Hand one to anybody on your crew. It lists the work and the quantities. It doesn't show what you're getting paid.</p></div>
+    <div><h3>Your price list</h3><p>Save what you charge each contractor for the work you do most. Add it to a work order or an invoice with one tap.</p></div>
+    <div><h3>Invoices that are already filled in</h3><p>When the job is done, the invoice starts from the work order and your saved prices. Print it, save a PDF, or export it for QuickBooks.</p></div>
+    <div><h3>Photos on every finished job</h3><p>A job can't be closed without a photo of the finished work, so you have proof in hand when it's time to bill.</p></div>
+    <div><h3>Logins for your crew</h3><p>Your crew sees the schedule and the job and can mark it complete. Pay and prices stay with the office.</p></div>
+  </div>
+  <a class="lp-cta lp-after" href="?app=signup">START YOUR FREE TRIAL</a>
+</div></section>
+
+<section class="lp-sec" id="contractors"><div class="lp-wrap">
   <span class="lp-tag">For contractors</span>
-  <h2>See the work before you pay for it.</h2>
-  <p class="lp-lead">Every work order you send comes back with an answer, photos of the finished job and an invoice you can check against what you agreed to pay.</p>
-  <div class="lp-feats">
-    <div><h3>One card per sub</h3><p>Open a sub and see every work order you have sent them, every invoice they have sent you, and what you still owe.</p></div>
-    <div><h3>Work orders without your numbers</h3><p>The sub gets the items, quantities, photos and their pay. Your price to the customer never goes on a work order.</p></div>
-    <div><h3>A clear yes or no on the date</h3><p>The sub accepts or declines each work order. If they decline, you see why, change the date and send it again.</p></div>
-    <div><h3>Photos of the finished work</h3><p>A completed job comes back with the sub's photos and notes, so you can look before you approve anything.</p></div>
-    <div><h3>Invoices checked against the work order</h3><p>The app tells you when an invoice is more or less than the pay you set. Approve it or send it back, then mark it paid.</p></div>
-    <div><h3>Linking takes one code</h3><p>Your sub gives you a one-time code from their Subbit app. Either of you can unlink at any time.</p></div>
+  <h2>What Contractors Get</h2>
+  <p class="lp-lead">Know where every subcontracted job stands without making a phone call, and look at the finished work before you pay for it.</p>
+  <div class="lp-cards">
+    <div><h3>Customers, jobs and a schedule</h3><p>Keep each customer and their jobs in one place, with dates, a checklist, your photos and the contract price. The calendar shows what's running each day.</p></div>
+    <div><h3>A card for every subcontractor</h3><p>Every work order you've sent them and every invoice they've sent you is on their card, along with what you still owe.</p></div>
+    <div><h3>Your price stays private</h3><p>The subcontractor sees the work and their own pay. They never see your customer's name, phone number or what the customer is paying you.</p></div>
+    <div><h3>A yes or no on every job</h3><p>Each work order gets accepted or declined, so you know the date is covered. No more wondering if they saw your text.</p></div>
+    <div><h3>Photos before you pay</h3><p>A finished job comes back with the subcontractor's photos and notes. Look it over, then approve the invoice.</p></div>
+    <div><h3>Invoices checked against the work order</h3><p>If an invoice comes in higher or lower than the pay you set, the app tells you. Approve it or send it back.</p></div>
   </div>
-  <a class="lp-cta lp-after" href="contractor/?app=signup">Create a contractor account</a>
+  <a class="lp-cta lp-after" href="contractor/?app=signup">CREATE A CONTRACTOR ACCOUNT</a>
 </div></section>
 
-<section class="lp-sec" id="pricing"><div class="lp-wrap">
-  <h2>One price per company, not per person.</h2>
-  <p class="lp-lead">Each app is $75 a month for your whole company. No per-user fees and no tiers.</p>
+<section class="lp-sec lp-alt" id="pricing"><div class="lp-wrap">
+  <h2>Simple Pricing</h2>
+  <p class="lp-lead">$75 a month per company. Everybody on your team is included, and there are no contracts.</p>
   <div class="lp-plans">
     <div class="lp-plan">
       <div class="lp-pl">
         <span class="lp-tag">Subcontractor app</span>
         <div class="lp-amt"><b>$75</b><span>a month</span></div>
-        <p>Try everything free for 3 days. You do not need a card to start.</p>
-        <a class="lp-cta" href="?app=signup">Start your free trial</a>
+        <p>Free for 3 days. No card needed to start.</p>
+        <a class="lp-cta" href="?app=signup">Start Free Trial</a>
       </div>
       <div class="lp-pr">
         <ul>
-          <li>Logins for everyone on your crew</li>
-          <li>Unlimited contractors, work orders and invoices</li>
+          <li>A login for everyone on your crew</li>
+          <li>As many contractors, work orders and invoices as you need</li>
           <li>A price list for each contractor</li>
-          <li>Job request links your contractors can send jobs through</li>
+          <li>A link your contractors can use to send you jobs</li>
           <li>Export for QuickBooks, Xero or a spreadsheet</li>
         </ul>
       </div>
@@ -465,31 +505,44 @@ html:not(.skip-landing) #app{display:none}
       <div class="lp-pl">
         <span class="lp-tag">Contractor app</span>
         <div class="lp-amt"><b>$75</b><span>a month</span></div>
-        <p>Free during early release. You do not need a card to start.</p>
-        <a class="lp-cta" href="contractor/?app=signup">Create your account</a>
+        <p>Free during early release. No card needed to start.</p>
+        <a class="lp-cta" href="contractor/?app=signup">Create Account</a>
       </div>
       <div class="lp-pr">
         <ul>
-          <li>Unlimited subs and work orders</li>
-          <li>Job photos on every work order you send</li>
-          <li>Completion photos and notes from your subs</li>
-          <li>Invoice review, approval and paid tracking</li>
-          <li>Works on your phone and your computer</li>
+          <li>Customers, jobs and a schedule</li>
+          <li>As many subcontractors and work orders as you need</li>
+          <li>Photos on the work orders you send</li>
+          <li>Finished photos and notes from your subcontractors</li>
+          <li>Invoice approval and paid tracking</li>
         </ul>
       </div>
     </div>
   </div>
-  <p class="lp-note">Cancel anytime. The two apps are separate subscriptions, so a company that uses both pays for each.</p>
+  <p class="lp-note">Cancel anytime. The two apps are billed separately, so a company that uses both pays for each one.</p>
+</div></section>
+
+<section class="lp-sec" id="questions"><div class="lp-wrap lp-narrow">
+  <h2>Answers Before You Sign Up</h2>
+  <p class="lp-lead">Straight answers to what people ask us first.</p>
+  <div class="lp-faq">
+    <details><summary>Does the other company have to use Subbit too?</summary><p>No. A subcontractor can use Subbit alone and type in jobs for any contractor. A subcontractor can also send a contractor a link to submit jobs, and the contractor doesn't need a login for that. When both companies are on Subbit, work orders and invoices move between them without anyone retyping.</p></details>
+    <details><summary>Can my subcontractor see what my customer is paying?</summary><p>No. A work order shows the work, the quantities and the subcontractor's own pay. Your customer's name, phone number and contract price stay in your account.</p></details>
+    <details><summary>Does it work on a phone?</summary><p>Yes. It works on a phone, a tablet and a computer. There's nothing to download from an app store, and you can add it to your home screen so it opens like any other app.</p></details>
+    <details><summary>What does it cost?</summary><p>$75 a month per company for each app, with everyone on your team included. The subcontractor app is free for 3 days and doesn't ask for a card up front. The contractor app is free during its early release.</p></details>
+    <details><summary>Can I cancel?</summary><p>Yes, anytime. There's no contract.</p></details>
+    <details><summary>Who makes Subbit?</summary><p>Subbit is made by Sola Scriptura LLC. It was built by a working roofing and siding contractor in Wisconsin.</p></details>
+  </div>
 </div></section>
 
 <section class="lp-sec lp-end"><div class="lp-wrap">
-  <h2>Pick your side and get started.</h2>
-  <p>Setting up takes a few minutes. Questions first? Email <a href="mailto:support@subbitcrm.com" style="color:#fff">support@subbitcrm.com</a>.</p>
-  <div class="lp-btns"><a class="lp-cta" href="?app=signup">I am a subcontractor</a><a class="lp-cta" href="contractor/?app=signup">I am a contractor</a></div>
+  <h2>CONTACT US</h2>
+  <p>Have a question before you start? Email <a href="mailto:support@subbitcrm.com" style="color:#fff">support@subbitcrm.com</a> and we'll get back to you.</p>
+  <div class="lp-btns"><a class="lp-cta" href="?app=signup">I'M A SUBCONTRACTOR</a><a class="lp-cta" href="contractor/?app=signup">I'M A CONTRACTOR</a></div>
 </div></section>
 </div>
 
-<footer class="lp-foot"><div class="lp-wrap"><span>© 2026 Sola Scriptura LLC</span><span class="lp-links"><a href="mailto:support@subbitcrm.com">support@subbitcrm.com</a><a href="#subcontractors">Subcontractors</a><a href="#contractors">Contractors</a><a href="#pricing">Pricing</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></span></div></footer>
+<footer class="lp-foot"><div class="lp-wrap"><span>© 2026 Sola Scriptura LLC</span><span class="lp-links"><a href="mailto:support@subbitcrm.com">support@subbitcrm.com</a><a href="#subcontractors">Subcontractors</a><a href="#contractors">Contractors</a><a href="#pricing">Pricing</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></span></div></footer>
 </div>
 <div id="app"></div>
 <script>
