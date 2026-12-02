@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16191d">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; form-action 'none'; base-uri 'none'">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<title>Subbit Console</title>
+<style>
+:root{--ink:#16191d;--ink2:#2c333b;--steel:#5d6975;--line:#e1e5ea;--mist:#eef1f4;--field:#f5f7f9;--paper:#fff;--chalk:#1f5ae0;--chalk-d:#1848b8;--chalk-soft:#e8effd;--ok:#19794d;--ok-soft:#e2f4ea;--warn:#8a5a0b;--warn-soft:#fbf0d9;--bad:#b8322a;--bad-soft:#fbe7e5;
+  --disp:"Barlow Semi Condensed","Arial Narrow","Helvetica Neue",system-ui,sans-serif;--lift:0 0 0 1px rgba(22,25,29,.06),0 1px 2px rgba(22,25,29,.05)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--mist);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--chalk)}
+.top{background:var(--ink) repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 27px,rgba(255,255,255,.055) 27px 28px);color:#fff}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+.bar{display:flex;align-items:center;gap:12px;padding:16px 0}
+.logo{display:flex;align-items:center;gap:6px;font:700 26px/1 var(--disp);margin-right:auto}
+.logo span{align-self:flex-end;margin:0 0 3px 4px;font:600 13px/1 var(--disp);letter-spacing:.14em;text-transform:uppercase;color:#8fb0ff}
+.bar .who{font-size:14px;color:#aeb7c1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+.tbtn{border:0;border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+main{padding:18px 0 70px}
+h2{font:600 19px/1.2 var(--disp);margin:26px 2px 10px;color:var(--ink2)}
+.card{background:var(--paper);border-radius:14px;padding:14px 16px;margin-bottom:10px;box-shadow:var(--lift)}
+.mut{color:var(--steel);font-size:14px}
+.title{font-weight:650;line-height:1.3}
+.row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.tiles .card{margin:0;padding:12px}
+.tiles b{display:block;font:600 26px/1.1 var(--disp);margin-top:2px}
+.tiles span{font-size:13px;color:var(--steel);display:block;line-height:1.25}
+.newbar{background:var(--chalk-soft);box-shadow:none;color:#143a8f;font-weight:600}
+.switches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.switches .card{margin:0}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1;padding:6px 9px;border-radius:8px;white-space:nowrap;background:var(--mist);color:var(--ink2)}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.p-ok{background:var(--ok-soft);color:var(--ok)}.p-warn{background:var(--warn-soft);color:var(--warn)}.p-bad{background:var(--bad-soft);color:var(--bad)}.p-blue{background:var(--chalk-soft);color:var(--chalk-d)}
+.tag{display:inline-block;font:600 11px/1 var(--disp);letter-spacing:.1em;text-transform:uppercase;padding:4px 6px;border-radius:6px;background:var(--mist);color:var(--ink2);margin-right:6px;vertical-align:2px}
+.tag.new{background:var(--chalk);color:#fff}
+.chips{display:flex;gap:2px;background:#e0e4e9;border-radius:12px;padding:3px;margin:0 0 10px}
+.chips button{flex:1;min-width:0;border:0;background:none;border-radius:9px;padding:8px 4px;font-size:14px;font-weight:550;color:var(--ink2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips button.on{background:var(--paper);color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(22,25,29,.12)}
+input,select{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:var(--paper)}
+input:focus,select:focus{outline:0;border-color:var(--chalk);box-shadow:0 0 0 3px var(--chalk-soft)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
+label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:12px 0 6px}
+.btn{border:0;border-radius:11px;padding:10px 14px;font-weight:650;font-size:14px;cursor:pointer;background:var(--chalk-soft);color:var(--chalk-d)}
+.btn.solid{background:var(--chalk);color:#fff}.btn.bad{background:var(--bad-soft);color:var(--bad)}.btn.ok{background:var(--ok-soft);color:var(--ok)}
+.btn.armed{background:var(--bad);color:#fff}
+.btn[disabled]{opacity:.55;cursor:default}
+.sw .btn{white-space:nowrap;flex:none}
+.btn.wide{display:block;width:100%;padding:13px;font-size:16px;margin-top:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.co .meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:14px;color:var(--steel)}
+.co details summary{cursor:pointer;list-style:none;color:var(--chalk);font-size:14px;font-weight:600;margin-top:10px;display:inline-block}
+.co details summary::-webkit-details-marker{display:none}
+.co.fresh{box-shadow:0 0 0 2px var(--chalk)}
+.msg{border-radius:11px;padding:11px 13px;margin-bottom:10px;font-size:15px;font-weight:500}
+.msg.err{background:var(--bad-soft);color:#7d1f19}.msg.good{background:var(--ok-soft);color:#0f5132}.msg.note{background:var(--chalk-soft);color:#143a8f}
+.demo{background:#000;color:#d7dde4;font-size:12px;font-weight:600;text-align:center;padding:5px 10px}
+.sheet{max-width:420px;margin:36px auto;background:var(--paper);border-radius:20px;padding:26px 22px;box-shadow:var(--lift)}
+.sheet h1{font:600 26px/1.15 var(--disp);margin:0 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
+td.when{white-space:nowrap;color:var(--steel)}
+.empty{text-align:center;color:var(--steel);padding:30px 10px}
+.busy{position:fixed;top:0;left:0;right:0;height:3px;background:var(--chalk);z-index:9;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (max-width:860px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.switches{grid-template-columns:1fr}}
+@media (max-width:420px){.chips{flex-wrap:wrap}.chips button{flex:1 1 46%}.tiles b{font-size:22px}.bar .who{display:none}}
+@media (prefers-reduced-motion:reduce){.busy{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* =====================================================================
+   Subbit Console — for the people who run Subbit, not for customers. Single file, no build step.
+   Backend: the Subbit Supabase project with admin-console-MIGRATION.sql run on it.
+
+   Access is decided by the database, not by this page. Anyone can load this file, but every call
+   goes through an admin_* function that checks the platform_admins table, and rows get into that
+   table only by hand in the Supabase SQL editor. This page never reads a table directly.
+
+   Add ?demo=1 to the address for DEMO MODE (sample companies in memory, nothing saved).
+   ===================================================================== */
+const SB_URL = 'https://uirtgwirsaddtolzahjx.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpcnRnd2lyc2FkZHRvbHphaGp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MzY5MDcsImV4cCI6MjExMTIxMjkwN30.JaLclDcIKkuzdtSpI8sBRmnx5nSbP_tuem2lUfj8XH4'; // anon (public) key
+const SESSION_KEY = 'subbit_admin_session_v1', SEEN_KEY = 'subbit_admin_seen_v1';
+const PRICE = { sub: 75, gc: 150 }, KIND = { sub: 'Subcontractor', gc: 'Contractor' };
+const DEMO = /[?&]demo=1\b/.test(location.search);
+const S = { view: 'loading', session: null, data: null, tab: 'new', q: '', msg: null, busy: false, seen: 0, open: {} };
+
+const $app = document.getElementById('app');
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ERR = {
+  not_authenticated: 'Your session expired. Sign in again.',
+  not_admin: 'This login does not have console access.',
+  not_found: 'That company was not found. Refresh and try again.',
+  days_invalid: 'Enter a number of days from 1 to 365.',
+  kind_invalid: 'That is not a valid company type.', action_invalid: 'That is not a valid action.',
+  PGRST202: 'The database is not set up for the console yet. Run admin-console-MIGRATION.sql, then try again.',
+  '42883': 'The database is not set up for the console yet. Run admin-console-MIGRATION.sql, then try again.'
+};
+const errText = e => ERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.';
+function appErr(code, message) { const e = new Error(message || code); e.code = code; return e; }
+
+/* ---------- Supabase (plain fetch) ---------- */
+function saveSession(s) { S.session = s; try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch (_) {} }
+function loadSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) { return null; } }
+function toSession(j) { return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (Number(j.expires_in) || 3600), user: { id: j.user.id, email: j.user.email } }; }
+async function authCall(path, body) {
+  const r = await fetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw appErr('auth', j.error_description || j.msg || j.message || 'That did not work. Check your email and password.');
+  return j;
+}
+async function refreshSession() {
+  if (!S.session || !S.session.refresh_token) throw appErr('not_authenticated');
+  try { saveSession(toSession(await authCall('token?grant_type=refresh_token', { refresh_token: S.session.refresh_token }))); }
+  catch (_) { saveSession(null); throw appErr('not_authenticated'); }
+}
+async function rpc(name, args, retried) {
+  if (S.session && S.session.expires_at - 60 < Date.now() / 1000 && !retried) await refreshSession();
+  const r = await fetch(SB_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + S.session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+  if (r.status === 401 && !retried) { await refreshSession(); return rpc(name, args, true); }
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw appErr((j && j.code) || 'http_' + r.status, (j && (j.message || j.error)) || 'Request failed (' + r.status + ').');
+  if (j && j.error) throw appErr(j.error);
+  return j;
+}
+
+/* ---------- data layer ---------- */
+const live = {
+  async signIn(email, password) { saveSession(toSession(await authCall('token?grant_type=password', { email, password }))); },
+  async isAdmin() { return !!(await rpc('admin_me')).admin; },
+  async load() { S.data = await rpc('admin_overview'); },
+  setCompany: (kind, id, action, days) => rpc('admin_company_set', { p_kind: kind, p_id: id, p_action: action, p_days: days == null ? null : days }),
+  setBilling: (key, on) => rpc('admin_setting_set', { p_key: key, p_on: on }),
+  signOut() { saveSession(null); }
+};
+const ago = d => new Date(Date.now() - d * 864e5).toISOString(), ahead = d => new Date(Date.now() + d * 864e5).toISOString();
+const demoDb = {
+  settings: { sub_billing: true, gc_billing: false },
+  subs: [
+    { id: 's1', name: 'Demo Siding Crew LLC', created_at: ago(0.3), owner_email: 'owner@example.com', members: 1, contractors: 0, work_orders: 0, last_activity: null, status: 'trialing', trial_ends_at: ahead(13.7), current_period_end: null, plan: null, exempt: false, blocked: false, has_stripe: false },
+    { id: 's2', name: 'Example Gutter Co', created_at: ago(9), owner_email: 'jobs@example.com', members: 4, contractors: 3, work_orders: 22, last_activity: ago(0.2), status: 'active', trial_ends_at: ago(6), current_period_end: ahead(21), plan: 'month', exempt: false, blocked: false, has_stripe: true },
+    { id: 's3', name: 'Sample Roofing Subs', created_at: ago(30), owner_email: 'office@example.org', members: 2, contractors: 1, work_orders: 5, last_activity: ago(19), status: 'trialing', trial_ends_at: ago(16), current_period_end: null, plan: null, exempt: false, blocked: false, has_stripe: false },
+    { id: 's4', name: 'Your Own Test Company', created_at: ago(40), owner_email: 'you@example.com', members: 1, contractors: 2, work_orders: 9, last_activity: ago(1), status: 'trialing', trial_ends_at: ago(26), current_period_end: null, plan: null, exempt: true, blocked: false, has_stripe: false }
+  ],
+  gcs: [
+    { id: 'g1', name: 'Demo General Contracting', created_at: ago(2), owner_email: 'gc@example.com', members: 1, linked: 1, customers: 3, jobs: 4, work_orders: 6, last_activity: ago(0.1), status: 'trialing', trial_ends_at: ahead(12), current_period_end: null, plan: null, exempt: false, blocked: false, has_stripe: false },
+    { id: 'g2', name: 'Placeholder Builders', created_at: ago(18), owner_email: 'build@example.com', members: 1, linked: 0, customers: 0, jobs: 0, work_orders: 0, last_activity: null, status: 'trialing', trial_ends_at: ago(4), current_period_end: null, plan: null, exempt: false, blocked: true, has_stripe: false }
+  ],
+  log: [{ at: ago(4), admin: 'you@example.com', action: 'pause', kind: 'gc', company: 'Placeholder Builders', detail: null }]
+};
+const dAccess = (c, kind) => !c.blocked && (!demoDb.settings[kind + '_billing'] || c.exempt || ['active', 'past_due'].includes(c.status) || (c.status === 'trialing' && new Date(c.trial_ends_at) > new Date()) || (c.current_period_end && new Date(c.current_period_end) > new Date()));
+const wait = () => new Promise(r => setTimeout(r, 100));
+const demo = {
+  async signIn() { await wait(); S.session = { user: { id: 'demo', email: 'you@example.com' } }; },
+  async isAdmin() { return true; },
+  async load() { await wait(); S.data = { ok: true, now: new Date().toISOString(), settings: { ...demoDb.settings }, subs: demoDb.subs.map(c => ({ ...c, access: dAccess(c, 'sub') })), gcs: demoDb.gcs.map(c => ({ ...c, access: dAccess(c, 'gc') })), log: demoDb.log.slice() }; },
+  async setCompany(kind, id, action, days) {
+    await wait(); const c = demoDb[kind === 'sub' ? 'subs' : 'gcs'].find(x => x.id === id); if (!c) throw appErr('not_found');
+    if (action === 'extend_trial' && !(days >= 1 && days <= 365)) throw appErr('days_invalid');
+    if (action === 'free_on') c.exempt = true; else if (action === 'free_off') c.exempt = false; else if (action === 'pause') c.blocked = true; else if (action === 'unpause') c.blocked = false;
+    else if (action === 'extend_trial') c.trial_ends_at = new Date(Math.max(new Date(c.trial_ends_at), Date.now()) + days * 864e5).toISOString();
+    else if (action === 'end_trial') c.trial_ends_at = new Date(Math.min(new Date(c.trial_ends_at), Date.now())).toISOString();
+    demoDb.log.unshift({ at: new Date().toISOString(), admin: 'you@example.com', action, kind, company: c.name, detail: action === 'extend_trial' ? days + ' days' : null });
+  },
+  async setBilling(key, on) { await wait(); demoDb.settings[key] = on; demoDb.log.unshift({ at: new Date().toISOString(), admin: 'you@example.com', action: on ? 'billing_on' : 'billing_off', kind: key.replace('_billing', ''), company: null, detail: null }); },
+  signOut() { S.session = null; }
+};
+const api = DEMO ? demo : live;
+
+/* ---------- derived ---------- */
+const all = () => S.data ? S.data.subs.map(c => ({ ...c, kind: 'sub' })).concat(S.data.gcs.map(c => ({ ...c, kind: 'gc' }))) : [];
+const daysLeft = iso => Math.ceil((new Date(iso).getTime() - Date.now()) / 864e5);
+const daysAgo = iso => Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
+const dateText = iso => iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const whenText = iso => { if (!iso) return 'never'; const d = daysAgo(iso); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 30 ? d + ' days ago' : dateText(iso); };
+const isNew = c => new Date(c.created_at).getTime() > S.seen;
+const enforced = kind => !!(S.data && S.data.settings[kind + '_billing']);
+function state(c) {                       // one label for where a company stands, and its colour
+  if (c.blocked) return ['Paused', 'p-bad'];
+  if (c.exempt) return ['Free access', 'p-ok'];
+  if (c.status === 'active') return ['Paying' + (c.plan === 'year' ? ', yearly' : ''), 'p-ok'];
+  if (c.status === 'past_due') return ['Payment failed', 'p-warn'];
+  if (c.status === 'canceled') return [c.current_period_end && new Date(c.current_period_end) > new Date() ? 'Cancelled, access until ' + dateText(c.current_period_end) : 'Cancelled', 'p-bad'];
+  const d = daysLeft(c.trial_ends_at);
+  if (d > 0) return ['Trial: ' + d + ' day' + (d === 1 ? '' : 's') + ' left', 'p-blue'];
+  return enforced(c.kind) ? ['Trial ended, locked out', 'p-bad'] : ['Trial ended, not locked (billing off)', 'p-warn'];
+}
+const LOG_TEXT = { free_on: 'Gave free access', free_off: 'Removed free access', pause: 'Paused', unpause: 'Unpaused', extend_trial: 'Extended trial', end_trial: 'Ended trial', billing_on: 'Turned billing ON', billing_off: 'Turned billing OFF' };
+
+/* ---------- views ---------- */
+const msgHtml = () => S.msg ? '<div class="msg ' + S.msg.kind + '" role="status">' + esc(S.msg.text) + '</div>' : '';
+const dis = () => S.busy ? ' disabled' : '';
+const LOGO = '<svg viewBox="0 0 96 96" width="32" height="32" aria-hidden="true"><path d="M57 69H22" fill="none" stroke="#4d83ff" stroke-width="12" stroke-linecap="round"/><path d="M70 27H39a10.5 10.5 0 0 0 0 21h18a10.5 10.5 0 0 1 0 21" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const topBar = right => (DEMO ? '<div class="demo">DEMO MODE: sample companies, nothing is saved</div>' : '') + (S.busy ? '<div class="busy" role="progressbar" aria-label="Working"></div>' : '') +
+  '<div class="top"><div class="wrap"><div class="bar"><div class="logo">' + LOGO + 'Subbit<span>Console</span></div>' + (right || '') + '</div></div></div>';
+
+function viewSignIn() {
+  return topBar('') + '<div class="wrap"><div class="sheet"><h1>Console sign in</h1><p class="mut" style="margin:0 0 4px">For Subbit staff. Customers sign in at <a href="../">subbitcrm.com</a>.</p>' + msgHtml() +
+    '<form data-form="signin"><label for="em">Email</label><input id="em" name="email" type="email" autocomplete="username" required value="' + (DEMO ? 'you@example.com' : '') + '">' +
+    '<label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required value="' + (DEMO ? 'demo-only' : '') + '">' +
+    '<button class="btn solid wide"' + dis() + '>Sign in</button></form></div></div>';
+}
+function viewDenied() {
+  return topBar('<button class="tbtn" data-act="signout">Sign out</button>') + '<div class="wrap"><div class="sheet"><h1>No console access</h1>' + msgHtml() +
+    '<p class="mut">' + esc(S.session && S.session.user.email) + ' is signed in, but this login is not on the console list. Access is added by hand in the database.</p>' +
+    '<button class="btn wide" data-act="signout">Sign out</button></div></div>';
+}
+function companyCard(c) {
+  const st = state(c), d = daysAgo(c.created_at), key = c.kind + c.id, open = !!S.open[key];
+  const usage = c.kind === 'sub'
+    ? [c.members + ' login' + (c.members === 1 ? '' : 's'), c.contractors + ' contractor' + (c.contractors === 1 ? '' : 's'), c.work_orders + ' work order' + (c.work_orders === 1 ? '' : 's')]
+    : [c.members + ' login' + (c.members === 1 ? '' : 's'), c.linked + ' linked', c.customers + ' customer' + (c.customers === 1 ? '' : 's'), c.jobs + ' job' + (c.jobs === 1 ? '' : 's'), c.work_orders + ' work order' + (c.work_orders === 1 ? '' : 's')];
+  const b = (action, label, cls, confirm, extra) => '<button class="btn ' + (cls || '') + '" data-act="co" data-kind="' + c.kind + '" data-id="' + esc(c.id) + '" data-action="' + action + '"' + (confirm ? ' data-confirm="' + esc(confirm) + '"' : '') + (extra || '') + dis() + '>' + label + '</button>';
+  const trialing = c.status === 'trialing' && !c.exempt, running = trialing && daysLeft(c.trial_ends_at) > 0;
+  const acts = (c.blocked ? b('unpause', 'Unpause account', 'ok') : b('pause', 'Pause account', 'bad', 'Yes, lock them out')) +
+    (c.exempt ? b('free_off', 'Remove free access', '', 'Yes, remove it') : b('free_on', 'Give free access', 'ok')) +
+    (trialing ? b('extend_trial', 'Add 14 trial days', '', null, ' data-days="14"') + b('extend_trial', 'Add 30', '', null, ' data-days="30"') : '') +
+    (running ? b('end_trial', 'End trial now', 'bad', 'Yes, end the trial') : '');
+  return '<div class="card co' + (isNew(c) ? ' fresh' : '') + '"><div class="row"><div style="min-width:0"><div class="title">' + (isNew(c) ? '<span class="tag new">New</span>' : '') + '<span class="tag">' + KIND[c.kind] + '</span>' + esc(c.name) + '</div>' +
+    '<div class="meta"><span>' + (c.owner_email ? '<a href="mailto:' + esc(c.owner_email) + '">' + esc(c.owner_email) + '</a>' : 'no owner email') + '</span><span>Signed up ' + esc(dateText(c.created_at)) + ' (' + (d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago') + ')</span></div>' +
+    '<div class="meta"><span>' + usage.join(' · ') + '</span><span>Last activity: ' + esc(whenText(c.last_activity)) + '</span></div></div>' +
+    '<span class="pill ' + st[1] + '">' + esc(st[0]) + '</span></div>' +
+    '<details' + (open ? ' open' : '') + ' data-key="' + esc(key) + '"><summary>Change access</summary><div class="acts">' + acts + '</div>' +
+    '<p class="mut" style="margin:10px 0 0">' + (c.has_stripe ? 'This company has a Stripe subscription. Pausing locks them out but does not stop the charge: cancel or refund in Stripe.' : 'Pausing locks them out right away, whatever their trial says. Their records are kept.') + '</p></details></div>';
+}
+function listHtml() {
+  const q = S.q.trim().toLowerCase();
+  let list = all();
+  if (S.tab === 'sub' || S.tab === 'gc') list = list.filter(c => c.kind === S.tab);
+  else if (S.tab === 'attn') list = list.filter(c => c.blocked || c.status === 'past_due' || (!c.exempt && c.status === 'trialing' && daysLeft(c.trial_ends_at) <= 3));
+  list = list.filter(c => !q || [c.name, c.owner_email].some(v => String(v || '').toLowerCase().includes(q))).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return list.length ? list.map(companyCard).join('') : '<div class="empty">' + (q ? 'Nothing matches that search.' : 'No companies here.') + '</div>';
+}
+function viewConsole() {
+  const a = all(), n = f => a.filter(f).length, fresh = n(isNew), set = S.data.settings;
+  const tile = (v, label) => '<div class="card"><span>' + label + '</span><b>' + v + '</b></div>';
+  const paying = a.filter(c => c.status === 'active' && !c.exempt && !c.blocked), mrr = paying.reduce((t, c) => t + (c.plan === 'year' ? PRICE[c.kind] * 10 / 12 : PRICE[c.kind]), 0);
+  const sw = (key, label) => { const on = !!set[key]; return '<div class="card"><div class="sw"><div><div class="title">' + label + '</div><div class="mut">' + (on ? 'ON: a company is locked out when its trial or subscription ends.' : 'OFF: nobody is locked out when a trial ends. Paused companies stay locked.') + '</div></div>' +
+    '<button class="btn ' + (on ? 'bad' : 'ok') + '" data-act="billing" data-key="' + key + '" data-on="' + (on ? '0' : '1') + '" data-confirm="' + (on ? 'Yes, turn it off' : 'Yes, turn it on') + '"' + dis() + '>' + (on ? 'Turn off' : 'Turn on') + '</button></div></div>'; };
+  const chip = (k, t) => '<button data-act="tab" data-id="' + k + '" class="' + (S.tab === k ? 'on' : '') + '" aria-pressed="' + (S.tab === k) + '">' + t + '</button>';
+  const log = S.data.log || [];
+  return topBar('<span class="who">' + esc(S.session.user.email) + '</span><button class="tbtn" data-act="reload"' + dis() + '>Refresh</button><button class="tbtn" data-act="signout">Sign out</button>') +
+    '<main><div class="wrap">' + msgHtml() +
+    (fresh ? '<div class="card newbar"><div class="row" style="align-items:center"><span>' + fresh + ' new compan' + (fresh === 1 ? 'y' : 'ies') + ' since you last looked.</span><button class="btn" data-act="seen">Mark as seen</button></div></div>' : '') +
+    '<div class="tiles">' + tile(S.data.subs.length, 'Subcontractor companies') + tile(S.data.gcs.length, 'Contractor companies') + tile(n(c => daysAgo(c.created_at) < 7), 'Signed up in the last 7 days') +
+    tile(n(c => c.status === 'trialing' && !c.exempt && !c.blocked && daysLeft(c.trial_ends_at) > 0), 'On a running trial') + tile(paying.length, 'Paying') + tile('$' + Math.round(mrr).toLocaleString('en-US'), 'Per month from paying') + '</div>' +
+    '<h2>Billing switches</h2><div class="switches">' + sw('sub_billing', 'Charge subcontractor companies') + sw('gc_billing', 'Charge contractor companies') + '</div>' +
+    '<h2>Companies</h2><div class="chips">' + chip('new', 'Newest first') + chip('sub', 'Subcontractors (' + S.data.subs.length + ')') + chip('gc', 'Contractors (' + S.data.gcs.length + ')') + chip('attn', 'Needs a look') + '</div>' +
+    '<input id="q" type="search" placeholder="Search company or email" aria-label="Search companies" value="' + esc(S.q) + '" style="margin-bottom:10px"><div id="list">' + listHtml() + '</div>' +
+    '<h2>Changes made from this console</h2><div class="card">' + (log.length ? '<table><tbody>' + log.map(l => '<tr><td class="when">' + esc(new Date(l.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</td><td>' + esc(LOG_TEXT[l.action] || l.action) + (l.detail ? ' (' + esc(l.detail) + ')' : '') + (l.company ? ': ' + esc(l.company) : l.kind ? ' for ' + esc((KIND[l.kind] || l.kind).toLowerCase()) + ' companies' : '') + '</td><td class="when">' + esc(l.admin || '') + '</td></tr>').join('') + '</tbody></table>' : '<div class="mut">Nothing yet.</div>') + '</div>' +
+    '<p class="mut" style="margin:14px 2px 0">This console shows company names, owner emails, sign-up dates, subscription state and counts. It cannot open a company’s customers, jobs, work orders or invoices.</p>' +
+    '</div></main>';
+}
+function render() { $app.innerHTML = S.view === 'console' ? viewConsole() : S.view === 'denied' ? viewDenied() : S.view === 'signin' ? viewSignIn() : topBar(''); }
+
+/* ---------- flow ---------- */
+const flash = (kind, text) => { S.msg = { kind, text }; };
+function readSeen() { try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch (_) { return 0; } }
+async function enter() {
+  if (!(await api.isAdmin())) { S.view = 'denied'; return; }
+  S.seen = readSeen(); await api.load(); S.view = 'console';
+}
+async function run(fn, okText) {
+  if (S.busy) return; S.busy = true; S.msg = null; render();
+  try { await fn(); if (okText) flash('good', okText); }
+  catch (e) { if (e.code === 'not_authenticated') { api.signOut(); S.view = 'signin'; } else if (e.code === 'not_admin') S.view = 'denied'; flash('err', errText(e)); }
+  S.busy = false; render();
+}
+document.addEventListener('submit', ev => {
+  const form = ev.target.closest('[data-form]'); if (!form) return; ev.preventDefault();
+  const f = Object.fromEntries(new FormData(form));
+  run(async () => { await api.signIn(String(f.email).trim(), f.password); await enter(); });
+});
+document.addEventListener('input', ev => { if (ev.target.id === 'q') { S.q = ev.target.value; const l = document.getElementById('list'); if (l) l.innerHTML = listHtml(); } });
+document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.dataset && d.dataset.key) S.open[d.dataset.key] = d.open; }, true);
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]');
+  document.querySelectorAll('.armed').forEach(x => { if (x !== b) { x.classList.remove('armed'); x.textContent = x.dataset.label; } });
+  if (!b || b.disabled) return;
+  if (b.dataset.confirm && !b.classList.contains('armed')) { b.dataset.label = b.textContent; b.textContent = b.dataset.confirm; b.classList.add('armed'); return; }   // changes that lock someone out ask once
+  const a = b.dataset.act;
+  if (a === 'tab') { S.tab = b.dataset.id; S.msg = null; }
+  else if (a === 'seen') { S.seen = Date.now(); try { localStorage.setItem(SEEN_KEY, String(S.seen)); } catch (_) {} }
+  else if (a === 'reload') return run(() => api.load());
+  else if (a === 'signout') { api.signOut(); S.data = null; S.view = 'signin'; S.msg = null; }
+  else if (a === 'billing') { const on = b.dataset.on === '1', key = b.dataset.key; return run(async () => { await api.setBilling(key, on); await api.load(); }, (key === 'sub_billing' ? 'Subcontractor' : 'Contractor') + ' billing is now ' + (on ? 'ON.' : 'OFF.')); }
+  else if (a === 'co') {
+    const d = b.dataset, days = d.days ? Number(d.days) : null, c = all().find(x => x.kind === d.kind && x.id === d.id), name = c ? c.name : 'Company';
+    const done = { pause: name + ' is paused and locked out.', unpause: name + ' is unpaused.', free_on: name + ' now has free access.', free_off: 'Free access removed from ' + name + '.', extend_trial: 'Added ' + days + ' days to the trial for ' + name + '.', end_trial: 'Trial ended for ' + name + '.' }[d.action];
+    return run(async () => { await api.setCompany(d.kind, d.id, d.action, days); await api.load(); }, done);
+  }
+  render();
+});
+(async function boot() {
+  render();
+  if (DEMO) { S.view = 'signin'; render(); return; }
+  const s = loadSession();
+  if (s && s.access_token) { S.session = s; try { await enter(); render(); return; } catch (e) { if (e.code === 'not_authenticated') saveSession(null); else { S.view = 'signin'; flash('err', errText(e)); render(); return; } } }
+  S.view = 'signin'; render();
+})();
+</script>
+</body>
+</html>

@@ -893,7 +893,7 @@ const role = () => S.profile && S.profile.role;
 const isMgmt = () => MGMT_ROLES.includes(role());
 const canBill = () => BILLING_ROLES.includes(role());
 const billingOn = () => !!(S.billing && S.billing.enforced && !S.billing.exempt);
-const locked = () => !!(S.billing && S.billing.enforced && S.billing.access === false);
+const locked = () => !!(S.billing && S.billing.access === false && (S.billing.enforced || S.billing.blocked));
 const daysUntil = iso => iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 864e5)) : null;
 const longDate = iso => iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 const payLink = base => base + (base.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(S.profile.company_id);
@@ -1019,6 +1019,8 @@ function billingLine() {                  // one sentence on where the subscript
 }
 function viewPaywall() {                  // trial or subscription over: nothing else in the app opens until the owner subscribes
   const b = S.billing || {}, owner = role() === 'owner', co = (S.company && S.company.name) || 'your company';
+  if (b.blocked) return shell('<div class="brandsub">' + esc(co) + '</div>', '<h1 class="sheeth">This account is paused</h1><p class="mut">Your records are saved, but the account cannot be used right now. ' + (owner ? 'Email' : 'Ask the owner of ' + esc(co) + ' to email') + ' <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a> and we will sort it out.</p>' +
+    '<button class="btn ghost" data-act="recheck"' + dis() + '>Check again</button><div class="links"><a class="link" href="mailto:' + SUPPORT_EMAIL + '">Contact support</a><button class="link" data-act="signout">Sign out</button></div>');
   const head = b.status === 'canceled' ? 'Your subscription has ended' : b.status === 'trialing' ? 'Your free trial has ended' : 'Subscribe to keep going';
   return shell('<div class="brandsub">' + esc(co) + '</div>', '<h1 class="sheeth">' + head + '</h1>' +
     '<p class="mut">Your contractors, jobs and invoices are saved. ' + (owner ? 'Subscribe to pick up where you left off.' : 'Ask the owner of ' + esc(co) + ' to subscribe, then tap the button below.') + '</p>' +
@@ -1593,7 +1595,7 @@ document.addEventListener('click', ev => {
   else if (a === 'unlink') return run(async () => { await api.revokeLink(S.edit.id); await api.loadData(); }, 'Unlinked. The old code or connection no longer works.');
   else if (a === 'reload') return run(() => reloadAll());
   else if (a === 'openplan') { go({ kind: 'plan' }); return run(() => api.loadBilling()); }
-  else if (a === 'recheck') return run(async () => { await api.loadBilling(); if (locked()) flash('note', 'No active subscription yet. If you just paid, give it a minute and try again.'); else await openApp(); });
+  else if (a === 'recheck') return run(async () => { await api.loadBilling(); if (locked()) flash('note', S.billing && S.billing.blocked ? 'This account is still paused.' : 'No active subscription yet. If you just paid, give it a minute and try again.'); else await openApp(); });
   else if (a === 'signout') { api.signOut(); Object.assign(S, { view: 'auth', authMode: 'signin', detailId: null, edit: null, draft: null, stack: [], msg: null, profile: null, billing: null, search: '', filter: 'open', calDay: null, form: null }); }
   render();
 });
