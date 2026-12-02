@@ -543,7 +543,7 @@ const api = DEMO ? demo : live;
 
 /* ---------- derived ---------- */
 const billingOn = () => !!(S.billing && S.billing.enforced && !S.billing.exempt);
-const locked = () => !!(S.billing && S.billing.enforced && S.billing.access === false);
+const locked = () => !!(S.billing && S.billing.access === false && (S.billing.enforced || S.billing.blocked));
 const daysUntil = iso => iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 864e5)) : null;
 const longDate = iso => iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 const payLink = base => base + (base.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(S.company.id);
@@ -654,6 +654,8 @@ function billingLine() {
 }
 function viewPaywall() {
   const b = S.billing || {}, co = (S.company && S.company.name) || 'your company';
+  if (b.blocked) return shell('<div class="brandsub">' + esc(co) + '</div>', '<h1 class="sheeth">This account is paused</h1><p class="mut">Your records are saved, but the account cannot be used right now. Email <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a> and we will sort it out.</p>' +
+    '<button class="btn ghost" data-act="recheck"' + dis() + '>Check again</button><div class="links"><a class="link" href="mailto:' + SUPPORT_EMAIL + '">Contact support</a><button class="link" data-act="signout">Sign out</button></div>');
   const head = b.status === 'canceled' ? 'Your subscription has ended' : b.status === 'trialing' ? 'Your free trial has ended' : 'Subscribe to keep going';
   return shell('<div class="brandsub">' + esc(co) + '</div>', '<h1 class="sheeth">' + head + '</h1>' +
     '<p class="mut">Your subs, work orders and invoices are saved. Subscribe to pick up where you left off.</p>' + planBox() + subscribeButtons() +
@@ -1223,7 +1225,7 @@ document.addEventListener('click', ev => {
   else if (a === 'shareinvite') { navigator.share({ title: 'Work orders through Subbit', text: INVITE_TEXT() }).catch(() => {}); return; }
   else if (a === 'reload') return run(() => reloadAll());
   else if (a === 'openplan') { go({ kind: 'plan' }); return run(() => api.loadMe()); }
-  else if (a === 'recheck') return run(async () => { await api.loadMe(); if (locked()) flash('note', 'No active subscription yet. If you just paid, give it a minute and try again.'); else await openApp(); });
+  else if (a === 'recheck') return run(async () => { await api.loadMe(); if (locked()) flash('note', S.billing && S.billing.blocked ? 'This account is still paused.' : 'No active subscription yet. If you just paid, give it a minute and try again.'); else await openApp(); });
   else if (a === 'signout') { api.signOut(); dropDraft(); Object.assign(S, { view: 'auth', authMode: 'signin', detailId: null, edit: null, stack: [], msg: null, me: null, company: null, billing: null, subs: [], orders: [], customers: [], jobs: [], search: '', jsearch: '', csearch: '', filter: 'open', jfilter: 'active', tab: 'jobs', subtab: 'subs', calDay: null, form: null }); }
   render();
 });
