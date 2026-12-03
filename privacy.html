@@ -36,14 +36,14 @@ footer a{margin-right:16px}
 <div class="top"><div class="wrap">
   <div class="bar"><a class="logo" href="./"><svg viewBox="0 0 96 96" width="34" height="34" aria-hidden="true"><path d="M57 69H22" fill="none" stroke="#f2a93b" stroke-width="12" stroke-linecap="round"/><path d="M70 27H39a10.5 10.5 0 0 0 0 21h18a10.5 10.5 0 0 1 0 21" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>Subbit</a><a class="back" href="./">Back to Subbit</a></div>
   <h1>Privacy Policy</h1>
-  <p class="eff">Effective November 28, 2026</p>
+  <p class="eff">Effective December 3, 2026</p>
 </div></div>
 <main><div class="wrap">
 
-<div class="plain"><p><b>The short version:</b> Subbit stores the business information you type into it so the app can work. We do not sell it, we do not show ads, and we do not use tracking or analytics cookies.</p></div>
+<div class="plain"><p><b>The short version:</b> Subbit stores the business information you type into it, including messages between connected companies, so the app can work. We do not sell it, we do not show ads, and we do not use tracking or analytics cookies.</p></div>
 
 <h2>Who we are</h2>
-<p>Subbit is a product of Sola Scriptura LLC, a Wisconsin limited liability company ("we", "us"). This policy covers the Subbit website and app at subbitcrm.com. Questions go to <a href="mailto:support@subbitcrm.com">support@subbitcrm.com</a>.</p>
+<p>Subbit is a product of Sola Scriptura LLC, a Wisconsin limited liability company ("we", "us"). This policy covers the Subbit website and the subcontractor and contractor apps at subbitcrm.com. Questions go to <a href="mailto:support@subbitcrm.com">support@subbitcrm.com</a>.</p>
 
 <h2>What we collect</h2>
 <ul>
@@ -51,6 +51,9 @@ footer a{margin-right:16px}
 <li><b>Company details:</b> your company name, logo, business phone, email and address.</li>
 <li><b>Your team:</b> the names, email addresses and roles of people you invite to your company.</li>
 <li><b>Your business records:</b> the contractors you work for and their contact details, work orders, job addresses, scopes and line items, schedules, completion photos and notes, your saved rates, and your invoices.</li>
+<li><b>Connect codes:</b> each company has a permanent 8-character connect code. Another Subbit company can enter that code to connect the two companies.</li>
+<li><b>Messages:</b> the text of messages sent between two connected companies, up to 10 photos on a message, and whether a message has been read. Each connection has one general conversation. Each job between those two companies has its own thread.</li>
+<li><b>Job activity:</b> on a job between two Subbit companies, the job thread also stores automatic lines for what happened, such as "Sent a work order", "Accepted the work order", or "Sent an invoice for $X". The amount in that line is the invoice amount. We also store whether that update has been read. Subbit does not move money between companies.</li>
 <li><b>Contractors who use a job request link:</b> the company name, contact name, phone, email and billing address you enter in your profile, and the jobs you send. No login is created. Your profile and your links are also saved in your browser on your own device.</li>
 <li><b>Technical information:</b> when you load the site, the companies that host it receive standard connection details such as your IP address and browser type.</li>
 </ul>
@@ -59,6 +62,8 @@ footer a{margin-right:16px}
 <h2>How we use it</h2>
 <ul>
 <li>To run the app: showing your jobs, building your invoices, and letting your team see what their role allows.</li>
+<li>To deliver messages between connected companies, and to add those automatic lines on a job the two companies share.</li>
+<li>To show an unread badge in the app, and to send an email when a message or job update has sat unread for about 5 minutes.</li>
 <li>To send account emails, such as confirming your address or resetting your password.</li>
 <li>To answer you when you contact support.</li>
 <li>To keep the service secure and fix problems.</li>
@@ -67,24 +72,27 @@ footer a{margin-right:16px}
 
 <h2>Who else can see it</h2>
 <ul>
-<li><b>People in your company.</b> Owners, managers and project managers see your company's records. Crew members see scheduled and recently completed jobs, without pay or rates.</li>
-<li><b>Contractors you link.</b> If you choose to link a contractor, that contractor's system can send you work orders and can see your responses, completion photos and notes, and the invoices you send them for those work orders. You can unlink at any time.</li>
-<li><b>Companies that run the service for us.</b> Supabase stores the database, logins and uploaded files. Resend delivers account emails. Stripe takes subscription payments: your card details go straight to Stripe, and we never see or store your card number. We keep only your Stripe customer reference and the status of your subscription. GitHub hosts the website. Google serves the heading font. Each receives only what it needs to do that job.</li>
+<li><b>People in your company.</b> Owners, managers and project managers see your company's records. Crew members see scheduled and recently completed jobs, without pay or rates. Crew members cannot send messages.</li>
+<li><b>A company you connect with.</b> Connecting is optional. One company enters the other's connect code. After that, the two companies can exchange work orders, responses, completion photos and notes, and the invoices for those work orders. They can also see the general conversation for that connection and the thread on each job between them, including the text, the photos and the activity lines. No other company can see that conversation. A work order never includes the contractor's customer name, phone, email, or the price the contractor charges that customer. Either company can delete the connection.</li>
+<li><b>Companies that run the service for us.</b> Supabase stores the database, logins and uploaded files, including message text, read and unread status, and photos. Resend delivers account emails and the email we send when a message or job update has sat unread for about 5 minutes. Stripe takes subscription payments: your card details go straight to Stripe, and we never see or store your card number. We keep only your Stripe customer reference and the status of your subscription. GitHub hosts the website. Google serves the heading font. Each receives only what it needs to do that job.</li>
 <li><b>When the law requires it,</b> or to protect the rights and safety of our users or of Subbit.</li>
 </ul>
 
 <h2>Photos and logos</h2>
 <p>Completion photos and company logos are stored at web addresses that are long and very hard to guess, but they are not protected by a password. Anyone who has the exact link to a photo can open it. Do not upload photos that show anything you need to keep private.</p>
+<p>A message can include up to 10 photos. Message photos are stored in Supabase, in a public bucket named wo-photos, inside a msg folder. They are not protected by a password. Anyone who has the exact link can open one. Do not send a photo that shows anything you need to keep private.</p>
 
 <h2>Cookies and storage on your device</h2>
 <p>Subbit does not use advertising or analytics cookies. The app keeps you signed in by saving a login token in your browser's storage on your own device, and remembers a few settings there, such as your last export format. Signing out removes the login token.</p>
 
 <h2>How long we keep it</h2>
 <p>We keep your information for as long as your account is open. If you ask us to delete your account, we will delete your company's records within 30 days, except anything we are required by law to keep.</p>
+<p>If either company deletes the connection, the general conversation is removed for both companies. The thread on each job remains, with its messages, photos and activity lines.</p>
 
 <h2>Your choices</h2>
 <ul>
 <li>You can change your company details and your name in the app at any time.</li>
+<li>You can delete a connection with another company at any time. That removes the general conversation for both companies. Job threads remain.</li>
 <li>You can download your invoices from the Invoices screen.</li>
 <li>You can ask us for a copy of your information, to correct it, or to delete it, by emailing <a href="mailto:support@subbitcrm.com">support@subbitcrm.com</a>. Depending on where you live, the law may give you additional rights, and we will honor them.</li>
 </ul>
