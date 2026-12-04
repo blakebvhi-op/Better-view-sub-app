@@ -1,3 +1,6 @@
+// This site deploys as static files. There is no package.json on purpose:
+// Workers Builds runs npm install when one is present, and that failed the static deploy.
+// Run the offline tests with: npx --yes @playwright/test@1.57.0 test
 const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
