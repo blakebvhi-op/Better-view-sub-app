@@ -1809,18 +1809,20 @@ document.addEventListener('click', ev => {
   if (document.documentElement.classList.contains('skip-landing')) document.title = APP_NAME;   // the landing page keeps its own title
   render();
   const qs = new URLSearchParams(location.search), want = qs.get('app');
-  if (qs.get('paid')) { S.justPaid = true; qs.delete('paid'); if (!want) history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs.toString() : '') + location.hash); }
-  if (want) { qs.delete('app'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs.toString() : '') + location.hash); if (want === 'signup' || want === 'join') S.authMode = want; }
+  // Leave ?app=open in the address (other params and the hash stay). A bare URL is the landing page, so a refresh has to keep a marker or it drops back there. "open" is not an auth mode.
+  const appUrl = dropHash => { qs.set('app', 'open'); return location.pathname + '?' + qs.toString() + (dropHash ? '' : location.hash); };
+  if (qs.get('paid')) { S.justPaid = true; qs.delete('paid'); if (!want) history.replaceState(null, '', appUrl()); }
+  if (want) { history.replaceState(null, '', appUrl()); if (want === 'signup' || want === 'join') S.authMode = want; }
   const jc = (qs.get('join') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
   if (jc) {                               // opened from an invite link
-    qs.delete('join'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs.toString() : '') + location.hash);
+    qs.delete('join'); history.replaceState(null, '', appUrl());
     S.joinCode = jc; S.authMode = 'join';
     try { S.invite = await api.peekInvite(jc); } catch (e) { flash('err', errText(e)); S.invite = null; }
   }
   if (!DEMO) {
     const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
     if (hp.get('access_token') || hp.get('error_description')) {      // came back from an email link
-      history.replaceState(null, '', location.pathname + location.search);
+      history.replaceState(null, '', appUrl(true));
       if (hp.get('error_description')) { S.view = 'auth'; flash('err', hp.get('error_description') + '. Sign in, or ask for a new link.'); render(); return; }
       try {
         await api.sessionFromLink(hp);
