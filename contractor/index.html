@@ -187,6 +187,7 @@ table.lines tbody tr:nth-child(even){background:#f1f3f5}
 .acctlogo{width:44px;height:44px;border-radius:12px;object-fit:contain;background:var(--mist);flex:none}
 .trial{background:var(--chalk-soft);box-shadow:none;color:#1b3157}.trial .mut{color:#3a4f75}.trial svg{flex:none}
 .trial.warn{background:var(--bad-soft);color:#7d1f19}.trial.warn .mut{color:#8f2a23}
+.launchbanner{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#f2a93b;color:#1d1503;border-left:4px solid #16233b;font-size:15px;font-weight:650;line-height:1.45}
 .plan{margin:16px 0 4px;padding:16px;border-radius:16px;background:var(--mist)}
 .card .plan{margin-top:0}
 .planprice{display:flex;align-items:baseline;gap:8px}
@@ -276,6 +277,34 @@ const SUB_APP_URL = 'https://subbitcrm.com/';
    "after payment" redirect is https://subbitcrm.com/contractor/?paid=1 (the sub app's link sends people to the sub app).
    Billing stays off for everyone until app_settings.gc_billing_enforced is turned on in the database. */
 const PRICE_MONTHLY = 150, PRICE_YEARLY = 1500, TRIAL_DAYS = 14;
+/* Launch is the first moment of LAUNCH_DATE in America/Chicago. Change the date here, and the banner sentence with it. */
+const LAUNCH_DATE = '2026-12-18';
+const LAUNCH_ZONE = 'America/Chicago';
+const LAUNCH_BANNER = 'Free to use until launch on Friday, December 18, 2026.';
+function zoneParts(ms) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: LAUNCH_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms));
+  const g = t => parts.find(p => p.type === t).value;
+  let hour = g('hour'); if (hour === '24') hour = '00';
+  return { y: +g('year'), m: +g('month'), d: +g('day'), h: +hour, min: +g('minute'), s: +g('second') };
+}
+function zonedMidnight(ymd) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  let t = Date.UTC(y, m - 1, d, 6, 0, 0);
+  for (let i = 0; i < 4; i++) { const p = zoneParts(t); t = Date.UTC(y, m - 1, d) - (Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s) - t); }
+  return t;
+}
+const LAUNCH_MS = zonedMidnight(LAUNCH_DATE);
+const beforeLaunch = () => Date.now() < LAUNCH_MS;
+function demoCreatedIso() {             // demo only: ?created=YYYY-MM-DD is that Chicago midnight, so tests can pin a signup date
+  const m = /[?&]created=(\d{4}-\d{2}-\d{2})\b/.exec(location.search);
+  return (typeof DEMO !== 'undefined' && DEMO && m) ? new Date(zonedMidnight(m[1])).toISOString() : null;
+}
+function demoRawBilling(extra) {        // what the server would store: trial_ends_at = created + 14 days, not yet shifted to launch
+  const createdIso = demoCreatedIso(), base = Object.assign({ enforced: true, access: true, exempt: false, status: 'trialing', current_period_end: null, plan: null, has_customer: false }, extra || {});
+  if (!createdIso) { base.trial_ends_at = new Date(Date.now() + 13.5 * 864e5).toISOString(); return base; }
+  const end = new Date(createdIso).getTime() + TRIAL_DAYS * 864e5;
+  base.trial_ends_at = new Date(end).toISOString(); base.access = end > Date.now(); return base;
+}
 const STRIPE_LINK_MONTHLY = 'https://buy.stripe.com/3cI5kDf5CcTSf3n5gj7g401';
 const STRIPE_LINK_YEARLY = '';
 const STRIPE_PORTAL_URL = 'https://billing.stripe.com/p/login/14AcN5e1y3jiaN79wz7g400';
@@ -426,7 +455,7 @@ const live = {
     const u = await sb.req('/auth/v1/user');
     S.session.user = { id: u.id, email: u.email }; saveSession(S.session);
   },
-  async loadMe() { const r = await sb.rpc('gc_me'); S.me = r.profile || null; S.company = r.company || null; S.billing = r.billing || null; },
+  async loadMe() { const r = await sb.rpc('gc_me'); S.me = r.profile || null; S.company = r.company || null; S.billing = shapeBilling(r.billing || null); },
   async loadData() { const [r] = await Promise.all([sb.rpc('gc_data'), live.loadThreads()]); S.subs = r.subs || []; S.orders = r.work_orders || []; S.customers = r.customers || []; S.jobs = r.jobs || []; },
   // unread counts and last lines. If the messaging SQL has not been run yet, the app carries on without messages.
   async loadThreads() {
@@ -533,7 +562,7 @@ const demoDb = {
     'c-1|wo-1': [{ side: 'gc', kind: 'event', body: 'Sent a work order: Vinyl siding, 18 sq', created_at: new Date(Date.now() - 5 * 36e5).toISOString() },
       { side: 'sub', kind: 'text', sender_name: 'Pat', body: 'Is the material already on site, or do we pick it up?', created_at: new Date(Date.now() - 2 * 36e5).toISOString() }]
   },
-  billing: { enforced: true, access: true, exempt: false, status: 'trialing', trial_ends_at: new Date(Date.now() + 13.5 * 864e5).toISOString(), current_period_end: null, plan: null, has_customer: false }
+  billing: demoRawBilling()
 };
 const wait = () => new Promise(r => setTimeout(r, 120));
 const dOrder = id => demoDb.orders.find(x => x.id === id);
@@ -545,8 +574,8 @@ const demo = {
   async loadMe() {
     const u = demoDb.user;
     S.me = u ? { id: 'demo', role: 'owner', display_name: u.name, email: 'you@example.com' } : null;
-    S.company = u ? { id: 'demo-gc', name: u.company, phone: u.phone || '', email: u.email || '', address: u.address || '', logo_path: u.logo || '', setup_done: !!u.setup_done } : null;
-    S.billing = u ? Object.assign({}, demoDb.billing) : null;
+    S.company = u ? { id: 'demo-gc', name: u.company, phone: u.phone || '', email: u.email || '', address: u.address || '', logo_path: u.logo || '', setup_done: !!u.setup_done, created_at: demoCreatedIso() } : null;
+    S.billing = u ? shapeBilling(Object.assign({}, demoDb.billing)) : null;
   },
   async loadData() {
     await wait(); S.subs = demoDb.subs.map(s => ({ ...s })); S.orders = demoDb.orders.map(o => ({ ...o, pay_request: o.pay_request ? { ...o.pay_request } : null }));
@@ -605,6 +634,32 @@ const api = DEMO ? demo : live;
 const billingOn = () => !!(S.billing && S.billing.enforced && !S.billing.exempt);
 const locked = () => !!(S.billing && S.billing.access === false && (S.billing.enforced || S.billing.blocked));
 const daysUntil = iso => iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 864e5)) : null;
+function companyCreatedMs() {
+  const iso = (S.company && S.company.created_at) || (S.billing && S.billing.created_at) || null;
+  const t = iso ? new Date(iso).getTime() : NaN;
+  return Number.isFinite(t) ? t : null;
+}
+// Effective trial start is the later of account creation and launch. Never shortens a longer server trial, never clears a pause, and does not lock anyone the server still allows.
+function shapeBilling(b) {
+  if (!b || b.blocked || b.exempt || (b.status && b.status !== 'trialing')) return b;
+  const created = companyCreatedMs();
+  if (created == null) return b;
+  const aligned = Math.max(created, LAUNCH_MS) + TRIAL_DAYS * 864e5;
+  const server = b.trial_ends_at ? new Date(b.trial_ends_at).getTime() : 0;
+  const endMs = Math.max(aligned, Number.isFinite(server) ? server : 0);
+  if (!(endMs > Date.now())) return b;
+  return Object.assign({}, b, { trial_ends_at: new Date(endMs).toISOString(), access: true });
+}
+function trialDaysPhrase(b) {
+  const d = daysUntil(b.trial_ends_at);
+  return 'Free trial: ' + (d <= 1 ? 'ends ' + (d === 0 ? 'today' : 'tomorrow') : d + ' days left');
+}
+function launchBanner() {
+  if (beforeLaunch()) return '<p class="launchbanner" role="status">' + LAUNCH_BANNER + '</p>';
+  const b = S.billing;
+  if (!b || !billingOn() || b.status !== 'trialing' || !b.access) return '';
+  return '<p class="launchbanner" role="status">' + trialDaysPhrase(b) + '</p>';
+}
 const longDate = iso => iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 const payLink = base => base + (base.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(S.company.id);
 const subById = id => S.subs.find(s => s.sub_company_id === id) || null;
@@ -724,18 +779,18 @@ function viewPaywall() {
 }
 function viewPlan() {
   const b = S.billing || {}, canSub = b.enforced && !b.exempt && (b.status === 'trialing' || b.status === 'canceled');
-  return msgHtml() + '<div class="card"><div class="title">' + esc((S.company && S.company.name) || 'Your company') + '</div><p class="mut" style="margin:4px 0 0">' + esc(billingLine()) + '</p></div>' +
+  return launchBanner() + msgHtml() + '<div class="card"><div class="title">' + esc((S.company && S.company.name) || 'Your company') + '</div><p class="mut" style="margin:4px 0 0">' + esc(billingLine()) + '</p></div>' +
     '<div class="card">' + planBox() + (canSub ? subscribeButtons() : '') +
     (b.has_customer && STRIPE_PORTAL_URL ? '<a class="btn ghost" href="' + esc(STRIPE_PORTAL_URL) + '" target="_blank" rel="noopener">Update card, see receipts or cancel</a><p class="mut" style="margin:10px 0 0">Sign in there with the email you paid with.</p>' : '') + '</div>' +
     '<p class="mut" style="margin:0 2px">Questions about billing? Email <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a>.</p>';
 }
-function trialBanner() {
+function trialBanner() {                  // Account keeps the banner in the subscription section instead, next to that plan chip.
   const b = S.billing || {};
-  if (!billingOn()) return '';
-  if (b.status === 'past_due') return '<button class="card trial warn" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">Payment did not go through</div><div class="mut">Update your card to keep your access.</div></div>' + ICON.chev + '</div></button>';
-  if (b.status !== 'trialing' || !b.access) return '';
-  const d = daysUntil(b.trial_ends_at);
-  return '<button class="card trial" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">Free trial: ' + (d <= 1 ? 'ends ' + (d === 0 ? 'today' : 'tomorrow') : d + ' days left') + '</div><div class="mut">$' + PRICE_MONTHLY + ' a month for your whole company after that.</div></div>' + ICON.chev + '</div></button>';
+  const lead = S.tab === 'account' ? '' : launchBanner();
+  if (!billingOn()) return lead;
+  if (b.status === 'past_due') return lead + '<button class="card trial warn" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">Payment did not go through</div><div class="mut">Update your card to keep your access.</div></div>' + ICON.chev + '</div></button>';
+  if (b.status !== 'trialing' || !b.access) return lead;
+  return lead + '<button class="card trial" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">' + trialDaysPhrase(b) + '</div><div class="mut">$' + PRICE_MONTHLY + ' a month for your whole company after that.</div></div>' + ICON.chev + '</div></button>';
 }
 
 /* first-time setup: company name, logo, contact details, done */
@@ -939,7 +994,7 @@ function viewAccount() {
     '<form data-form="account" class="card">' + field('ac', 'company', 'Company name', co.name, 'required') + field('aph', 'phone', 'Business phone', co.phone, 'type="tel"') + field('aem', 'email', 'Business email', co.email, 'type="email"') + field('aad', 'address', 'Business address', co.address) +
     '<div class="mut" style="margin-top:6px">Your subs see these on work orders and as the "Bill to" on their invoices.</div>' + field('an', 'display', 'Your name', S.me.display_name, 'required') +
     '<div class="mut" style="margin-top:8px">' + esc(S.session.user.email) + '</div><button class="btn ghost"' + dis() + '>Save</button></form>' +
-    (billingLine() ? '<h2>Subscription</h2><button class="card" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">$' + PRICE_MONTHLY + ' a month, whole company</div><div class="mut">' + esc(billingLine()) + '</div></div>' + ICON.chev + '</div></button>' : '') +
+    (billingLine() ? '<h2>Subscription</h2>' + launchBanner() + '<button class="card" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">$' + PRICE_MONTHLY + ' a month, whole company</div><div class="mut">' + esc(billingLine()) + '</div></div>' + ICON.chev + '</div></button>' : '') +
     (S.msgOff ? '' : '<h2>Your connect code</h2><div class="card">' + (S.myCode
       ? '<div class="codebig">' + esc(prettyCode(S.myCode)) + '</div><p class="mut" style="margin:0">Give this to a subcontractor. They enter it in their Subbit app and you are connected.</p><div class="two"><button class="btn" data-act="copycode">Copy code</button><button class="btn ghost" data-act="newcode" data-confirm="Yes, replace it"' + dis() + '>Replace code</button></div><p class="mut" style="margin:10px 0 0">Replacing it stops the old code from working. Companies already connected stay connected.</p>'
       : '<p class="mut" style="margin:0">One code that any subcontractor can use to connect with you.</p><button class="btn ghost" data-act="showcode"' + dis() + '>Show my code</button>') + '</div>') +
