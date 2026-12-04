@@ -203,6 +203,23 @@ ol.how{margin:8px 0 0;padding-left:20px;color:var(--ink2);font-size:15px}
 ol.how li{margin:5px 0}
 .legal{font-size:13px;color:var(--steel);margin:12px 0 0}
 
+/* messages */
+.chat{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
+.bub{max-width:84%;align-self:flex-start;background:var(--paper);border-radius:16px 16px 16px 4px;padding:10px 12px;box-shadow:var(--lift);overflow-wrap:anywhere}
+.bub.me{align-self:flex-end;background:var(--chalk-soft);border-radius:16px 16px 4px 16px;box-shadow:none}
+.bwho{font-size:12px;font-weight:600;color:var(--steel);margin-bottom:2px}
+.bwhen{font-size:11px;color:var(--steel);margin-top:4px;text-align:right}
+.bub.me .bwho,.bub.me .bwhen{color:var(--ink2)}
+.bub .photos{margin-top:8px;grid-template-columns:repeat(2,1fr);min-width:190px}
+.ev{align-self:center;text-align:center;font-size:13px;color:var(--steel);padding:2px 10px;max-width:92%}
+.ev b{color:var(--ink2);font-weight:600}
+.ev span{display:block;font-size:11px}
+.composer textarea{min-height:64px}
+.chatprev{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58vw}
+.s-new{background:var(--amber);color:var(--onamber)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.codebig{font:600 30px/1.2 var(--disp);letter-spacing:.14em;text-align:center;padding:10px 0 4px;-webkit-user-select:all;user-select:all}
+@media (min-width:900px){.chatprev{max-width:420px}.chat{max-width:680px}}
 .busybar{position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden;background:var(--chalk-soft)}
 .busybar::after{content:"";position:absolute;top:0;bottom:0;width:40%;border-radius:2px;background:var(--amber);animation:slide 1s ease-in-out infinite}
 #app>.busybar{position:fixed;top:0;bottom:auto;z-index:9}
@@ -239,7 +256,7 @@ ol.how li{margin:5px 0}
 <script>
 'use strict';
 /* =====================================================================
-   Subbit for contractors — phase 2. Single file, no build step, plain fetch to Supabase (no SDK).
+   Subbit for contractors — phase 2, plus connect codes and messaging. Single file, no build step, plain fetch to Supabase (no SDK).
    Backend: the SUBBIT Supabase project, with contractor-app-MIGRATION.sql run on top of the sub app's schema.
 
    A contractor links a subcontractor with a one-time code the sub creates in Subbit, then:
@@ -270,7 +287,7 @@ const DEMO = !SB_URL || !SB_KEY || /[?&]demo=1\b/.test(location.search);
 const SITE_URL = location.origin + location.pathname;
 
 const TODAY = new Date();
-const S = { view: 'loading', authMode: 'signin', setupStep: 1, tab: 'jobs', subtab: 'subs', stack: [], edit: null, detailId: null, draft: null, sview: 'jobs',
+const S = { view: 'loading', authMode: 'signin', setupStep: 1, tab: 'jobs', subtab: 'subs', stack: [], edit: null, detailId: null, draft: null, sview: 'jobs', threads: [], msgOff: false, chat: null, myCode: null,
   customers: [], jobs: [], jfilter: 'active', jsearch: '', csearch: '', cal: { y: TODAY.getFullYear(), m: TODAY.getMonth() }, calDay: null, calMode: 'month', weekStart: null,
   filter: 'open', search: '', session: null, me: null, company: null, billing: null, justPaid: false, subs: [], orders: [],
   msg: null, busy: false, form: null };
@@ -317,9 +334,11 @@ const ERR = {
   company_name_required: 'Enter your company name.',
   display_name_required: 'Enter your name.',
   logo_invalid: 'That logo could not be saved. Try uploading it again.',
-  invalid_code: 'That code was not found, was already used, or has expired. Ask your sub for a new one.',
-  already_linked_sub: 'You are already linked to this subcontractor.',
-  sub_not_linked: 'This subcontractor is not linked to you anymore. Ask them for a new link code.',
+  invalid_code: 'That code was not found. Check it with your subcontractor and try again.',
+  code_is_contractor: 'That is a contractor\u2019s code. Enter the code from your subcontractor\u2019s Subbit app.',
+  empty_message: 'Write a message or add a photo first.',
+  already_linked_sub: 'You are already connected with this subcontractor.',
+  sub_not_linked: 'You are not connected with this subcontractor anymore. Connect again with a code.',
   title_required: 'Give the job a title.',
   name_required: 'Enter the customer\u2019s name.',
   customer_not_found: 'That customer was not found.',
@@ -336,8 +355,8 @@ const ERR = {
   status_invalid: 'That is not a valid invoice status.',
   subscription_required: 'Your company needs an active subscription to keep using Subbit.',
   '42501': 'Permission denied. Sign out and back in, then try again.',
-  PGRST202: 'The database is not set up for the contractor app yet. Run contractor-app-MIGRATION.sql, then try again.',
-  '42883': 'The database is not set up for the contractor app yet. Run contractor-app-MIGRATION.sql, then try again.'
+  PGRST202: 'The database is missing an update. Run the latest Subbit SQL files, then try again.',
+  '42883': 'The database is missing an update. Run the latest Subbit SQL files, then try again.'
 };
 const errText = e => ERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.';
 function appErr(code, message) { const e = new Error(message || code); e.code = code; return e; }
@@ -408,7 +427,13 @@ const live = {
     S.session.user = { id: u.id, email: u.email }; saveSession(S.session);
   },
   async loadMe() { const r = await sb.rpc('gc_me'); S.me = r.profile || null; S.company = r.company || null; S.billing = r.billing || null; },
-  async loadData() { const r = await sb.rpc('gc_data'); S.subs = r.subs || []; S.orders = r.work_orders || []; S.customers = r.customers || []; S.jobs = r.jobs || []; },
+  async loadData() { const [r] = await Promise.all([sb.rpc('gc_data'), live.loadThreads()]); S.subs = r.subs || []; S.orders = r.work_orders || []; S.customers = r.customers || []; S.jobs = r.jobs || []; },
+  // unread counts and last lines. If the messaging SQL has not been run yet, the app carries on without messages.
+  async loadThreads() {
+    if (S.msgOff) return;
+    try { S.threads = (await sb.rpc('gc_msg_overview')).threads || []; }
+    catch (e) { if (e.code === 'PGRST202' || e.code === '42883') { S.msgOff = true; S.threads = []; } else if (e.code === 'not_authenticated' || e.code === 'subscription_required') throw e; }
+  },
   saveCustomer: (id, f) => sb.rpc('gc_customer_save', { p_id: id || null, p_name: f.name, p_phone: f.phone, p_email: f.email, p_address: f.address, p_notes: f.notes }),
   deleteCustomer: id => sb.rpc('gc_customer_delete', { p_id: id }),
   saveJob: (id, f) => sb.rpc('gc_job_save', { p_id: id || null, p_customer_id: f.customer_id, p_title: f.title, p_address: f.address, p_description: f.description, p_notes: f.notes,
@@ -436,6 +461,22 @@ const live = {
     await live.saveProfile({ logo_path: path });
   },
   claim: code => sb.rpc('gc_link_claim', { p_code: code }),
+  async connect(code) {                  // a connect code, or an old one-time link code
+    try { return await sb.rpc('gc_connect', { p_code: code }); }
+    catch (e) { if (e.code === 'PGRST202' || e.code === '42883') return sb.rpc('gc_link_claim', { p_code: code }); throw e; }
+  },
+  myCode: fresh => sb.rpc('gc_connect_code_get', { p_new: !!fresh }),
+  chatLoad: (cid, wo) => sb.rpc('gc_msg_list', { p_contractor_id: cid || null, p_work_order_id: wo || null }),
+  async chatSend(cid, wo, body, files, onProgress) {
+    const photos = []; let i = 0;
+    for (const f of files) {
+      if (onProgress) onProgress(++i, files.length);
+      const blob = await toImage(f, 1600, 'image/jpeg'), path = 'gc/' + S.company.id + '/msg/' + uuid() + '.jpg';
+      await sb.req('/storage/v1/object/' + PHOTO_BUCKET + '/' + path, { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' } });
+      photos.push({ path });
+    }
+    return sb.rpc('gc_msg_send', { p_contractor_id: cid || null, p_work_order_id: wo || null, p_body: body, p_photos: photos });
+  },
   unlink: cid => sb.rpc('gc_unlink', { p_contractor_id: cid }),
   async saveOrder(id, d, onProgress) {     // new photos upload first; each one moves into d.photos so a retry never uploads it twice
     const n = d.files.length; let i = 0;
@@ -483,6 +524,15 @@ const demoDb = {
       pay_request: { amount: 384, notes: '', status: 'approved', invoice_number: 'G-208', invoice_date: day(-13), due_terms: 'On receipt', po: '', line_items: [{ desc: 'Gutter guards', detail: '', qty: '64', unit: 'lf', rate: '6.00' }] } },
     { id: 'wo-5', job_id: null, contractor_id: 'c-1', sub_company_id: 'sc-1', sub_name: 'Demo Siding Crew LLC', title: 'Siding repair, north wall', address: '77 Sample Way, Anytown, WI', scope: 'Replace 2 sq damaged vinyl.', line_items: [{ desc: 'Vinyl siding D4', detail: '', qty: 2, unit: 'sq' }], photos: [], pay_amount: 400, scheduled_date: day(2), status: 'declined', decline_reason: 'Booked that day. Can do the following Monday.', pay_request: null }
   ],
+  code: 'K7MQ2XHP',
+  chatUnread: { 'c-1|wo-1': 1 },
+  chats: {
+    'c-1|': [{ side: 'gc', kind: 'event', body: 'Connected on Subbit', created_at: new Date(Date.now() - 40 * 864e5).toISOString() },
+      { side: 'gc', kind: 'text', sender_name: 'Demo User', body: 'Thanks for connecting. I will send the Sample St job over this week.', created_at: new Date(Date.now() - 3 * 864e5).toISOString() },
+      { side: 'sub', kind: 'text', sender_name: 'Pat', body: 'Sounds good. We are open the week of the 7th.', created_at: new Date(Date.now() - 3 * 864e5 + 36e5).toISOString() }],
+    'c-1|wo-1': [{ side: 'gc', kind: 'event', body: 'Sent a work order: Vinyl siding, 18 sq', created_at: new Date(Date.now() - 5 * 36e5).toISOString() },
+      { side: 'sub', kind: 'text', sender_name: 'Pat', body: 'Is the material already on site, or do we pick it up?', created_at: new Date(Date.now() - 2 * 36e5).toISOString() }]
+  },
   billing: { enforced: true, access: true, exempt: false, status: 'trialing', trial_ends_at: new Date(Date.now() + 13.5 * 864e5).toISOString(), current_period_end: null, plan: null, has_customer: false }
 };
 const wait = () => new Promise(r => setTimeout(r, 120));
@@ -502,7 +552,17 @@ const demo = {
     await wait(); S.subs = demoDb.subs.map(s => ({ ...s })); S.orders = demoDb.orders.map(o => ({ ...o, pay_request: o.pay_request ? { ...o.pay_request } : null }));
     S.customers = demoDb.customers.map(c => ({ ...c })).sort((a, b) => a.name.localeCompare(b.name));
     S.jobs = demoDb.jobs.map(j => ({ ...j, photos: j.photos.slice(), checklist: j.checklist.map(c => ({ ...c })) }));
+    await demo.loadThreads();
   },
+  async loadThreads() {
+    S.threads = Object.keys(demoDb.chats).map(k => { const [cid, wo] = k.split('|'), ms = demoDb.chats[k], last = ms[ms.length - 1], s = demoDb.subs.find(x => x.contractor_id === cid) || {};
+      return { contractor_id: cid, sub_company_id: s.sub_company_id, work_order_id: wo || null, last_at: last.created_at, last_side: last.side, last_text: last.body || 'Sent a photo', unread: demoDb.chatUnread[k] || 0 }; });
+  },
+  chatKey(cid, wo) { if (wo) { const k = Object.keys(demoDb.chats).find(x => x.endsWith('|' + wo)); if (k) return k; const o = dOrder(wo); return ((o && o.contractor_id) || cid || '') + '|' + wo; } return (cid || '') + '|'; },
+  async connect(code) { const c = String(code).replace(/[^A-Za-z0-9]/g, ''); if (c.length !== 8 && c.length !== 10) throw appErr('invalid_code'); const r = await demo.claim('XXXXXXXXXX'); demoDb.chats[demoDb.subs[demoDb.subs.length - 1].contractor_id + '|'] = [{ side: 'gc', kind: 'event', body: 'Connected on Subbit', created_at: new Date().toISOString() }]; return r; },
+  async myCode(fresh) { await wait(); if (fresh) demoDb.code = [...'ABCDEFGH'].map(() => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join(''); return { code: demoDb.code }; },
+  async chatLoad(cid, wo) { await wait(); const k = demo.chatKey(cid, wo), sid = k.split('|')[0], s = demoDb.subs.find(x => x.contractor_id === sid); if (!s) throw appErr('sub_not_linked'); demoDb.chatUnread[k] = 0; return { can_send: s.link_status === 'active', messages: (demoDb.chats[k] || []).map(m => ({ ...m })) }; },
+  async chatSend(cid, wo, body, files) { await wait(); const k = demo.chatKey(cid, wo); (demoDb.chats[k] = demoDb.chats[k] || []).push({ side: 'gc', kind: 'text', sender_name: demoDb.user.name, body, photos: files.map(f => ({ url: URL.createObjectURL(f) })), created_at: new Date().toISOString() }); },
   async saveCustomer(id, f) {
     await wait(); if (!f.name) throw appErr('name_required');
     const row = { name: f.name, phone: f.phone || '', email: f.email || '', address: f.address || '', notes: f.notes || '' };
@@ -593,7 +653,7 @@ const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => 
 const logoUrl = () => S.company && S.company.logo_path ? photoUrl({ path: S.company.logo_path }) : '';
 const subBadge = s => s && s.logo_path ? '<img class="sublogo" src="' + esc(photoUrl({ path: s.logo_path })) + '" alt="">' : '<div class="mono" aria-hidden="true">' + esc(initials(s && s.name)) + '</div>';
 const TABS = [['jobs', ICON.jobs, 'Jobs'], ['schedule', ICON.schedule, 'Schedule'], ['customers', ICON.customers, 'Customers'], ['subs', ICON.subs, 'Subs'], ['account', ICON.account, 'Account']];
-const INVITE_TEXT = () => 'I send work orders through Subbit. Create your account at ' + SUB_APP_URL + ' then add ' + ((S.company && S.company.name) || 'my company') + ' as a contractor. Open that card, go to Details, tap "Create link code" and send me the code.';
+const INVITE_TEXT = () => 'I send work orders through Subbit. Create your account at ' + SUB_APP_URL + ' then go to Contractors, tap "Connect with a code" and enter my code' + (S.myCode ? ': ' + prettyCode(S.myCode) : ' (ask me for it)') + '. After that I can send you jobs and we can message in the app.';
 
 /* ---------- views ---------- */
 const msgHtml = () => S.msg ? '<div class="msg ' + S.msg.kind + ' noprint" role="status">' + esc(S.msg.text) + '</div>' : '';
@@ -690,8 +750,8 @@ function viewSetup() {
     '<label class="btn ghost filebtn">' + (S.busy ? 'Uploading…' : logoUrl() ? 'Choose a different logo' : 'Upload logo') + '<input type="file" accept="image/*" data-change="logo"' + dis() + '></label>' +
     '<button class="btn" data-act="setupnext"' + dis() + '>' + (logoUrl() ? 'Continue' : 'Skip for now') + '</button>';
   else if (n === 3) body = '<h1 class="sheeth">How can your subs reach you?</h1><p class="mut">Shown on your work orders. All optional.</p><form data-form="setup3">' + field('sph', 'phone', 'Business phone', co.phone, 'type="tel" autocomplete="tel"') + field('sem', 'email', 'Business email', co.email || S.session.user.email, 'type="email" autocomplete="email"') + field('sad', 'address', 'Business address', co.address, 'autocomplete="street-address"') + '<button class="btn"' + dis() + '>Continue</button></form>';
-  else body = '<h1 class="sheeth">' + esc(co.name || 'Your company') + ' is set up</h1>' + logoBox + '<p class="mut">Next, link a subcontractor. They give you a one-time code from their Subbit app, and after that you can send them work orders.</p>' +
-    '<button class="btn" data-act="setupfinish" data-id="link"' + dis() + '>Link my first sub</button><button class="btn ghost" data-act="setupfinish"' + dis() + '>Go to the app</button>';
+  else body = '<h1 class="sheeth">' + esc(co.name || 'Your company') + ' is set up</h1>' + logoBox + '<p class="mut">Next, connect a subcontractor. Enter their connect code or give them yours, and after that you can send them work orders and messages.</p>' +
+    '<button class="btn" data-act="setupfinish" data-id="link"' + dis() + '>Connect my first sub</button><button class="btn ghost" data-act="setupfinish"' + dis() + '>Go to the app</button>';
   return shell(bar, body + (n > 1 && n < 4 ? '<div class="links"><button class="link" data-act="setupback">Back</button></div>' : ''));
 }
 
@@ -699,7 +759,7 @@ function viewSetup() {
 function orderCard(o) {
   const pr = o.pay_request;
   return '<button class="card" data-act="open" data-id="' + esc(o.id) + '"><div class="row"><div><div class="title">' + esc(o.title || 'Work order') + '</div><div class="mut">' + esc(o.address) + '</div><div class="mut">' + esc(fmtDate(o.scheduled_date)) + ' · ' + esc(subName(o)) + '</div></div>' +
-    '<div style="text-align:right">' + pill('s-' + o.status, ORDER_LABEL[o.status] || o.status) + (pr ? '<div style="margin-top:6px">' + pill('s-' + pr.status, 'Invoice: ' + (PAY_LABEL[pr.status] || pr.status).toLowerCase()) + '</div>' : '') + '</div></div></button>';
+    '<div style="text-align:right">' + pill('s-' + o.status, ORDER_LABEL[o.status] || o.status) + (unreadOf(null, o.id) ? '<div style="margin-top:6px">' + newPill(unreadOf(null, o.id)) + '</div>' : '') + (pr ? '<div style="margin-top:6px">' + pill('s-' + pr.status, 'Invoice: ' + (PAY_LABEL[pr.status] || pr.status).toLowerCase()) + '</div>' : '') + '</div></div></button>';
 }
 function invoiceCard(o) {
   const pr = o.pay_request;
@@ -709,7 +769,8 @@ function invoiceCard(o) {
 function subCard(s) {
   const mine = S.orders.filter(o => o.sub_company_id === s.sub_company_id), open = mine.filter(isOpen).length;
   const owed = mine.reduce((t, o) => t + (o.pay_request && ['submitted', 'approved'].includes(o.pay_request.status) ? cents(o.pay_request.amount) : 0), 0);
-  const flag = mine.some(o => o.pay_request && o.pay_request.status === 'submitted') ? pill('s-submitted', 'Invoice to review') : mine.some(o => o.status === 'declined') ? pill('s-declined', 'Declined a job') : s.link_status === 'active' ? pill('s-active', 'Linked') : pill('', 'Unlinked');
+  const nu = unreadOf(s.contractor_id, null) + mine.reduce((n, o) => n + unreadOf(null, o.id), 0);
+  const flag = nu ? newPill(nu) : mine.some(o => o.pay_request && o.pay_request.status === 'submitted') ? pill('s-submitted', 'Invoice to review') : mine.some(o => o.status === 'declined') ? pill('s-declined', 'Declined a job') : s.link_status === 'active' ? pill('s-active', 'Connected') : pill('', 'Not connected');
   return '<button class="card ccard" data-act="opensub" data-id="' + esc(s.sub_company_id) + '"><div class="row"><div class="who">' + subBadge(s) + '<div><div class="title">' + esc(s.name) + '</div><div class="mut">' + esc(s.phone || s.email || '') + '</div></div></div>' + flag + '</div>' +
     '<div class="cstats"><div><b>' + open + '</b><span>open job' + (open === 1 ? '' : 's') + '</span></div><div><b>' + mine.length + '</b><span>total</span></div><div><b>' + money(owed) + '</b><span>you owe</span></div></div></button>';
 }
@@ -758,18 +819,20 @@ function viewSubsTab() {
   return '<div class="chips">' + chip('subs', 'Subs') + chip('orders', 'Work orders') + chip('invoices', 'Invoices', toReview().length) + '</div>' + (v === 'orders' ? viewOrders() : v === 'invoices' ? viewInvoices() : viewSubs());
 }
 function viewSubs() {
-  return msgHtml() + attention() + '<button class="btn ghost" style="margin:0 0 12px" data-act="openlink">+ Link a subcontractor</button>' +
-    (S.subs.length ? S.subs.map(subCard).join('') : '<div class="empty">No subcontractors linked yet.<br>Your sub creates a link code in their Subbit app and gives it to you.</div>');
+  return msgHtml() + attention() + '<button class="btn ghost" style="margin:0 0 12px" data-act="openlink">+ Connect a subcontractor</button>' +
+    (S.subs.length ? S.subs.map(subCard).join('') : '<div class="empty">No subcontractors connected yet.<br>Enter a subcontractor\u2019s connect code, or give them yours.</div>');
 }
 function viewLink() {
   const text = INVITE_TEXT();
-  return msgHtml() + '<form data-form="link" class="card"><div class="title">Enter your sub’s link code</div><p class="mut" style="margin:4px 0 0">10 characters. It works once and expires 7 days after they create it.</p>' +
-    '<label for="lc">Link code</label><input id="lc" name="code" class="code" required maxlength="14" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXXXXXXXX" value="' + esc((S.form && S.form.code) || '') + '">' +
-    '<button class="btn"' + dis() + '>Link subcontractor</button></form>' +
-    '<div class="card"><div class="title">Where the code comes from</div><ol class="how"><li>Your sub opens Subbit and adds your company as a contractor.</li><li>They open your card, go to <b>Details</b>, and tap <b>Create link code</b>.</li><li>They send you the code. You enter it here.</li></ol></div>' +
-    '<div class="card"><div class="title">Sub not on Subbit yet?</div><p class="mut" style="margin:4px 0 0">Send them this. They get a free trial.</p><div class="linkbox">' + esc(text) + '</div>' +
-    '<div class="two"><button class="btn" data-act="copyinvite">Copy</button>' + (navigator.share ? '<button class="btn ghost" data-act="shareinvite">Share</button>' : '') + '</div>' +
-    '<div class="two"><a class="btn ghost" href="sms:?&body=' + encodeURIComponent(text) + '">Text it</a><a class="btn ghost" href="mailto:?subject=' + encodeURIComponent('Work orders through Subbit') + '&body=' + encodeURIComponent(text) + '">Email it</a></div></div>';
+  return msgHtml() + '<form data-form="link" class="card"><div class="title">Enter your subcontractor’s connect code</div><p class="mut" style="margin:4px 0 0">They find it in their Subbit app: Contractors, then "Connect with a code". It is 8 characters, and you are connected as soon as you enter it.</p>' +
+    '<label for="lc">Their code</label><input id="lc" name="code" class="code" required maxlength="14" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX XXXX" value="' + esc((S.form && S.form.code) || '') + '">' +
+    '<button class="btn"' + dis() + '>Connect</button></form>' +
+    '<div class="card"><div class="title">Or give them your code</div><p class="mut" style="margin:4px 0 0">They enter it in their Subbit app and you are connected. It is the same code for every subcontractor.</p>' +
+    (S.myCode ? '<div class="codebig">' + esc(prettyCode(S.myCode)) + '</div><div class="two"><button class="btn" data-act="copycode">Copy code</button>' + (navigator.share ? '<button class="btn ghost" data-act="shareinvite">Share</button>' : '') + '</div>'
+      : S.msgOff ? '<div class="msg note" style="margin:12px 0 0">Connect codes are not switched on for this account yet.</div>' : '<button class="btn ghost" data-act="showcode"' + dis() + '>Show my code</button>') + '</div>' +
+    '<div class="card"><div class="title">Subcontractor not on Subbit yet?</div><p class="mut" style="margin:4px 0 0">Send them this. They get a free trial.</p><div class="linkbox">' + esc(text) + '</div>' +
+    '<div class="two"><button class="btn" data-act="copyinvite">Copy</button><a class="btn ghost" href="sms:?&body=' + encodeURIComponent(text) + '">Text it</a></div>' +
+    '<a class="btn ghost" href="mailto:?subject=' + encodeURIComponent('Work orders through Subbit') + '&body=' + encodeURIComponent(text) + '">Email it</a></div>';
 }
 function viewSub() {
   const s = subById(S.edit.id);
@@ -779,13 +842,13 @@ function viewSub() {
   let body;
   if (v === 'invoices') body = inv.length ? inv.map(invoiceCard).join('') : '<div class="empty">No invoices from this sub yet.<br>They invoice a work order after they complete it.</div>';
   else if (v === 'details') body = active
-    ? '<div class="card"><div class="title">Linked' + (s.linked_at ? ' since ' + esc(fmtDate(String(s.linked_at).slice(0, 10))) : '') + '</div><p class="mut">You can send this sub work orders. They see only what you put on each one. Either of you can unlink at any time.</p><button class="btn bad" data-act="unlink" data-confirm="Yes, unlink"' + dis() + '>Unlink</button><p class="mut" style="margin:10px 0 0">Unlinking keeps the job history. You will not be able to send, change or cancel work orders, or answer invoices, until you link again.</p></div>'
-    : '<div class="card"><div class="title">Not linked</div><p class="mut">This sub is no longer linked to you, so their work orders are read-only. To link again, ask them for a new link code from your card in their Subbit app.</p><button class="btn" data-act="openlink">Enter a link code</button></div>';
-  else body = (active ? '<button class="btn ghost" style="margin:0 0 12px" data-act="neworder" data-cid="' + esc(s.contractor_id) + '">+ New work order</button>' : '<div class="msg note">Not linked. Link again to send this sub work.</div>') +
+    ? '<div class="card"><div class="title">Connected' + (s.linked_at ? ' since ' + esc(fmtDate(String(s.linked_at).slice(0, 10))) : '') + '</div><p class="mut">You can send this sub work orders. They see only what you put on each one. Either of you can disconnect at any time.</p><button class="btn bad" data-act="unlink" data-confirm="Yes, disconnect"' + dis() + '>Disconnect</button><p class="mut" style="margin:10px 0 0">Disconnecting keeps the job history and the messages. You will not be able to send, change or cancel work orders, answer invoices or send messages until you connect again.</p></div>'
+    : '<div class="card"><div class="title">Not connected</div><p class="mut">This sub is no longer connected to you, so their work orders and messages are read-only. To connect again, enter their connect code or give them yours.</p><button class="btn" data-act="openlink">Connect with a code</button></div>';
+  else body = (active ? '<button class="btn ghost" style="margin:0 0 12px" data-act="neworder" data-cid="' + esc(s.contractor_id) + '">+ New work order</button>' : '<div class="msg note">Not connected. Connect again to send this sub work.</div>') +
     (mine.length ? mine.map(orderCard).join('') : '<div class="empty" style="padding:22px 16px">No work orders for this sub yet.</div>');
   return msgHtml() + '<div class="card"><div class="row"><div class="who">' + subBadge(s) + '<div><div class="title" style="font-size:20px">' + esc(s.name) + '</div>' +
     (s.phone ? '<div><a href="tel:' + esc(String(s.phone).replace(/[^\d+]/g, '')) + '">' + esc(s.phone) + '</a></div>' : '') + (s.email ? '<div><a href="mailto:' + esc(s.email) + '">' + esc(s.email) + '</a></div>' : '') + (s.address ? '<div class="mut">' + esc(s.address) + '</div>' : '') + '</div></div>' +
-    (active ? pill('s-active', 'Linked') : pill('', 'Unlinked')) + '</div></div>' +
+    (active ? pill('s-active', 'Connected') : pill('', 'Not connected')) + '</div></div>' + chatEntry(s.contractor_id, null, 'Messages') +
     '<div class="chips">' + chip('jobs', 'Work orders (' + mine.length + ')') + chip('invoices', 'Invoices (' + inv.length + ')') + chip('details', 'Details') + '</div>' + body;
 }
 function orderListHtml() {
@@ -802,7 +865,7 @@ function viewOrders() {
 }
 function viewOrderForm() {
   const d = S.draft, editing = !!S.edit.id, subs = linkedSubs();
-  if (!editing && !subs.length) return msgHtml() + '<div class="card"><div class="title">Link a subcontractor first</div><p class="mut">A work order goes to a sub you are linked with.</p><button class="btn" data-act="openlink">+ Link a subcontractor</button></div>';
+  if (!editing && !subs.length) return msgHtml() + '<div class="card"><div class="title">Connect a subcontractor first</div><p class="mut">A work order goes to a sub you are connected with.</p><button class="btn" data-act="openlink">+ Connect a subcontractor</button></div>';
   const cur = editing ? S.orders.find(o => o.id === S.edit.id) : null;
   const who = editing ? '<div class="lbl" style="margin-top:0">Subcontractor</div><div class="title">' + esc(cur ? subName(cur) : '') + '</div>'
     : '<label for="oc" style="margin-top:0">Subcontractor</label><select id="oc" data-d="contractor_id" required><option value="">Choose a sub</option>' + subs.map(s => '<option value="' + esc(s.contractor_id) + '"' + (d.contractor_id === s.contractor_id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select>';
@@ -840,11 +903,11 @@ function viewOrder(o) {
   else act = '<div class="card noprint"><div class="title">Cancelled</div></div>';
   const edit = isOpen(o) ? (linked
     ? '<div class="two noprint" style="margin-bottom:12px"><button class="btn ghost" style="margin-top:0" data-act="editorder"' + dis() + '>' + (o.status === 'declined' ? 'Change and resend' : 'Edit') + '</button><button class="btn bad" style="margin-top:0" data-act="cancelorder" data-confirm="Yes, cancel job"' + dis() + '>Cancel job</button></div>'
-    : '<div class="msg note noprint">You are no longer linked with this sub, so this work order cannot be changed.</div>') : '';
+    : '<div class="msg note noprint">You are no longer connected with this sub, so this work order cannot be changed.</div>') : '';
   const oj = o.job_id ? jobById(o.job_id) : null;
   return msgHtml() + (oj ? '<button class="card noprint" data-act="openjob" data-id="' + esc(oj.id) + '"><div class="row" style="align-items:center"><div><span class="mut">Job</span><div class="title">' + esc(oj.title) + '</div>' + (custName(oj) ? '<div class="mut">' + esc(custName(oj)) + '</div>' : '') + '</div>' + ICON.chev + '</div></button>' : '') +
     '<div class="card noprint"><div class="row" style="align-items:center"><div><span class="mut">Sub’s pay</span><div class="pay">' + money(cents(o.pay_amount)) + '</div></div><div style="text-align:right">' + pill('s-' + o.status, ORDER_LABEL[o.status] || o.status) + '<div><button class="link" data-act="print">Print</button></div></div></div><div class="mut">Pay is not printed on the work order.</div></div>' +
-    act + edit + workOrderDoc(o) +
+    act + edit + chatEntry(o.contractor_id, o.id, 'Messages about this job') + workOrderDoc(o) +
     (ph.length ? '<h2 class="noprint">Job photos</h2><div class="card noprint">' + photoGrid(ph) + '</div>' : '') +
     (cph.length || o.completion_notes ? '<h2 class="noprint">Completion from ' + sn + '</h2><div class="card noprint">' + (cph.length ? photoGrid(cph) : '') + (o.completion_notes ? '<p class="pre" style="margin:10px 0 0">' + esc(o.completion_notes) + '</p>' : '') + '</div>' : '');
 }
@@ -853,7 +916,7 @@ function viewInvoice(o) {
   if (!pr) return msgHtml() + '<div class="empty">No invoice for this work order yet.</div>';
   const diff = cents(pr.amount) - cents(o.pay_amount), linked = !!linkedSubs().find(s => s.sub_company_id === o.sub_company_id);
   let act = '';
-  if (!linked && pr.status !== 'paid' && pr.status !== 'rejected') act = '<div class="msg note" style="margin:12px 0 0">You are no longer linked with this sub, so this invoice cannot be answered here.</div>';
+  if (!linked && pr.status !== 'paid' && pr.status !== 'rejected') act = '<div class="msg note" style="margin:12px 0 0">You are no longer connected with this sub, so this invoice cannot be answered here.</div>';
   else if (pr.status === 'submitted') act = '<div class="two"><button class="btn bad" data-act="setpay" data-id="rejected" data-confirm="Yes, send it back"' + dis() + '>Send back</button><button class="btn ok" data-act="setpay" data-id="approved"' + dis() + '>Approve</button></div><p class="mut" style="margin:10px 0 0">Sending it back lets the sub fix the invoice and send it again. Call or text them with what needs to change.</p>';
   else if (pr.status === 'approved') act = '<button class="btn ok" data-act="setpay" data-id="paid" data-confirm="Yes, I paid ' + esc(money(cents(pr.amount))) + '"' + dis() + '>Mark paid</button><p class="mut" style="margin:10px 0 0">This only records that you paid. It does not move money.</p>';
   else if (pr.status === 'rejected') act = '<p class="mut" style="margin:10px 0 0">You sent this back. It will return to "To review" when the sub resends it.</p>';
@@ -877,6 +940,9 @@ function viewAccount() {
     '<div class="mut" style="margin-top:6px">Your subs see these on work orders and as the "Bill to" on their invoices.</div>' + field('an', 'display', 'Your name', S.me.display_name, 'required') +
     '<div class="mut" style="margin-top:8px">' + esc(S.session.user.email) + '</div><button class="btn ghost"' + dis() + '>Save</button></form>' +
     (billingLine() ? '<h2>Subscription</h2><button class="card" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">$' + PRICE_MONTHLY + ' a month, whole company</div><div class="mut">' + esc(billingLine()) + '</div></div>' + ICON.chev + '</div></button>' : '') +
+    (S.msgOff ? '' : '<h2>Your connect code</h2><div class="card">' + (S.myCode
+      ? '<div class="codebig">' + esc(prettyCode(S.myCode)) + '</div><p class="mut" style="margin:0">Give this to a subcontractor. They enter it in their Subbit app and you are connected.</p><div class="two"><button class="btn" data-act="copycode">Copy code</button><button class="btn ghost" data-act="newcode" data-confirm="Yes, replace it"' + dis() + '>Replace code</button></div><p class="mut" style="margin:10px 0 0">Replacing it stops the old code from working. Companies already connected stay connected.</p>'
+      : '<p class="mut" style="margin:0">One code that any subcontractor can use to connect with you.</p><button class="btn ghost" data-act="showcode"' + dis() + '>Show my code</button>') + '</div>') +
     '<h2>Help</h2><div class="card"><div class="title">Questions or a problem?</div><p class="mut" style="margin:4px 0 0">Email <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a> and we will get back to you.</p><p class="mut" style="margin:10px 0 0"><a href="../terms.html" target="_blank" rel="noopener">Terms</a> · <a href="../privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p></div>' +
     '<button class="btn ghost" data-act="signout">Sign out</button>';
 }
@@ -1014,24 +1080,123 @@ function render() {
   else {
     const e = S.edit, o = S.detailId ? S.orders.find(x => String(x.id) === String(S.detailId)) : null, sub = e || o;
     let title, body;
-    if (e && e.kind === 'order') { title = e.id ? 'Edit work order' : 'New work order'; body = viewOrderForm(); }
+    if (e && e.kind === 'chat') { title = 'Messages'; body = viewChat(); }
+    else if (e && e.kind === 'order') { title = e.id ? 'Edit work order' : 'New work order'; body = viewOrderForm(); }
     else if (e && e.kind === 'gjobform') { title = e.id ? 'Edit job' : 'New job'; body = viewGJobForm(); }
     else if (e && e.kind === 'gjob') { title = 'Job'; body = viewJobPage(); }
     else if (e && e.kind === 'customerform') { title = e.id ? 'Edit customer' : 'New customer'; body = viewCustomerForm(); }
     else if (e && e.kind === 'customer') { title = 'Customer'; body = viewCustomer(); }
     else if (e && e.kind === 'sub') { title = 'Subcontractor'; body = viewSub(); }
-    else if (e && e.kind === 'link') { title = 'Link a subcontractor'; body = viewLink(); }
+    else if (e && e.kind === 'link') { title = 'Connect a subcontractor'; body = viewLink(); }
     else if (e && e.kind === 'plan') { title = 'Subscription'; body = viewPlan(); }
     else if (e && e.kind === 'invoice' && o) { title = 'Invoice ' + ((o.pay_request || {}).invoice_number || ''); body = viewInvoice(o); }
     else if (o) { title = 'Work order'; body = viewOrder(o); }
     else { if (!TABS.some(t => t[0] === S.tab)) S.tab = 'jobs'; title = TABS.find(t => t[0] === S.tab)[2]; body = S.tab === 'jobs' ? viewJobsTab() : S.tab === 'schedule' ? viewSchedule() : S.tab === 'customers' ? viewCustomersTab() : S.tab === 'account' ? viewAccount() : viewSubsTab(); }
-    const badge = { subs: toReview().length + declined().length };
+    const badge = { subs: toReview().length + declined().length + unreadTotal() };
     h = demoBar() + '<header>' + (sub ? '<button class="hbtn" data-act="back" aria-label="Back">' + ICON.back + '</button>' : '') + '<h1>' + esc(title) + '</h1>' + (sub ? '' : '<button class="hbtn" data-act="reload" aria-label="Refresh">' + ICON.refresh + '</button>') + busyBar() + '</header><main>' + (sub ? '' : trialBanner()) + body + '</main>' +
       '<nav aria-label="Sections"><div class="navbrand">' + LOGO('#16233b', '#e8961e', 34) + esc(APP_NAME) + '</div><div class="navtag">' + esc(APP_TAG) + '</div><div class="tabs">' + TABS.map(t => '<button data-act="tab" data-id="' + t[0] + '" class="' + (!sub && S.tab === t[0] ? 'on' : '') + '"' + (!sub && S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '<span>' + t[2] + '</span>' + (badge[t[0]] ? '<em aria-label="' + badge[t[0]] + ' need attention">' + badge[t[0]] + '</em>' : '') + '</button>').join('') + '</div></nav>';
   }
   $app.className = S.view === 'app' ? 'inapp' : '';
   $app.innerHTML = h;
+  if (S.view === 'app' && S.edit && S.edit.kind === 'chat') window.scrollTo(0, document.body.scrollHeight);   // newest message in view
 }
+
+const MY_SIDE = 'gc';
+// who a conversation is with, and which job it is about
+const chatNames = c => { const o = c.wo ? S.orders.find(x => x.id === c.wo) : null, s = S.subs.find(x => x.contractor_id === c.cid) || (o ? subById(o.sub_company_id) : null); return { who: (s && s.name) || (o && o.sub_name) || 'Subcontractor', job: o ? o.title : '' }; };
+/* ---------- messages (the same code in both Subbit apps) ---------- */
+const threadOf = (cid, wo) => S.threads.find(t => wo ? t.work_order_id === wo : (t.contractor_id === cid && !t.work_order_id)) || null;
+const unreadOf = (cid, wo) => { const t = threadOf(cid, wo); return t ? Number(t.unread) || 0 : 0; };
+const unreadTotal = () => S.threads.reduce((n, t) => n + (Number(t.unread) || 0), 0);
+const newPill = n => n ? '<span class="pill s-new">' + n + ' new</span>' : '';
+const lowerFirst = s => { s = String(s || ''); return s.charAt(0).toLowerCase() + s.slice(1); };
+const prettyCode = c => c ? String(c).slice(0, 4) + ' ' + String(c).slice(4) : '';
+function chatWhen(iso) {
+  const d = new Date(iso), n = new Date();
+  return (d.toDateString() === n.toDateString() ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ') + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+function chatEntry(cid, wo, label) {      // the card that opens a conversation
+  if (S.msgOff) return '';
+  const t = threadOf(cid, wo), n = t ? Number(t.unread) || 0 : 0;
+  return '<button class="card noprint" data-act="openchat" data-cid="' + esc(cid || '') + '" data-wo="' + esc(wo || '') + '"><div class="row" style="align-items:center"><div style="min-width:0"><div class="title">' + label + '</div>' +
+    '<div class="mut chatprev">' + esc(t && t.last_text ? (t.last_side === MY_SIDE ? 'You: ' : '') + t.last_text : 'Nothing yet. Tap to write a message.') + '</div></div><div class="who">' + newPill(n) + ICON.chev + '</div></div></button>';
+}
+function viewChat() {
+  const c = S.chat; if (!c) return msgHtml();
+  const nm = chatNames(c);
+  const rows = c.loading && !c.messages.length ? '<div class="empty">Loading…</div>' : !c.messages.length ? '<div class="empty">No messages yet.</div>' : c.messages.map(m => {
+    const mine = m.side === MY_SIDE;
+    if (m.kind === 'event') return '<div class="ev"><b>' + esc(mine ? 'You' : nm.who) + '</b> ' + esc(lowerFirst(m.body)) + '<span>' + esc(chatWhen(m.created_at)) + '</span></div>';
+    const ph = Array.isArray(m.photos) && m.photos.length ? '<div class="photos">' + m.photos.map((p, i) => '<a href="' + esc(photoUrl(p)) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(photoUrl(p)) + '" alt="Photo ' + (i + 1) + '"></a>').join('') + '</div>' : '';
+    return '<div class="bub' + (mine ? ' me' : '') + '"><div class="bwho">' + esc(mine ? (m.sender_name || 'You') : (m.sender_name ? m.sender_name + ' · ' + nm.who : nm.who)) + '</div>' + (m.body ? '<div class="pre">' + esc(m.body) + '</div>' : '') + ph + '<div class="bwhen">' + esc(chatWhen(m.created_at)) + '</div></div>';
+  }).join('');
+  const thumbs = c.files.length ? '<div class="photos" style="margin-top:10px">' + c.files.map((f, i) => '<div class="ph"><img src="' + esc(f.url) + '" alt="Photo to send ' + (i + 1) + '"><button type="button" data-act="rmchatphoto" data-id="' + i + '" aria-label="Remove photo ' + (i + 1) + '">×</button></div>').join('') + '</div>' : '';
+  const composer = c.can_send === false
+    ? '<div class="msg note">You are not connected with ' + esc(nm.who) + ' right now. You can read this conversation but not add to it.</div>'
+    : '<form data-form="chat" class="card composer"><label for="chattext" class="sr">Message</label><textarea id="chattext" maxlength="4000" placeholder="Write a message">' + esc(c.text || '') + '</textarea>' + thumbs +
+      '<div class="two"><label class="btn ghost filebtn">Add photos<input type="file" accept="image/*" multiple data-change="chatphotos" aria-label="Add photos to this message"></label><button class="btn" id="chatsend"' + dis() + '>' + (S.busy && c.sending ? 'Sending…' : 'Send') + '</button></div></form>';
+  return msgHtml() + '<div class="card"><div class="row" style="align-items:center"><div style="min-width:0"><div class="title">' + esc(nm.who) + '</div><div class="mut">' + esc(nm.job ? 'Job: ' + nm.job : 'General conversation') + '</div></div>' +
+    '<button class="link" data-act="chatrefresh"' + dis() + '>Check for new</button></div></div><div class="chat" id="chatlog">' + rows + '</div>' + composer;
+}
+async function loadChat() {
+  const c = S.chat; if (!c) return;
+  const r = await api.chatLoad(c.cid, c.wo);
+  c.messages = r.messages || []; c.can_send = r.can_send !== false; c.loading = false;
+  const t = threadOf(c.cid, c.wo); if (t) t.unread = 0;
+}
+function openChat(cid, wo) {
+  go({ kind: 'chat' });
+  S.chat = { cid: cid || null, wo: wo || null, messages: [], can_send: true, text: '', files: [], loading: true, sending: false };
+  return run(async () => { try { await loadChat(); } catch (e) { S.chat.loading = false; S.chat.can_send = false; throw e; } });
+}
+function dropChatFiles() { if (S.chat) { S.chat.files.forEach(f => URL.revokeObjectURL(f.url)); S.chat.files = []; } }
+// the events that belong to messages; each returns true when it handled the event
+function chatClick(a, b) {
+  if (a === 'openchat') { openChat(b.dataset.cid, b.dataset.wo); return true; }
+  if (a === 'chatrefresh') { run(async () => { await loadChat(); }); return true; }
+  if (a === 'rmchatphoto') { const i = Number(b.dataset.id), f = S.chat && S.chat.files[i]; if (f) { URL.revokeObjectURL(f.url); S.chat.files.splice(i, 1); } render(); return true; }
+  if (a === 'showcode' || a === 'newcode') { run(async () => { S.myCode = (await api.myCode(a === 'newcode')).code; }, a === 'newcode' ? 'New code created. The old one no longer works.' : null); return true; }
+  if (a === 'copycode') { copyText(S.myCode || '').then(ok => { flash(ok ? 'good' : 'err', ok ? 'Code copied.' : 'Could not copy. Press and hold the code to copy it.'); render(); }); return true; }
+  return false;
+}
+function chatSubmit() {
+  const c = S.chat; if (!c) return;
+  c.sending = true;
+  run(async () => {
+    try {
+      if (!String(c.text || '').trim() && !c.files.length) throw appErr('empty_message');
+      await api.chatSend(c.cid, c.wo, String(c.text || '').trim(), c.files.map(f => f.file), (i, n) => { const s = document.getElementById('chatsend'); if (s) s.textContent = 'Uploading photo ' + i + ' of ' + n + '…'; });
+      c.text = ''; dropChatFiles(); await loadChat(); await api.loadThreads();
+    } finally { c.sending = false; }
+  });
+}
+function chatPhotosPicked(el) {
+  const c = S.chat; if (!c) return;
+  const room = 10 - c.files.length, picked = [...(el.files || [])];
+  picked.slice(0, Math.max(0, room)).forEach(file => c.files.push({ file, url: URL.createObjectURL(file) }));
+  if (picked.length > room) flash('note', 'A message holds up to 10 photos. The extra ones were left off.');
+  render();
+}
+// new messages show up without a refresh: every 25 seconds while the app is open and idle
+setInterval(async () => {
+  if (DEMO || S.view !== 'app' || S.busy || S.msgOff || document.hidden) return;
+  try {
+    if (S.edit && S.edit.kind === 'chat' && S.chat && !S.chat.loading) {
+      const c = S.chat, r = await api.chatLoad(c.cid, c.wo);
+      if (S.chat !== c || S.busy || !(S.edit && S.edit.kind === 'chat')) return;
+      if ((r.messages || []).length !== c.messages.length) {
+        c.messages = r.messages || []; c.can_send = r.can_send !== false;
+        const typing = document.activeElement && document.activeElement.id === 'chattext';
+        render();
+        if (typing) { const t = document.getElementById('chattext'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+      }
+    } else {
+      const before = unreadTotal(); await api.loadThreads();
+      const el = document.activeElement;
+      if (unreadTotal() !== before && !S.busy && !S.draft && !(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) render();
+    }
+  } catch (_) {}
+}, 25000);
 
 /* ---------- flow ---------- */
 const flash = (kind, text) => { S.msg = { kind, text }; };
@@ -1092,6 +1257,7 @@ const fields = form => Object.fromEntries([...new FormData(form)].filter(([, v])
 document.addEventListener('submit', ev => {
   const form = ev.target.closest('[data-form]'); if (!form) return; ev.preventDefault();
   const f = fields(form), kind = form.dataset.form, d = S.draft;
+  if (kind === 'chat') return chatSubmit();
   if (kind === 'signin') run(async () => { await api.signIn(f.email, f.password); await enter(); });
   else if (kind === 'signup') run(async () => { const signedIn = await api.signUp(f.email, f.password); if (!signedIn) { S.authMode = 'checkemail'; S.form = { email: f.email }; return; } await enter(); });
   else if (kind === 'forgot') run(async () => { await api.recover(f.email); S.authMode = 'signin'; }, 'If that email has an account, a reset link is on its way.');
@@ -1104,9 +1270,9 @@ document.addEventListener('submit', ev => {
   else if (kind === 'setup3') run(async () => { await api.saveProfile({ phone: f.phone, email: f.email, address: f.address }); await api.loadMe(); S.setupStep = 4; });
   else if (kind === 'account') run(async () => { await api.saveProfile({ company: f.company, display: f.display, phone: f.phone, email: f.email, address: f.address }); await api.loadMe(); }, 'Saved.');
   else if (kind === 'link') { S.form = { code: f.code }; run(async () => {
-    const r = await api.claim(f.code); await api.loadData(); S.form = null;
+    const r = await api.connect(f.code); await api.loadData(); S.form = null;
     S.edit = { kind: 'sub', id: r.sub_company_id }; S.sview = 'jobs';
-    flash('good', 'Linked with ' + (r.sub_company_name || 'your sub') + '. You can send them work orders now.');
+    flash('good', 'Connected with ' + (r.sub_company_name || 'your sub') + '. You can send them work orders and messages now.');
   }); }
   else if (kind === 'customer') run(async () => {
     const isNew = !S.edit.id, r = await api.saveCustomer(S.edit.id, f), prev = S.stack[S.stack.length - 1];
@@ -1140,6 +1306,7 @@ document.addEventListener('submit', ev => {
 });
 document.addEventListener('input', ev => {            // typing never redraws the screen; it only updates state
   const t = ev.target;
+  if (t.id === 'chattext') { if (S.chat) S.chat.text = t.value; return; }
   if (t.id === 'q') { S.search = t.value; const l = document.getElementById('olist'); if (l) l.innerHTML = orderListHtml(); return; }
   if (t.id === 'jq') { S.jsearch = t.value; const l = document.getElementById('jlist'); if (l) l.innerHTML = jobListHtml(); return; }
   if (t.id === 'cq') { S.csearch = t.value; const l = document.getElementById('clist'); if (l) l.innerHTML = customerListHtml(); return; }
@@ -1157,6 +1324,7 @@ document.addEventListener('change', ev => {
     else if (t.dataset.d === 'job_id' && S.edit && S.edit.kind === 'order') { const j = jobById(t.value); if (j) { let ch = false; [['title', j.title], ['address', j.address], ['scheduled_date', j.start_date], ['scope', j.description]].forEach(([k, v]) => { if (v && !String(S.draft[k] || '').trim()) { S.draft[k] = v; ch = true; } }); if (ch) render(); } }
     return;
   }
+  if (el.dataset.change === 'chatphotos') { chatPhotosPicked(el); return; }
   if (el.dataset.change === 'gjobphotos') {
     const j = S.edit && S.edit.kind === 'gjob' ? jobById(S.edit.id) : null, room = j ? 60 - (j.photos || []).length : 0, picked = [...(el.files || [])];
     if (j && picked.length) run(async () => {
@@ -1180,6 +1348,7 @@ document.addEventListener('click', ev => {
   if (b.dataset.confirm && !b.classList.contains('armed')) { b.dataset.label = b.textContent; b.textContent = b.dataset.confirm; b.classList.add('armed'); return; }   // destructive: ask once
   const a = b.dataset.act, id = b.dataset.id, cur = S.detailId ? S.orders.find(x => x.id === S.detailId) : null;
   const curJob = S.edit && S.edit.kind === 'gjob' ? jobById(S.edit.id) : null;
+  if (chatClick(a, b)) return;
   if (a === 'authmode') { S.authMode = id; S.msg = null; }
   else if (a === 'confirmcontinue') return run(() => enter());
   else if (a === 'setupnext') { S.setupStep = 3; S.msg = null; }
@@ -1210,7 +1379,7 @@ document.addEventListener('click', ev => {
   else if (a === 'open') go(null, id);
   else if (a === 'openinvoice') go({ kind: 'invoice' }, id);
   else if (a === 'opensub') { go({ kind: 'sub', id }); S.sview = 'jobs'; }
-  else if (a === 'openlink') go({ kind: 'link' });
+  else if (a === 'openlink') { go({ kind: 'link' }); if (!S.myCode && !S.msgOff) return run(async () => { S.myCode = (await api.myCode(false)).code; }); }
   else if (a === 'back') back();
   else if (a === 'neworder') { go({ kind: 'order', id: null }); S.draft = orderDraft(null, b.dataset.cid, b.dataset.job ? jobById(b.dataset.job) : null); }
   else if (a === 'editorder') { if (cur) { go({ kind: 'order', id: cur.id }, cur.id); S.draft = orderDraft(cur); } }
@@ -1220,13 +1389,13 @@ document.addEventListener('click', ev => {
   else if (a === 'print') { window.print(); return; }
   else if (a === 'cancelorder') return run(async () => { await api.cancelOrder(S.detailId); await api.loadData(); }, 'Job cancelled. The sub will see it as cancelled.');
   else if (a === 'setpay') return run(async () => { await api.setPay(S.detailId, id); await api.loadData(); }, id === 'approved' ? 'Approved. The sub can see it.' : id === 'paid' ? 'Marked paid.' : 'Sent back to the sub.');
-  else if (a === 'unlink') { const s = subById(S.edit.id); return run(async () => { await api.unlink(s.contractor_id); await api.loadData(); }, 'Unlinked.'); }
+  else if (a === 'unlink') { const s = subById(S.edit.id); return run(async () => { await api.unlink(s.contractor_id); await api.loadData(); }, 'Disconnected.'); }
   else if (a === 'copyinvite') { copyText(INVITE_TEXT()).then(ok => { flash(ok ? 'good' : 'err', ok ? 'Copied. Paste it into a text or email.' : 'Could not copy. Press and hold the text to copy it.'); render(); }); return; }
   else if (a === 'shareinvite') { navigator.share({ title: 'Work orders through Subbit', text: INVITE_TEXT() }).catch(() => {}); return; }
   else if (a === 'reload') return run(() => reloadAll());
   else if (a === 'openplan') { go({ kind: 'plan' }); return run(() => api.loadMe()); }
   else if (a === 'recheck') return run(async () => { await api.loadMe(); if (locked()) flash('note', S.billing && S.billing.blocked ? 'This account is still paused.' : 'No active subscription yet. If you just paid, give it a minute and try again.'); else await openApp(); });
-  else if (a === 'signout') { api.signOut(); dropDraft(); Object.assign(S, { view: 'auth', authMode: 'signin', detailId: null, edit: null, stack: [], msg: null, me: null, company: null, billing: null, subs: [], orders: [], customers: [], jobs: [], search: '', jsearch: '', csearch: '', filter: 'open', jfilter: 'active', tab: 'jobs', subtab: 'subs', calDay: null, form: null }); }
+  else if (a === 'signout') { api.signOut(); dropDraft(); Object.assign(S, { view: 'auth', authMode: 'signin', detailId: null, edit: null, stack: [], msg: null, me: null, company: null, billing: null, subs: [], orders: [], customers: [], jobs: [], threads: [], chat: null, myCode: null, msgOff: false, search: '', jsearch: '', csearch: '', filter: 'open', jfilter: 'active', tab: 'jobs', subtab: 'subs', calDay: null, form: null }); }
   render();
 });
 
