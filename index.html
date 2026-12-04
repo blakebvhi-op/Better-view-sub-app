@@ -130,6 +130,8 @@ label.link.filebtn{margin:0;display:inline-block}
 .msg{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px;font-weight:500}
 .msg.err{background:var(--bad-soft);color:#7d1f19}.msg.good{background:var(--ok-soft);color:#0f5132}.msg.note{background:var(--chalk-soft);color:#1b3157}
 .demo{background:var(--ink);color:#d7dde4;font-size:12px;font-weight:600;text-align:center;padding:5px 10px;letter-spacing:.02em}
+.offban{background:#f2a93b;color:#1d1503;font-size:14px;font-weight:650;line-height:1.35;text-align:center;padding:10px 14px}
+.offline-lock{opacity:.55}
 
 /* numbers */
 .pay{font:600 28px/1.15 var(--disp);letter-spacing:-.005em}
@@ -252,7 +254,7 @@ nav button em{position:absolute;top:5px;left:calc(50% + 6px);font-style:normal;f
   .navbrand{display:flex;align-items:center;gap:8px;font:700 26px/1 var(--disp);letter-spacing:-.01em;padding:0 8px 22px}
   nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 12px;border-radius:12px;font-size:15px}
   nav button.on{background:var(--chalk-soft)}
-  .inapp header,.inapp main,.inapp .demo{margin-left:232px}
+  .inapp header,.inapp main,.inapp .demo,.inapp .offban{margin-left:232px}
   header{padding:22px 40px 12px}
   header h1{font-size:32px}
   .inapp main{padding:10px 40px 60px;max-width:860px}
@@ -396,7 +398,7 @@ html:not(.skip-landing) #app{display:none}
 @media (max-width:820px){.lp-cards{grid-template-columns:1fr}.lp-body{font-size:17px}.lp-card h3{font-size:25px}}
 @media print{#landing{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.busybar::after{animation:none;width:100%;left:0}}
-@media print{header,nav,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{box-shadow:none;border-radius:0;padding:0}table.lines thead th,table.lines tbody tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}table.lines tbody tr{break-inside:avoid}}
+@media print{header,nav,.demo,.offban,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{box-shadow:none;border-radius:0;padding:0}table.lines thead th,table.lines tbody tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}table.lines tbody tr{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -610,6 +612,7 @@ const MGMT_ROLES = ['owner', 'manager', 'project_manager'];
 const BILLING_ROLES = ['owner', 'manager'];
 const ROLE_LABEL = { owner: 'Owner', manager: 'Manager', project_manager: 'Project manager', laborer: 'Crew' };
 const SESSION_KEY = 'subapp_session_v1';
+const CACHE_KEY = 'subapp_cache_v1';          // last app data that loaded, per signed-in user, for an offline boot
 const PENDING_KEY = 'subapp_pending_v2';
 const CONTRACTOR_COLS = 'id,company_id,name,contact_name,phone,email,address,notes,request_token,self_added,link_status,link_code,link_code_expires,linked_name,linked_at';
 const DEMO = !SB_URL || !SB_KEY || /[?&]demo=1\b/.test(location.search);
@@ -623,7 +626,7 @@ const S = { view: 'loading', contractorInvite: null, joinCode: '', invite: null,
   filter: 'open', search: '', detailId: null, edit: null,
   cal: { y: NOW.getFullYear(), m: NOW.getMonth() }, calDay: null, calMode: 'month', weekStart: null,
   session: null, profile: null, company: null, billing: null, justPaid: false, orders: [], pays: [], contractors: [], team: [], invites: [],
-  msg: null, busy: false, form: null };
+  msg: null, busy: false, form: null, offline: false };
 
 /* ---------- helpers ---------- */
 const $app = document.getElementById('app');
@@ -716,8 +719,23 @@ const ERR = {
   PGRST205: 'The database is not set up yet. Run the latest setup SQL, then try again.',
   '42P01': 'The database is not set up yet. Run the latest setup SQL, then try again.'
 };
-const errText = e => ERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.';
+const NET_MSG = 'No connection. Check your signal and try again. Nothing was lost.';
+const OFFLINE_BANNER = 'No connection. Showing what was saved on this phone. Changes will be possible once you\u2019re back online.';
+// writes that hit the server. Navigation, copying, and printing stay available offline.
+const WRITE_ACTS = { setupfinish: 1, delsaved: 1, removeyes: 1, cinvite: 1, delcontractor: 1, requestlink: 1, cancelinvite: 1, accept: 1, cancelorder: 1, markpay: 1, linkcode: 1, unlink: 1, newcode: 1 };
 function appErr(code, message) { const e = new Error(message || code); e.code = code; return e; }
+function isAuthFailure(e) { return !!(e && (e.code === 'not_authenticated' || e.code === 'http_401')); }
+function isNetworkError(e) {
+  if (!e || isAuthFailure(e)) return false;
+  if (e.code === 'offline') return true;
+  const name = String(e.name || ''), m = String(e.message || '');
+  if (name === 'AbortError' || name === 'TimeoutError' || name === 'NetworkError') return true;
+  if (name === 'TypeError' && /fetch|network|load|failed|aborted/i.test(m)) return true;
+  return /failed to fetch|networkerror when attempting to fetch|network request failed|load failed|the internet connection appears to be offline|err_internet_disconnected|err_network|timed out|timeout/i.test(m);
+}
+const errText = e => isNetworkError(e) ? NET_MSG : (ERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.');
+function networkErr(cause) { const e = appErr('offline', NET_MSG); if (cause) e.cause = cause; return e; }
+function offlineNow() { return !DEMO && (S.offline || (typeof navigator !== 'undefined' && navigator.onLine === false)); }
 
 /* ---------- Supabase REST (no SDK) ---------- */
 function saveSession(s) { S.session = s; try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch (_) {} }
@@ -725,16 +743,38 @@ function loadSession() { try { return JSON.parse(localStorage.getItem(SESSION_KE
 function getPending() { try { return JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (_) { return null; } }
 function setPending(p) { try { p ? localStorage.setItem(PENDING_KEY, JSON.stringify(p)) : localStorage.removeItem(PENDING_KEY); } catch (_) {} }
 function toSession(j) { return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (Number(j.expires_in) || 3600), user: { id: j.user.id, email: j.user.email } }; }
+function refreshRejected(path, status, j) {
+  if (!/grant_type=refresh_token/.test(path)) return false;
+  if (status === 401 || status === 403) return true;
+  if (status !== 400) return false;
+  const blob = JSON.stringify(j || {}).toLowerCase();
+  return /invalid_grant|invalid refresh|refresh token|not found|revoked|expired|already used/.test(blob);
+}
+async function netFetch(url, opt) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw networkErr();
+  const ms = opt && opt.body instanceof Blob ? 90000 : 20000;
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, Object.assign({}, opt || {}, { signal: ctrl.signal })); }
+  catch (e) { throw networkErr(e); }
+  finally { clearTimeout(timer); }
+}
 async function authCall(path, body) {
-  const r = await fetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await netFetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw appErr('auth', j.error_description || j.msg || j.message || 'That did not work. Check your details and try again.');
+  if (!r.ok) {
+    if (refreshRejected(path, r.status, j)) throw appErr('not_authenticated', ERR.not_authenticated);
+    throw appErr('auth', j.error_description || j.msg || j.message || 'That did not work. Check your details and try again.');
+  }
   return j;
 }
 async function refreshSession() {
   if (!S.session || !S.session.refresh_token) throw appErr('not_authenticated');
   try { saveSession(toSession(await authCall('token?grant_type=refresh_token', { refresh_token: S.session.refresh_token }))); }
-  catch (_) { saveSession(null); throw appErr('not_authenticated'); }
+  catch (e) {
+    if (isNetworkError(e)) throw e;                 // a dropped connection keeps the stored session
+    if (isAuthFailure(e)) { saveSession(null); throw e; }
+    throw e;
+  }
 }
 const sb = {
   async req(path, opt = {}, retried) {
@@ -742,9 +782,10 @@ const sb = {
     const headers = Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + (S.session ? S.session.access_token : SB_KEY) }, opt.headers || {});
     let body = opt.body;
     if (body !== undefined && !(body instanceof Blob)) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(body); }
-    const r = await fetch(SB_URL + path, { method: opt.method || 'GET', headers, body });
+    const r = await netFetch(SB_URL + path, { method: opt.method || 'GET', headers, body });
     if (r.status === 401 && !retried) { await refreshSession(); return sb.req(path, opt, true); }
     const text = await r.text(); let j = null; try { j = text ? JSON.parse(text) : null; } catch (_) {}
+    if (r.status === 401) { saveSession(null); throw appErr('not_authenticated'); }
     if (!r.ok) throw appErr((j && j.code) || 'http_' + r.status, (j && (j.message || j.msg || j.error)) || ('Request failed (' + r.status + ').'));
     return j;
   },
@@ -754,6 +795,60 @@ const sb = {
     return j;
   }
 };
+function sessionUserId() { return S.session && S.session.user && S.session.user.id; }
+function remember() {
+  const userId = sessionUserId();
+  if (DEMO || !userId || !S.profile) return;
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      v: 1, userId, savedAt: new Date().toISOString(),
+      profile: S.profile, company: S.company, billing: S.billing,
+      orders: S.orders, pays: S.pays, contractors: S.contractors, team: S.team, invites: S.invites, saved: S.saved,
+      threads: S.threads, msgOff: !!S.msgOff
+    }));
+  } catch (_) {}
+}
+function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (_) { return null; } }
+function applyCache(snap) {
+  S.profile = snap.profile || null; S.company = snap.company || null; S.billing = snap.billing || null;
+  S.orders = Array.isArray(snap.orders) ? snap.orders : []; S.pays = Array.isArray(snap.pays) ? snap.pays : [];
+  S.contractors = Array.isArray(snap.contractors) ? snap.contractors : []; S.team = Array.isArray(snap.team) ? snap.team : [];
+  S.invites = Array.isArray(snap.invites) ? snap.invites : []; S.saved = Array.isArray(snap.saved) ? snap.saved : [];
+  S.threads = Array.isArray(snap.threads) ? snap.threads : []; S.msgOff = !!snap.msgOff;
+}
+function showOfflineBoot() {
+  S.offline = true;
+  const snap = readCache(), uid = sessionUserId();
+  if (snap && uid && snap.userId === uid && snap.profile) {
+    applyCache(snap);
+    S.view = 'app'; S.stack = []; S.edit = null; S.detailId = null; S.draft = null; S.msg = null; S.form = null;
+    return;
+  }
+  S.view = 'offline';
+}
+function snapshotFields() {
+  return [...document.querySelectorAll('#app input, #app textarea, #app select')].filter(el => el.type !== 'file').map(el => ({ id: el.id, name: el.name, type: el.type, value: el.value, checked: el.checked }));
+}
+function restoreFields(rows) {
+  (rows || []).forEach(d => {
+    let el = d.id ? document.getElementById(d.id) : null;
+    if (!el && d.name) el = document.querySelector('#app [name="' + String(d.name).replace(/"/g, '') + '"]');
+    if (!el || el.type === 'file') return;
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = d.checked; else el.value = d.value;
+  });
+}
+function armOffline() {
+  if (!offlineNow()) return;
+  document.querySelectorAll('#app form[data-form] button.btn, #app [data-act]').forEach(el => {
+    if (el.dataset.act && !WRITE_ACTS[el.dataset.act]) return;
+    if (!el.dataset.act && !el.closest('form[data-form]')) return;
+    el.classList.add('offline-lock'); el.setAttribute('aria-disabled', 'true');
+  });
+}
+function noteOffline() {
+  S.offline = true; flash('err', NET_MSG);
+  const snap = snapshotFields(); render(); restoreFields(snap);
+}
 // a photo is {url} (sent by a linked contractor) or {path} (uploaded here)
 function photoUrl(p) {
   const v = p.url || p.path || '';
@@ -784,7 +879,7 @@ const live = {
     const team = sb.req('/rest/v1/profiles?select=id,role,display_name,email&order=display_name');
     if (!isMgmt()) {                    // crew: accepted and completed jobs only, no pay
       const [r, t] = await Promise.all([sb.rpc('crew_work_orders'), team]);
-      S.orders = r.work_orders || []; S.pays = []; S.contractors = []; S.invites = []; S.saved = []; S.team = t || []; return;
+      S.orders = r.work_orders || []; S.pays = []; S.contractors = []; S.invites = []; S.saved = []; S.team = t || []; remember(); return;
     }
     const [o, p, c, t, i] = await Promise.all([
       sb.req('/rest/v1/work_orders?select=*'),
@@ -797,20 +892,21 @@ const live = {
     S.orders = o || []; S.pays = p || []; S.contractors = c || []; S.team = t || [];
     S.invites = (i || []).filter(x => new Date(x.expires_at) > new Date());
     await live.loadThreads();
+    remember();
   },
   // unread counts and last lines. If the messaging SQL has not been run yet, the app carries on without messages.
   async loadThreads() {
     if (S.msgOff || !isMgmt()) return;
     try { S.threads = (await sb.rpc('msg_overview')).threads || []; }
-    catch (e) { if (e.code === 'PGRST202' || e.code === '42883') { S.msgOff = true; S.threads = []; } else if (e.code === 'not_authenticated') throw e; }
+    catch (e) { if (e.code === 'PGRST202' || e.code === '42883') { S.msgOff = true; S.threads = []; } else if (e.code === 'not_authenticated' || isNetworkError(e)) throw e; }
   },
-  async loadBilling() {                 // null (older database, or a hiccup) never locks anyone out
-    try { S.billing = await sb.rpc('billing_state'); } catch (e) { if (e.code === 'not_authenticated') throw e; S.billing = null; }
+  async loadBilling() {                 // null (older database, or a hiccup) never locks anyone out. A dropped connection is not a hiccup.
+    try { S.billing = await sb.rpc('billing_state'); } catch (e) { if (e.code === 'not_authenticated' || isNetworkError(e)) throw e; S.billing = null; }
   },
   createCompany: (name, display) => sb.rpc('signup_create_company', { p_company_name: name, p_display_name: display }),
   joinTeam: (code, display) => sb.rpc('team_join', { p_code: code, p_display_name: display }),
   async peekInvite(code) {             // no login needed: asks who the invite is from
-    const r = await fetch(SB_URL + '/rest/v1/rpc/team_invite_peek', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
+    const r = await netFetch(SB_URL + '/rest/v1/rpc/team_invite_peek', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
     const j = await r.json().catch(() => null); if (!r.ok) return null; if (j && j.error) throw appErr(j.error); return j;
   },
   createInvite: r => sb.rpc('team_create_invite', { p_role: r }),
@@ -1043,6 +1139,7 @@ function downloadText(name, text) {
 /* ---------- views ---------- */
 const msgHtml = () => S.msg ? '<div class="msg ' + S.msg.kind + ' noprint" role="status">' + esc(S.msg.text) + '</div>' : '';
 const demoBar = () => DEMO ? '<div class="demo">DEMO MODE — sample data, nothing is saved</div>' : '';
+const offlineBanner = () => (!DEMO && S.offline) ? '<div class="offban" role="status">' + esc(OFFLINE_BANNER) + '</div>' : '';
 const dis = () => S.busy ? ' disabled' : '';
 const field = (id, name, label, val, extra) => '<label for="' + id + '">' + label + '</label><input id="' + id + '" name="' + name + '" value="' + esc(val) + '" ' + (extra || '') + '>';
 const dfield = (id, key, label, extra) => '<label for="' + id + '">' + label + '</label><input id="' + id + '" data-d="' + key + '" value="' + esc(S.draft[key]) + '" ' + (extra || '') + '>';
@@ -1452,6 +1549,7 @@ function render() {
   else if (S.view === 'onboard') h = viewOnboard();
   else if (S.view === 'setup') h = viewSetup();
   else if (S.view === 'paywall') h = viewPaywall();
+  else if (S.view === 'offline') h = shell('<div class="brandsub">' + esc((S.session && S.session.user && S.session.user.email) || 'Still signed in') + '</div>', '<h1 class="sheeth">No connection</h1><p>' + esc(NET_MSG) + '</p><p class="mut">You are still signed in. This opens again when the phone is back online.</p><button class="btn ghost" data-act="retryboot"' + dis() + '>Try again</button>');
   else {
     const tabs = TABS(); if (!tabs.some(t => t[0] === S.tab)) S.tab = tabs[0][0];
     const e = S.edit, o = S.detailId ? S.orders.find(x => String(x.id) === String(S.detailId)) : null, sub = e || o;
@@ -1467,11 +1565,12 @@ function render() {
     else if (e && e.kind === 'invoice' && o) { title = e.mode === 'edit' ? 'Invoice' : 'Invoice ' + ((payFor(o.id) || {}).invoice_number || ''); body = e.mode === 'edit' ? viewInvoiceEdit(o) : viewInvoice(o); }
     else if (o) { title = isMgmt() ? 'Work order' : 'Job'; body = viewDetail(o); }
     else { title = tabs.find(t => t[0] === S.tab)[2]; body = S.tab === 'orders' ? viewOrders() : S.tab === 'schedule' ? viewSchedule() : S.tab === 'billing' ? viewBilling() : S.tab === 'contractors' ? viewContractors() : viewAccount(); }
-    h = demoBar() + '<header>' + (sub ? '<button class="hbtn" data-act="back" aria-label="Back">' + ICON.back + '</button>' : '') + '<h1>' + esc(title) + '</h1>' + (sub ? '' : '<button class="hbtn" data-act="reload" aria-label="Refresh">' + ICON.refresh + '</button>') + busyBar() + '</header><main>' + (sub ? '' : trialBanner()) + body + '</main>' +
+    h = demoBar() + offlineBanner() + '<header>' + (sub ? '<button class="hbtn" data-act="back" aria-label="Back">' + ICON.back + '</button>' : '') + '<h1>' + esc(title) + '</h1>' + (sub ? '' : '<button class="hbtn" data-act="reload" aria-label="Refresh">' + ICON.refresh + '</button>') + busyBar() + '</header><main>' + (sub ? '' : trialBanner()) + body + '</main>' +
       '<nav aria-label="Sections"><div class="navbrand">' + LOGO('#16233b', '#e8961e', 34) + esc(APP_NAME) + '</div><div class="tabs">' + tabs.map(t => '<button data-act="tab" data-id="' + t[0] + '" class="' + (!sub && S.tab === t[0] ? 'on' : '') + '"' + (!sub && S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '<span>' + t[2] + '</span>' + (t[0] === 'contractors' && unreadTotal() ? '<em aria-label="' + unreadTotal() + ' unread">' + unreadTotal() + '</em>' : '') + '</button>').join('') + '</div></nav>';
   }
   $app.className = S.view === 'app' ? 'inapp' : '';
   $app.innerHTML = h;
+  armOffline();
   if (S.view === 'app' && S.edit && S.edit.kind === 'chat') window.scrollTo(0, document.body.scrollHeight);   // newest message in view
 }
 
@@ -1553,7 +1652,7 @@ function chatPhotosPicked(el) {
 }
 // new messages show up without a refresh: every 25 seconds while the app is open and idle
 setInterval(async () => {
-  if (DEMO || S.view !== 'app' || S.busy || S.msgOff || document.hidden) return;
+  if (DEMO || S.view !== 'app' || S.busy || S.msgOff || document.hidden || offlineNow()) return;
   try {
     if (S.edit && S.edit.kind === 'chat' && S.chat && !S.chat.loading) {
       const c = S.chat, r = await api.chatLoad(c.cid, c.wo);
@@ -1569,7 +1668,7 @@ setInterval(async () => {
       const el = document.activeElement;
       if (unreadTotal() !== before && !S.busy && !S.draft && !(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) render();
     }
-  } catch (_) {}
+  } catch (e) { if (isNetworkError(e) && !S.offline) { S.offline = true; const snap = snapshotFields(); render(); restoreFields(snap); } }
 }, 25000);
 
 /* ---------- flow ---------- */
@@ -1622,9 +1721,19 @@ async function reloadAll() {              // the Refresh button: data, and wheth
 }
 async function openApp() { await api.loadData(); S.view = 'app'; S.tab = TABS()[0][0]; S.stack = []; S.edit = null; S.detailId = null; }
 async function run(fn, okText) {         // one place for busy state + error display
-  if (S.busy) return; S.busy = true; S.msg = null; render();
-  try { await fn(); if (okText) flash('good', okText); }
-  catch (e) { if (e.code === 'not_authenticated') { api.signOut(); S.view = 'auth'; S.authMode = 'signin'; } flash('err', errText(e)); }
+  if (S.busy) return;
+  const snap = snapshotFields(), view = S.view;
+  S.busy = true; S.msg = null; render();
+  if (S.view === view) restoreFields(snap);
+  try { await fn(); if (okText) flash('good', okText); S.offline = false; }
+  catch (e) {
+    if (isAuthFailure(e)) { api.signOut(); S.offline = false; S.view = 'auth'; S.authMode = 'signin'; }
+    else if (isNetworkError(e)) S.offline = true;
+    flash('err', errText(e));
+    S.busy = false; render();
+    if (!isAuthFailure(e)) restoreFields(snap);
+    return;
+  }
   S.busy = false; render();
 }
 async function copyText(t) {
@@ -1720,8 +1829,8 @@ document.addEventListener('change', ev => {
   }
   const el = t.closest('[data-change]'); if (!el) return;
   if (el.dataset.change === 'photos') { const n = el.files ? el.files.length : 0, sp = document.getElementById('cpn'); if (sp) sp.textContent = n ? n + ' photo' + (n > 1 ? 's' : '') + ' ready. Tap to change' : 'Add completion photos'; return; }
-  if (el.dataset.change === 'logo') { const file = el.files && el.files[0]; if (file) run(async () => { await api.uploadLogo(file); await api.loadProfile(); }, S.view === 'setup' ? null : 'Logo updated.'); return; }
-  if (el.dataset.change === 'setrole') run(async () => { await api.setRole(el.dataset.id, el.value); await api.loadData(); }, 'Role updated.');
+  if (el.dataset.change === 'logo') { const file = el.files && el.files[0]; if (file) { if (offlineNow()) noteOffline(); else run(async () => { await api.uploadLogo(file); await api.loadProfile(); }, S.view === 'setup' ? null : 'Logo updated.'); } return; }
+  if (el.dataset.change === 'setrole') { if (offlineNow()) { noteOffline(); return; } run(async () => { await api.setRole(el.dataset.id, el.value); await api.loadData(); }, 'Role updated.'); }
   else if (el.dataset.change === 'addsaved' && el.value && S.draft) {
     const i = S.saved.find(x => x.id === el.value); if (!i) return;
     const line = { desc: i.title, detail: i.detail || '', qty: '', unit: i.unit || '', rate: (cents(i.rate) / 100).toFixed(2) };
@@ -1736,10 +1845,11 @@ document.addEventListener('click', ev => {
   if (!b || b.disabled) return;
   if (b.dataset.confirm && !b.classList.contains('armed')) { b.dataset.label = b.textContent; b.textContent = b.dataset.confirm; b.classList.add('armed'); return; }   // destructive: ask once
   const a = b.dataset.act, id = b.dataset.id, cur = S.detailId ? S.orders.find(x => x.id === S.detailId) : null;
+  if (offlineNow() && WRITE_ACTS[a]) { noteOffline(); return; }
   if (chatClick(a, b)) return;
   if (a === 'openconnect') { go({ kind: 'connect' }); if (!S.myCode && !S.msgOff) return run(async () => { S.myCode = (await api.myCode(false)).code; }); }
   else if (a === 'authmode') { S.authMode = id; S.msg = null; }
-  else if (a === 'confirmcontinue') return run(() => enter());
+  else if (a === 'confirmcontinue' || a === 'retryboot') return run(() => enter());
   else if (a === 'tojoin') { S.view = 'onboard'; S.form = {}; S.msg = null; }
   else if (a === 'tosetup') { S.view = 'setup'; S.setupStep = 1; S.msg = null; }
   else if (a === 'setupnext') { S.setupStep = 3; S.msg = null; }
@@ -1801,8 +1911,42 @@ document.addEventListener('click', ev => {
   else if (a === 'reload') return run(() => reloadAll());
   else if (a === 'openplan') { go({ kind: 'plan' }); return run(() => api.loadBilling()); }
   else if (a === 'recheck') return run(async () => { await api.loadBilling(); if (locked()) flash('note', S.billing && S.billing.blocked ? 'This account is still paused.' : 'No active subscription yet. If you just paid, give it a minute and try again.'); else await openApp(); });
-  else if (a === 'signout') { api.signOut(); Object.assign(S, { view: 'auth', authMode: 'signin', detailId: null, edit: null, draft: null, stack: [], msg: null, profile: null, billing: null, threads: [], chat: null, myCode: null, msgOff: false, search: '', filter: 'open', calDay: null, form: null }); }
+  else if (a === 'signout') { api.signOut(); Object.assign(S, { view: 'auth', authMode: 'signin', offline: false, detailId: null, edit: null, draft: null, stack: [], msg: null, profile: null, billing: null, threads: [], chat: null, myCode: null, msgOff: false, search: '', filter: 'open', calDay: null, form: null }); }
   render();
+});
+
+let backOnlineBusy = false;
+async function backOnline() {
+  if (DEMO || backOnlineBusy || S.view === 'loading') return;
+  if (!S.session) { if (S.offline) { S.offline = false; render(); } return; }
+  backOnlineBusy = true;
+  const snap = snapshotFields();
+  try {
+    if (S.session.refresh_token) {
+      try { await refreshSession(); }
+      catch (e) {
+        if (isNetworkError(e)) return;
+        if (isAuthFailure(e)) { S.offline = false; S.view = 'auth'; S.authMode = 'signin'; render(); return; }
+        throw e;
+      }
+    }
+    if (S.view === 'offline' || !S.profile) await enter(); else await reloadAll();
+    S.offline = false;
+    if (S.msg && S.msg.text === NET_MSG) S.msg = null;
+    render();
+  } catch (e) {
+    if (isAuthFailure(e)) { if (S.session) saveSession(null); S.offline = false; S.view = 'auth'; S.authMode = 'signin'; }
+    else if (isNetworkError(e)) S.offline = true;
+    else flash('err', errText(e));
+    render();
+    if (!isAuthFailure(e)) restoreFields(snap);
+  } finally { backOnlineBusy = false; }
+}
+window.addEventListener('online', () => { backOnline(); });
+window.addEventListener('offline', () => {
+  if (DEMO || S.view === 'loading') return;
+  S.offline = true;
+  if (S.session) { const snap = snapshotFields(); render(); restoreFields(snap); }
 });
 
 (async function boot() {
@@ -1827,13 +1971,21 @@ document.addEventListener('click', ev => {
       try {
         await api.sessionFromLink(hp);
         S.view = 'auth'; S.authMode = hp.get('type') === 'recovery' ? 'newpw' : 'confirmed'; render(); return;
-      } catch (e) { saveSession(null); S.view = 'auth'; flash('err', errText(e)); render(); return; }
+      } catch (e) {
+        if (isNetworkError(e)) { S.session = loadSession(); if (S.session && S.session.access_token) { showOfflineBoot(); render(); return; } S.view = 'auth'; flash('err', NET_MSG); render(); return; }
+        saveSession(null); S.view = 'auth'; flash('err', errText(e)); render(); return;
+      }
     }
     const s = loadSession();
     if (s && s.access_token) {
       S.session = s;
+      if (navigator.onLine === false) { showOfflineBoot(); render(); return; }
       try { await enter(); render(); return; }
-      catch (e) { if (e.code === 'not_authenticated') saveSession(null); else { S.view = 'auth'; flash('err', errText(e)); render(); return; } }
+      catch (e) {
+        if (isNetworkError(e)) { showOfflineBoot(); render(); return; }
+        if (isAuthFailure(e)) saveSession(null);
+        else { S.view = 'auth'; flash('err', errText(e)); render(); return; }
+      }
     }
   } else if (/[?&]screen=confirmed\b/.test(location.search)) { S.session = { user: { id: 'demo', email: 'you@example.com' } }; S.view = 'auth'; S.authMode = 'confirmed'; render(); return; }
   else if (/[?&]screen=paywall\b/.test(location.search)) { await api.signIn(); await api.loadProfile(); demoDb.billing = Object.assign({}, demoDb.billing, { access: false, trial_ends_at: new Date(Date.now() - 864e5).toISOString() }); await api.loadBilling(); S.view = 'paywall'; render(); return; }
