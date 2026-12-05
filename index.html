@@ -196,7 +196,7 @@ table.lines tbody tr:nth-child(even){background:#f1f3f5}
 .acctlogo{width:44px;height:44px;border-radius:12px;object-fit:contain;background:var(--mist);flex:none}
 .trial{background:var(--chalk-soft);box-shadow:none;color:#1b3157}.trial .mut{color:#3a4f75}.trial svg{flex:none}
 .trial.warn{background:var(--bad-soft);color:#7d1f19}.trial.warn .mut{color:#8f2a23}
-.launchbanner{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#f2a93b;color:#1d1503;border-left:4px solid #16233b;font-size:15px;font-weight:650;line-height:1.45}
+.launchbanner{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#16233b;color:#fff;border-left:3px solid #f2a93b;font-size:15px;font-weight:650;line-height:1.45}
 .plan{margin:16px 0 4px;padding:16px;border-radius:16px;background:var(--mist)}
 .card .plan{margin-top:0}
 .planprice{display:flex;align-items:baseline;gap:8px}
@@ -1031,11 +1031,9 @@ function trialDaysPhrase(b) {
   const d = daysUntil(b.trial_ends_at);
   return 'Free trial: ' + (d <= 1 ? 'ends ' + (d === 0 ? 'today' : 'tomorrow') : d + ' days left');
 }
-function launchBanner() {
-  if (beforeLaunch()) return '<p class="launchbanner" role="status">' + LAUNCH_BANNER + '</p>';
-  const b = S.billing;
-  if (!b || !billingOn() || b.status !== 'trialing' || !b.access) return '';
-  return '<p class="launchbanner" role="status">' + trialDaysPhrase(b) + '</p>';
+function launchBanner() {             // only the pre-launch sentence. After launch the plan chip and the billing line already say the trial countdown, so a second banner would repeat it.
+  if (!beforeLaunch()) return '';
+  return '<p class="launchbanner" role="status">' + LAUNCH_BANNER + '</p>';
 }
 const longDate = iso => iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 const payLink = base => base + (base.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(S.profile.company_id);
@@ -1173,19 +1171,18 @@ function viewPaywall() {                  // trial or subscription over: nothing
 function viewPlan() {                     // Account > Subscription
   const b = S.billing || {}, owner = role() === 'owner';
   const canSub = owner && b.enforced && !b.exempt && (b.status === 'trialing' || (b.status === 'canceled'));
-  return launchBanner() + msgHtml() + '<div class="card"><div class="title">' + esc((S.company && S.company.name) || 'Your company') + '</div><p class="mut" style="margin:4px 0 0">' + esc(billingLine()) + '</p></div>' +
+  return (billingLine() ? launchBanner() : '') + msgHtml() + '<div class="card"><div class="title">' + esc((S.company && S.company.name) || 'Your company') + '</div><p class="mut" style="margin:4px 0 0">' + esc(billingLine()) + '</p></div>' +
     '<div class="card">' + planBox() + (canSub ? subscribeButtons() : '') +
     (owner && b.has_customer && STRIPE_PORTAL_URL ? '<a class="btn ghost" href="' + esc(STRIPE_PORTAL_URL) + '" target="_blank" rel="noopener">Update card, see receipts or cancel</a><p class="mut" style="margin:10px 0 0">Sign in there with the email you paid with.</p>' : '') +
     (owner ? '' : '<p class="mut" style="margin:12px 0 0">Only the company owner can change the subscription.</p>') + '</div>' +
     '<p class="mut" style="margin:0 2px">Questions about billing? Email <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a>.</p>';
 }
-function trialBanner() {                  // shown to people who can act on it while the trial runs. Account keeps the banner in the subscription section instead.
+function trialBanner() {                  // shown to people who can act on it while the trial runs. The launch note sits with the billing line, not on every tab.
   const b = S.billing || {};
-  const lead = S.tab === 'account' ? '' : launchBanner();
-  if (!billingOn() || !canBill()) return lead;
-  if (b.status === 'past_due') return lead + '<button class="card trial warn" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">Payment did not go through</div><div class="mut">Update your card to keep your access.</div></div>' + ICON.chev + '</div></button>';
-  if (b.status !== 'trialing' || !b.access) return lead;
-  return lead + '<button class="card trial" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">' + trialDaysPhrase(b) + '</div><div class="mut">$' + PRICE_MONTHLY + ' a month for your whole company after that.</div></div>' + ICON.chev + '</div></button>';
+  if (!billingOn() || !canBill()) return '';
+  if (b.status === 'past_due') return '<button class="card trial warn" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">Payment did not go through</div><div class="mut">Update your card to keep your access.</div></div>' + ICON.chev + '</div></button>';
+  if (b.status !== 'trialing' || !b.access) return '';
+  return '<button class="card trial" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">' + trialDaysPhrase(b) + '</div><div class="mut">$' + PRICE_MONTHLY + ' a month for your whole company after that.</div></div>' + ICON.chev + '</div></button>';
 }
 // first-time setup: company name, logo, contact details, done
 function viewSetup() {

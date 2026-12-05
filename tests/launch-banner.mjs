@@ -73,6 +73,8 @@ async function shot(page, name) {
   return file;
 }
 
+const times = (text, phrase) => text.split(phrase).length - 1;
+
 async function bannerFacts(page) {
   return page.locator('.launchbanner').evaluateAll(els => els.map(el => {
     const s = getComputedStyle(el);
@@ -80,6 +82,7 @@ async function bannerFacts(page) {
     return {
       text: el.textContent,
       bg: s.backgroundColor, color: s.color, position: s.position,
+      accent: s.borderLeftColor, accentWidth: s.borderLeftWidth,
       box: { x: r.x, y: r.y, width: r.width, height: r.height }
     };
   }));
@@ -87,15 +90,16 @@ async function bannerFacts(page) {
 
 async function layoutOk(page, label) {
   const facts = await bannerFacts(page);
-  check(label + ' banner present', facts.length > 0, 'count ' + facts.length);
+  check(label + ' banner present', facts.length === 1, 'count ' + facts.length);
   if (!facts.length) return facts;
   const nav = await page.locator('nav').boundingBox();
   const header = await page.locator('header').boundingBox();
   for (const f of facts) {
     const ratio = contrast(f.color, f.bg);
     check(label + ' contrast >= 4.5', ratio >= 4.5, ratio.toFixed(2) + ' ' + f.color + ' on ' + f.bg);
-    check(label + ' amber fill', f.bg === 'rgb(242, 169, 59)', f.bg);
-    check(label + ' dark text', f.color === 'rgb(29, 21, 3)', f.color);
+    check(label + ' navy fill', f.bg === 'rgb(22, 35, 59)', f.bg);
+    check(label + ' white text', f.color === 'rgb(255, 255, 255)', f.color);
+    check(label + ' amber accent', f.accent === 'rgb(242, 169, 59)' && f.accentWidth === '3px', f.accent + ' ' + f.accentWidth);
     check(label + ' in flow', f.position !== 'fixed' && f.position !== 'sticky' && f.position !== 'absolute', f.position);
     check(label + ' not over nav', !overlaps(f.box, nav));
     check(label + ' not over header', !overlaps(f.box, header));
@@ -130,34 +134,43 @@ async function runCase(browser, spec) {
     if (spec.shot) await shot(page, spec.shot);
   } else {
     for (const phrase of bad) check(spec.name + ' hides "' + phrase + '"', !body.includes(phrase));
-    if (spec.banner) {
-      const facts = await layoutOk(page, spec.name);
-      const texts = facts.map(f => f.text);
-      check(spec.name + ' exact banner', texts.length > 0 && texts.every(t => t === spec.banner), JSON.stringify(texts));
-      const chip = page.locator('[data-act=openplan]').first();
-      if (await chip.count()) {
-        const chipBox = await chip.boundingBox();
-        const bannerBox = facts[0] && facts[0].box;
-        check(spec.name + ' banner next to chip', !!(bannerBox && chipBox && !overlaps(bannerBox, chipBox) && Math.abs((bannerBox.y + bannerBox.height) - chipBox.y) < 40), JSON.stringify({ banner: bannerBox, chip: chipBox }));
-      }
+    const tabIds = await page.locator('nav [data-act=tab]').evaluateAll(els => els.map(el => el.getAttribute('data-id')));
+    for (const id of tabIds.filter(id => id !== 'account')) {
+      await page.locator('[data-act=tab][data-id="' + id + '"]').click();
+      const n = await page.locator('.launchbanner').count();
+      check(spec.name + ' no banner on ' + id, n === 0, String(n));
     }
     if (spec.homeShot) await shot(page, spec.homeShot);
-    if (spec.planIncludes) {
-      if (!body.includes('Subscription')) {
-        await page.locator('[data-act=tab][data-id=account]').click();
-      }
-      await openPlan(page);
-      const planText = await page.locator('main').innerText();
-      for (const bit of spec.planIncludes) check(spec.name + ' plan has ' + bit, planText.includes(bit), planText.split('\n').slice(0, 8).join(' | '));
-      const facts = await layoutOk(page, spec.name + ' plan');
-      if (spec.banner) {
-        const texts = facts.map(f => f.text);
-        check(spec.name + ' plan banner exact', texts.length === 1 && texts[0] === spec.banner, JSON.stringify(texts));
-      }
-      if (spec.shot) await shot(page, spec.shot);
-    } else if (spec.shot) {
-      await shot(page, spec.shot);
+    await page.locator('[data-act=tab][data-id=account]').click();
+    await page.locator('h2', { hasText: 'Subscription' }).waitFor();
+    if (spec.banner) {
+      const place = await page.evaluate(() => {
+        const banners = [...document.querySelectorAll('.launchbanner')];
+        const b = banners[0];
+        return { count: banners.length, next: b && b.nextElementSibling && b.nextElementSibling.getAttribute('data-act'), text: b && b.textContent };
+      });
+      check(spec.name + ' one banner on account', place.count === 1, String(place.count));
+      check(spec.name + ' banner next to plan chip', place.next === 'openplan', place.next || '');
+      check(spec.name + ' exact banner', place.text === spec.banner, JSON.stringify(place.text));
+      await page.locator('.launchbanner').scrollIntoViewIfNeeded();
+      await layoutOk(page, spec.name);
+    } else {
+      check(spec.name + ' no banner beside billing line', await page.locator('.launchbanner').count() === 0);
     }
+    await openPlan(page);
+    const planText = await page.locator('main').innerText();
+    for (const bit of spec.planIncludes) check(spec.name + ' plan has ' + bit, planText.includes(bit), planText.split('\n').slice(0, 8).join(' | '));
+    const planBanners = await page.locator('main .launchbanner').count();
+    if (spec.banner) {
+      check(spec.name + ' one banner on plan', planBanners === 1, String(planBanners));
+      const facts = await layoutOk(page, spec.name + ' plan');
+      check(spec.name + ' plan banner exact', facts.length === 1 && facts[0].text === spec.banner, JSON.stringify(facts.map(f => f.text)));
+      check(spec.name + ' launch sentence once', times(planText, spec.banner) === 1, String(times(planText, spec.banner)));
+    } else {
+      check(spec.name + ' no banner on plan', planBanners === 0, String(planBanners));
+      check(spec.name + ' trial phrase once', times(planText, spec.once) === 1, String(times(planText, spec.once)));
+    }
+    if (spec.shot) await shot(page, spec.shot);
   }
   const realErrors = errors.filter(e => !/fonts\.googleapis|fonts\.gstatic|favicon|manifest/.test(e));
   check(spec.name + ' no console errors', realErrors.length === 0, realErrors.join(' || ') || (errors.length ? 'ignored font/icon: ' + errors.length : ''));
@@ -175,12 +188,12 @@ for (const [vpName, viewport] of [['phone', PHONE], ['desk', DESK]]) {
     });
     cases.push({
       name: base + ' dec18', path, created: '2026-11-01', when: noon('2026-12-18'), viewport,
-      banner: 'Free trial: 14 days left', planIncludes: ['Free trial: 14 days left', 'January 1, 2027'],
+      once: 'Free trial: 14 days left', planIncludes: ['Free trial: 14 days left', 'January 1, 2027'],
       shot: base + '-dec18-plan', homeShot: vpName === 'phone' ? base + '-dec18-home' : null
     });
     cases.push({
       name: base + ' dec31', path, created: '2026-11-01', when: noon('2026-12-31'), viewport,
-      banner: 'Free trial: ends tomorrow', planIncludes: ['Free trial: ends tomorrow', 'January 1, 2027'],
+      once: 'Free trial: ends tomorrow', planIncludes: ['Free trial: ends tomorrow', 'January 1, 2027'],
       shot: vpName === 'phone' ? base + '-dec31-plan' : null
     });
     cases.push({
@@ -189,7 +202,7 @@ for (const [vpName, viewport] of [['phone', PHONE], ['desk', DESK]]) {
     });
     cases.push({
       name: base + ' post dec20 on jan2', path, created: '2026-12-20', when: noon('2027-01-02'), viewport,
-      banner: 'Free trial: ends tomorrow', planIncludes: ['Free trial: ends tomorrow', 'January 3, 2027'],
+      once: 'Free trial: ends tomorrow', planIncludes: ['Free trial: ends tomorrow', 'January 3, 2027'],
       shot: vpName === 'phone' ? base + '-postlaunch-jan2-plan' : null
     });
   }
