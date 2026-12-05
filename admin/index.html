@@ -12,7 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <title>Subbit Console</title>
 <style>
-:root{--ink:#16233b;--ink2:#2b3648;--steel:#5d6975;--line:#e1e5ea;--mist:#eef1f4;--field:#f5f7f9;--paper:#fff;--chalk:#24508f;--chalk-d:#1b3157;--chalk-soft:#dbe3f1;--amber:#f2a93b;--amber-d:#e0962a;--onamber:#1d1503;--ok:#19794d;--ok-soft:#e2f4ea;--warn:#8a5a0b;--warn-soft:#fbf0d9;--bad:#b8322a;--bad-soft:#fbe7e5;
+:root{--ink:#16233b;--ink2:#2b3648;--steel:#5d6975;--line:#e1e5ea;--mist:#eef1f4;--field:#f5f7f9;--paper:#fff;--chalk:#24508f;--chalk-d:#1b3157;--chalk-soft:#dbe3f1;--amber:#f2a93b;--amber-d:#e0962a;--onamber:#1d1503;--warn:#8a5a0b;--warn-soft:#fbf0d9;--bad:#b8322a;--bad-soft:#fbe7e5;
   --disp:"Barlow Semi Condensed","Arial Narrow","Helvetica Neue",system-ui,sans-serif;--lift:0 0 0 1px rgba(22,25,29,.06),0 1px 2px rgba(22,25,29,.05)}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
@@ -42,7 +42,7 @@ h2{font:600 19px/1.2 var(--disp);margin:26px 2px 10px;color:var(--ink2)}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1;padding:6px 9px;border-radius:8px;white-space:nowrap;background:var(--mist);color:var(--ink2)}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.p-ok{background:var(--ok-soft);color:var(--ok)}.p-warn{background:var(--warn-soft);color:var(--warn)}.p-bad{background:var(--bad-soft);color:var(--bad)}.p-blue{background:var(--chalk-soft);color:var(--chalk-d)}
+.p-ok{background:var(--ink);color:#fff}.p-warn{background:var(--warn-soft);color:var(--warn)}.p-bad{background:var(--bad-soft);color:var(--bad)}.p-blue{background:var(--chalk-soft);color:var(--chalk-d)}
 .tag{display:inline-block;font:600 11px/1 var(--disp);letter-spacing:.1em;text-transform:uppercase;padding:4px 6px;border-radius:6px;background:var(--mist);color:var(--ink2);margin-right:6px;vertical-align:2px}
 .tag.new{background:var(--amber);color:var(--onamber)}
 .chips{display:flex;gap:2px;background:#e0e4e9;border-radius:12px;padding:3px;margin:0 0 10px}
@@ -53,7 +53,7 @@ input:focus,select:focus{outline:0;border-color:var(--chalk);box-shadow:0 0 0 3p
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
 label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:12px 0 6px}
 .btn{border:0;border-radius:11px;padding:10px 14px;font-weight:650;font-size:14px;cursor:pointer;background:var(--chalk-soft);color:var(--chalk-d)}
-.btn.solid{background:var(--amber);color:var(--onamber)}.btn.bad{background:var(--bad-soft);color:var(--bad)}.btn.ok{background:var(--ok-soft);color:var(--ok)}
+.btn.solid{background:var(--amber);color:var(--onamber)}.btn.bad{background:var(--bad-soft);color:var(--bad)}.btn.ok{background:var(--ink);color:#fff}
 .btn.armed{background:var(--bad);color:#fff}
 .btn[disabled]{opacity:.55;cursor:default}
 .sw .btn{white-space:nowrap;flex:none}
@@ -64,7 +64,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:12px
 .co details summary::-webkit-details-marker{display:none}
 .co.fresh{box-shadow:0 0 0 2px var(--chalk)}
 .msg{border-radius:11px;padding:11px 13px;margin-bottom:10px;font-size:15px;font-weight:500}
-.msg.err{background:var(--bad-soft);color:#7d1f19}.msg.good{background:var(--ok-soft);color:#0f5132}.msg.note{background:var(--chalk-soft);color:#1b3157}
+.msg.err{background:var(--bad-soft);color:#7d1f19}.msg.good{background:var(--amber);color:var(--onamber)}.msg.note{background:var(--chalk-soft);color:#1b3157}
 .demo{background:#000;color:#d7dde4;font-size:12px;font-weight:600;text-align:center;padding:5px 10px}
 .sheet{max-width:420px;margin:36px auto;background:var(--paper);border-radius:20px;padding:26px 22px;box-shadow:var(--lift)}
 .sheet h1{font:600 26px/1.15 var(--disp);margin:0 0 6px}
@@ -154,7 +154,7 @@ const demoDb = {
   subs: [
     { id: 's1', name: 'Demo Siding Crew LLC', created_at: ago(0.3), owner_email: 'owner@example.com', members: 1, contractors: 0, work_orders: 0, last_activity: null, status: 'trialing', trial_ends_at: ahead(13.7), current_period_end: null, plan: null, exempt: false, blocked: false, has_stripe: false },
     { id: 's2', name: 'Example Gutter Co', created_at: ago(9), owner_email: 'jobs@example.com', members: 4, contractors: 3, work_orders: 22, last_activity: ago(0.2), status: 'active', trial_ends_at: ago(6), current_period_end: ahead(21), plan: 'month', exempt: false, blocked: false, has_stripe: true },
-    { id: 's3', name: 'Sample Roofing Subs', created_at: ago(30), owner_email: 'office@example.org', members: 2, contractors: 1, work_orders: 5, last_activity: ago(19), status: 'trialing', trial_ends_at: ago(16), current_period_end: null, plan: null, exempt: false, blocked: false, has_stripe: false },
+    { id: 's3', name: 'Sample Roofing Co', created_at: ago(30), owner_email: 'office@example.org', members: 2, contractors: 1, work_orders: 5, last_activity: ago(19), status: 'trialing', trial_ends_at: ago(16), current_period_end: null, plan: null, exempt: false, blocked: false, has_stripe: false },
     { id: 's4', name: 'Your Own Test Company', created_at: ago(40), owner_email: 'you@example.com', members: 1, contractors: 2, work_orders: 9, last_activity: ago(1), status: 'trialing', trial_ends_at: ago(26), current_period_end: null, plan: null, exempt: true, blocked: false, has_stripe: false }
   ],
   gcs: [
