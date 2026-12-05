@@ -78,6 +78,7 @@ button.card{display:flex;align-items:center;justify-content:space-between;gap:12
 </head>
 <body>
 <div class="wrap" id="r"></div>
+<script src="request-profile.js"></script>
 <script>
 'use strict';
 /* Subbit job request app, for contractors. No login.
@@ -128,7 +129,7 @@ async function rpc(name, args) {
     await new Promise(r => setTimeout(r, 100));
     if (name === 'request_invite_peek') return { ok: true, sub_company_name: 'Demo Subcontracting LLC', sub_logo_path: null };
     if (name === 'request_join') return { ok: true, token: 'demo' };
-    if (name === 'request_peek') return { ok: true, sub_company_name: 'Demo Subcontracting LLC', sub_logo_path: null, contractor_name: (profile && profile.company) || 'Example Builders', contact_name: null };
+    if (name === 'request_peek') return { ok: true, sub_company_name: 'Demo Subcontracting LLC', sub_logo_path: null, contractor_name: (profile && profile.company) || 'Example Builders', contact_name: null, phone: null, email: null, address: null, profile_save: 'fill' };
     if (name === 'request_profile_save') return { ok: true };
     if (name === 'request_list') return { ok: true, jobs: demoJobs.slice() };
     if (!String(args.p_title || '').trim()) return fail('title_required');
@@ -141,7 +142,15 @@ async function rpc(name, args) {
   if (j && j.error) return fail(j.error);
   return j;
 }
+/* If request-profile.js failed to load, do not call request_profile_save.
+   The old function overwrites a connected card and lets blanks wipe saved values. */
+const RP = window.SubbitRequestProfile || { shouldFillEmptyCard() { return false; }, shouldPushProfileEdit() { return false; }, requestedBy(p) { return [p && p.name, p && p.phone, p && p.email].map(v => String(v || '').trim()).filter(Boolean).join(' · ').slice(0, 200); }, mergeCardContact(card) { return { contact_name: (card && card.contact_name) || '', phone: (card && card.phone) || '', email: (card && card.email) || '', address: (card && card.address) || '' }; } };
 const pushProfile = t => rpc('request_profile_save', { p_token: t, p_contact: profile.name, p_phone: profile.phone || '', p_email: profile.email || '', p_address: profile.address || '' });
+async function pushWhere(pred) {
+  const targets = R.subs.filter(s => pred(s.info));
+  await Promise.all(targets.map(s => pushProfile(s.t).then(() => { Object.assign(s.info, RP.mergeCardContact(s.info, profile, 'fill')); }).catch(() => null)));
+  return targets.length;
+}
 async function loadSub(t) {               // one subcontractor card: who they are and where my jobs stand
   const info = await rpc('request_peek', { p_token: t });
   let jobs = []; try { jobs = (await rpc('request_list', { p_token: t })).jobs || []; } catch (_) {}
@@ -177,7 +186,7 @@ const plainTop = (t, sub) => '<div class="top"><h1>' + esc(t) + '</h1>' + (sub ?
 
 function profileView() {
   const first = !profile, inv = R.inviter;
-  return plainTop(first ? 'Set up your profile' : 'Your profile', first ? (inv ? inv.sub_company_name + ' invited you to send them jobs. Tell them who you are.' : 'Tell your subcontractors who you are. You only do this once.') : 'Your subcontractors see these details on your card.') +
+  return plainTop(first ? 'Set up your profile' : 'Your profile', first ? (inv ? inv.sub_company_name + ' invited you to send them jobs. Tell them who you are.' : 'Tell your subcontractors who you are. You only do this once.') : 'Saved on this device. A job you send includes these details. It does not replace a contractor card your subcontractor already saved.') +
     '<div class="sheet">' + msgHtml() + '<form data-form="profile">' + pf('pc', 'company', 'Your company name', 'required autocomplete="organization"') + pf('pn', 'name', 'Your name', 'required autocomplete="name"') +
     pf('pp', 'phone', 'Phone', 'type="tel" autocomplete="tel"') + pf('pe', 'email', 'Email', 'type="email" autocomplete="email"') + pf('pa', 'address', 'Billing address', 'autocomplete="street-address"') +
     '<button class="btn"' + (R.busy ? ' disabled' : '') + '>' + (R.busy ? 'Saving…' : first ? 'Save and continue' : 'Save profile') + '</button></form>' +
@@ -202,7 +211,7 @@ function formView() {
     '<button type="button" class="btn ghost" data-act="add">+ Add another line</button>' +
     '<label for="js">Scope and notes</label><textarea id="js" data-d="scope" placeholder="Access, materials on site, anything they should know">' + esc(d.scope) + '</textarea>' +
     f('jp', 'pay', 'What you will pay for this job (optional)', 'inputmode="decimal" placeholder="e.g. 1800"') +
-    '<p class="mut" style="margin:14px 0 0">Sending as ' + esc(profile.name) + ', ' + esc(profile.company) + '.</p>' +
+    '<p class="mut" style="margin:14px 0 0">Sending as ' + esc(profile.name) + ', ' + esc(profile.company) + '. Your subcontractor sees these contact details on the job. A contractor card they already saved is not changed.</p>' +
     '<button class="btn"' + (R.busy ? ' disabled' : '') + '>' + (R.busy ? 'Sending…' : 'Send job') + '</button></form>';
 }
 function listView(s) {
@@ -259,7 +268,11 @@ document.addEventListener('submit', async ev => {
     profile = p; if (!DEMO) store.set(PROFILE_KEY, profile);
     try {
       if (firstTime) await start();     // creates the card for an invite, then opens the app
-      else { await Promise.all(tokens.map(t => pushProfile(t).catch(() => null))); R.view = 'home'; R.msg = { kind: 'good', text: 'Profile saved. Your subcontractors will see the new details.' }; }
+      else {
+        const n = await pushWhere(RP.shouldPushProfileEdit);
+        R.view = 'home';
+        R.msg = { kind: 'good', text: n ? 'Profile saved. Subcontractors you are not already connected with will see the new details on your card.' : 'Profile saved on this device. It does not change a contractor card your subcontractor already has.' };
+      }
     } catch (e) { R.msg = { kind: 'err', text: e.message }; if (firstTime && e.code !== 'invalid_request_link') { profile = null; if (!DEMO) store.set(PROFILE_KEY, null); } }
     R.busy = false; R.pdraft = R.view === 'profile' ? R.pdraft : null; render(); return;
   }
@@ -269,7 +282,7 @@ document.addEventListener('submit', async ev => {
   R.busy = true; render();
   try {
     await rpc('request_submit', { p_token: R.cur, p_title: d.title.trim(), p_address: d.address.trim(), p_scope: d.scope.trim(), p_line_items: lines, p_scheduled_date: d.date || null, p_offered_pay: pay || null,
-      p_requested_by: profile.name + (profile.phone || profile.email ? ', ' + (profile.phone || profile.email) : '') });
+      p_requested_by: RP.requestedBy(profile) });
     R.view = 'sent'; window.scrollTo(0, 0); refreshCur().then(render);
   } catch (e) { R.msg = { kind: 'err', text: e.message }; if (e.code === 'invalid_request_link') { await loadAll(); R.view = 'home'; } }
   R.busy = false; render();
@@ -284,8 +297,10 @@ async function start() {                  // runs once a profile exists
   }
   syncUrl();
   const res = await loadAll();
-  // a card the sub typed in by hand has no contact details yet: fill them from the profile, once
-  await Promise.all(R.subs.filter(s => !s.info.contact_name).map(s => pushProfile(s.t).then(() => { s.info.contact_name = profile.name; }).catch(() => null)));
+  // A hand-typed card with no contact name can be filled once, and only after the
+  // server says profile_save is 'fill'. A connected card (profile_save 'locked',
+  // or no flag yet) is left as the subcontractor saved it.
+  await pushWhere(RP.shouldFillEmptyCard);
   setManifest();
   if (!R.subs.length && !tokens.length) { R.view = urlTokens.length ? 'bad' : 'home'; if (urlTokens.length) R.msg = { kind: 'err', text: ERR.invalid_request_link }; return; }
   if (res.dead && !R.msg) R.msg = { kind: 'err', text: 'A link you had is no longer active, so that subcontractor was removed from your list.' };
