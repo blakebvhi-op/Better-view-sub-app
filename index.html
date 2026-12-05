@@ -1583,7 +1583,9 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function captureFrame() { return { edit: S.edit, detailId: S.detailId, draft: S.draft }; }
 function pageUrl(appValue, dropHash, baseSearch) {
   const q = new URLSearchParams(baseSearch != null ? baseSearch : location.search);
-  q.set('app', appValue || 'open');
+  // Bare / is the marketing page, even for someone who is already signed in. ?app= is written only once the
+  // app shell is showing. The head script hides the marketing page when that marker is already in the address.
+  if (document.documentElement.classList.contains('skip-landing') || q.has('app')) q.set('app', appValue || 'open');
   const s = q.toString();
   return location.pathname + (s ? '?' + s : '') + (dropHash ? '' : location.hash);
 }
