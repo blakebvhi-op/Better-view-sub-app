@@ -120,7 +120,8 @@ button:focus-visible,a:focus-visible,.filebtn:focus-within{outline:2px solid var
 .btn.bad{background:var(--bad-soft);color:var(--bad)}
 .btn.ghost{background:var(--chalk-soft);color:var(--chalk-d)}
 .btn[disabled]{opacity:.55;cursor:default}
-.two{display:flex;gap:10px}.two .btn{flex:1}.two input{flex:1;min-width:0}
+.two{display:flex;gap:10px}.two .btn{flex:1}.two input,.two>div{flex:1;min-width:0;max-width:100%}
+input[type=date]{min-width:0;max-width:100%}
 .link{background:none;border:0;padding:8px 0;color:var(--chalk);font-size:15px;font-weight:550;cursor:pointer;text-decoration:none}
 .check{display:flex;gap:10px;align-items:flex-start;font-weight:450;font-size:15px;color:var(--ink)}
 .check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--chalk);flex:none}
@@ -151,8 +152,9 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .photos img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* documents: work order and invoice share one layout */
-.doc{background:var(--paper);border-radius:16px;padding:18px 16px;margin-bottom:12px;box-shadow:var(--lift)}
+.doc{background:var(--paper);border-radius:16px;padding:18px 16px;margin-bottom:12px;box-shadow:var(--lift);max-width:100%;overflow-wrap:anywhere}
 .dochead{display:flex;justify-content:space-between;gap:14px;margin-bottom:16px}
+.dochead>:first-child{min-width:0;max-width:100%}
 .doclogo{display:block;max-height:54px;max-width:150px;margin-bottom:8px;object-fit:contain}
 .doctitle{font:600 19px/1.2 var(--disp)}
 .docmeta{text-align:right;font-size:14px;min-width:38%}
