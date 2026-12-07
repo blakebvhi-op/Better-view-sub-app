@@ -1352,12 +1352,96 @@ setInterval(async () => {
 /* ---------- flow ---------- */
 const flash = (kind, text) => { S.msg = { kind, text }; };
 function dropDraft() { if (S.draft && S.draft.files) S.draft.files.forEach(f => URL.revokeObjectURL(f.url)); S.draft = null; }
-// screens stack, so Back always returns to where you came from
-function go(edit, detailId, replace) {
-  if (!replace) S.stack.push({ edit: S.edit, detailId: S.detailId, draft: S.draft });
-  S.edit = edit || null; S.detailId = detailId || null; S.msg = null; S.form = null; window.scrollTo(0, 0);
+// Browser history mirrors S.stack. The header Back button and the phone Back button both move that history,
+// so they cannot drift. The top-level screen is the first entry: Back from there leaves the app.
+// A draft saved on the stack is restored either way (an unfinished job, work order, or customer).
+let epoch = 1, histQuiet = 0, histAhead = [], histSkip = 0;
+const AUTH_MODES = { signup: 1, forgot: 1 };
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+function captureFrame() { return { edit: S.edit, detailId: S.detailId, draft: S.draft }; }
+function pageUrl(appValue, dropHash, baseSearch) {
+  const q = new URLSearchParams(baseSearch != null ? baseSearch : location.search);
+  q.set('app', appValue || 'open');
+  const s = q.toString();
+  return location.pathname + (s ? '?' + s : '') + (dropHash ? '' : location.hash);
 }
-function back() { const p = S.stack.pop() || {}; if (S.draft !== p.draft) dropDraft(); S.edit = p.edit || null; S.detailId = p.detailId || null; S.draft = p.draft || null; S.msg = null; S.form = null; }
+function discardAhead() {
+  if (typeof dropDraft === 'function') histAhead.forEach(f => {
+    if (!f.draft || !f.draft.files || f.draft === S.draft || S.stack.some(s => s.draft === f.draft)) return;
+    f.draft.files.forEach(file => URL.revokeObjectURL(file.url));
+  });
+  histAhead = [];
+}
+// auth sub-screens sit on top of Sign in. Refresh keeps ?app=signup|forgot|join; everything else keeps ?app=open.
+function authLayer(mode, search) {
+  const cur = history.state;
+  if (cur && cur.sb && cur.epoch) epoch = cur.epoch;
+  if (mode && cur && cur.sb && cur.auth === mode && !(cur.n > 0)) {
+    if (cur.joinCode && !S.joinCode) S.joinCode = cur.joinCode;
+    history.replaceState({ sb: 1, n: 0, epoch, auth: mode, joinCode: S.joinCode || '' }, '', pageUrl(mode, false, search));
+    return;
+  }
+  if (cur && cur.sb && (cur.n || 0) > 0) epoch = epoch + 1;
+  if (mode) {
+    history.replaceState({ sb: 1, n: 0, epoch, auth: 'signin' }, '', pageUrl('open', false, search));
+    history.pushState({ sb: 1, n: 0, epoch, auth: mode, joinCode: S.joinCode || '' }, '', pageUrl(mode, false, search));
+    return;
+  }
+  history.replaceState({ sb: 1, n: 0, epoch, auth: 'signin' }, '', pageUrl('open', false, search));
+}
+function histRoot(auth) {
+  discardAhead();
+  const st = history.state;
+  if (st && st.sb && ((st.n || 0) > 0 || (st.auth && st.auth !== 'signin' && st.auth !== auth))) epoch = (st.epoch || epoch) + 1;
+  history.replaceState({ sb: 1, n: 0, epoch, auth: auth || null }, '', pageUrl(AUTH_MODES[auth] ? auth : 'open'));
+}
+function retreat() {
+  if (!S.stack.length) return false;
+  const leaving = captureFrame(), p = S.stack.pop() || {};
+  histAhead.push(leaving);
+  if (typeof dropDraft === 'function' && leaving.draft !== p.draft) {
+    const held = histAhead.some(f => f.draft === S.draft) || S.stack.some(f => f.draft === S.draft) || p.draft === S.draft;
+    if (!held) dropDraft();
+  }
+  S.edit = p.edit || null; S.detailId = p.detailId || null; S.draft = p.draft || null; S.msg = null; S.form = null;
+  return true;
+}
+function advance() {
+  if (!histAhead.length) return false;
+  const nxt = histAhead.pop();
+  S.stack.push(captureFrame());
+  S.edit = nxt.edit || null; S.detailId = nxt.detailId || null; S.draft = nxt.draft || null; S.msg = null; S.form = null;
+  return true;
+}
+function go(edit, detailId, replace) {
+  if (!replace) { S.stack.push(captureFrame()); discardAhead(); }
+  S.edit = edit || null; S.detailId = detailId || null; S.msg = null; S.form = null; window.scrollTo(0, 0);
+  const st = { sb: 1, n: S.stack.length, epoch, auth: null };
+  if (replace) history.replaceState(st, '', pageUrl('open')); else history.pushState(st, '', pageUrl('open'));
+}
+function back() {
+  if (!retreat()) return;
+  const cur = history.state && history.state.sb ? (history.state.n || 0) : 0;
+  if (cur > S.stack.length) { histQuiet++; history.back(); }
+}
+window.addEventListener('popstate', ev => {
+  if (histQuiet) { histQuiet--; return; }
+  const st = ev.state;
+  if (st && st.sb && st.epoch !== epoch) {
+    if (histSkip > 12) return;
+    histSkip++; history.back(); return;
+  }
+  histSkip = 0;
+  if (!st || !st.sb) return;
+  if (S.view === 'auth') {
+    S.authMode = AUTH_MODES[st.auth] ? st.auth : 'signin';
+    if (st.joinCode) S.joinCode = st.joinCode;
+    S.msg = null; render(); return;
+  }
+  const target = st.n || 0;
+  if (target < S.stack.length) { while (S.stack.length > target) { if (!retreat()) break; } render(); }
+  else if (target > S.stack.length) { while (S.stack.length < target && histAhead.length) { if (!advance()) break; } render(); }
+});
 function orderDraft(o, cid, job) {
   return o ? { contractor_id: o.contractor_id || '', title: o.title || '', address: o.address || '', scheduled_date: o.scheduled_date || '', scope: o.scope || '', pay: (cents(o.pay_amount) / 100).toFixed(2),
       lines: (Array.isArray(o.line_items) && o.line_items.length ? o.line_items : [blankLine()]).map(l => ({ desc: l.desc || '', detail: l.detail || '', qty: l.qty == null ? '' : String(l.qty), unit: l.unit || '' })),
@@ -1372,23 +1456,23 @@ function gjobDraft(j, custId, date) {
 }
 async function enter() {                  // after a session exists: account -> first-time setup if needed -> data
   await api.loadMe();
-  if (!S.me) { S.form = {}; S.setupStep = 1; S.view = 'setup'; return; }
-  if (S.company && !S.company.setup_done) { S.setupStep = 2; S.view = 'setup'; return; }
+  if (!S.me) { S.form = {}; S.setupStep = 1; S.view = 'setup'; histRoot(null); return; }
+  if (S.company && !S.company.setup_done) { S.setupStep = 2; S.view = 'setup'; histRoot(null); return; }
   if (S.justPaid) {                       // back from the Stripe page: the payment can take a few seconds to register
     S.justPaid = false;
     for (let i = 0; i < 6 && S.billing && S.billing.status !== 'active'; i++) { await new Promise(r => setTimeout(r, 2000)); await api.loadMe(); }
     if (S.billing && S.billing.status === 'active') flash('good', 'You are subscribed. Thank you.');
     else flash('note', 'Thanks. Your payment can take a minute to show up here. Tap "Check again" if this screen does not update.');
   }
-  if (locked()) { S.view = 'paywall'; return; }
+  if (locked()) { S.view = 'paywall'; S.stack = []; S.edit = null; S.detailId = null; histRoot(null); return; }
   await openApp();
 }
 async function reloadAll() {
   await api.loadMe();
-  if (locked()) { S.view = 'paywall'; S.stack = []; S.edit = null; S.detailId = null; return; }
+  if (locked()) { S.view = 'paywall'; S.stack = []; S.edit = null; S.detailId = null; histRoot(null); return; }
   await api.loadData();
 }
-async function openApp() { await api.loadData(); S.view = 'app'; S.tab = 'jobs'; S.subtab = 'subs'; S.stack = []; S.edit = null; S.detailId = null; }
+async function openApp() { await api.loadData(); S.view = 'app'; S.tab = 'jobs'; S.subtab = 'subs'; S.stack = []; S.edit = null; S.detailId = null; histRoot(null); }
 async function run(fn, okText) {          // one place for busy state and error display
   if (S.busy) return;
   const snap = snapshotFields(), view = S.view;
@@ -1396,8 +1480,8 @@ async function run(fn, okText) {          // one place for busy state and error 
   if (S.view === view) restoreFields(snap);
   try { await fn(); if (okText) flash('good', okText); S.offline = false; }
   catch (e) {
-    if (isAuthFailure(e)) { api.signOut(); S.offline = false; S.view = 'auth'; S.authMode = 'signin'; }
-    else if (e.code === 'subscription_required') { try { await api.loadMe(); } catch (err) { if (isNetworkError(err)) S.offline = true; } S.view = 'paywall'; S.stack = []; S.edit = null; S.detailId = null; }
+    if (isAuthFailure(e)) { api.signOut(); S.offline = false; S.stack = []; S.edit = null; S.detailId = null; S.view = 'auth'; S.authMode = 'signin'; histRoot('signin'); }
+    else if (e.code === 'subscription_required') { try { await api.loadMe(); } catch (err) { if (isNetworkError(err)) S.offline = true; } S.view = 'paywall'; S.stack = []; S.edit = null; S.detailId = null; histRoot(null); }
     else if (isNetworkError(e)) S.offline = true;
     flash('err', errText(e));
     S.busy = false; render();
@@ -1418,7 +1502,7 @@ document.addEventListener('submit', ev => {
   if (kind === 'chat') return chatSubmit();
   if (kind === 'signin') run(async () => { await api.signIn(f.email, f.password); await enter(); });
   else if (kind === 'signup') run(async () => { const signedIn = await api.signUp(f.email, f.password); if (!signedIn) { S.authMode = 'checkemail'; S.form = { email: f.email }; return; } await enter(); });
-  else if (kind === 'forgot') run(async () => { await api.recover(f.email); S.authMode = 'signin'; }, 'If that email has an account, a reset link is on its way.');
+  else if (kind === 'forgot') run(async () => { await api.recover(f.email); S.authMode = 'signin'; if (history.state && history.state.sb && AUTH_MODES[history.state.auth]) { histQuiet++; history.back(); } }, 'If that email has an account, a reset link is on its way.');
   else if (kind === 'newpw') run(async () => { await api.setPassword(f.password); await enter(); }, 'Password saved.');
   else if (kind === 'setup1') run(async () => {
     S.form = f;
@@ -1509,14 +1593,18 @@ document.addEventListener('click', ev => {
   const curJob = S.edit && S.edit.kind === 'gjob' ? jobById(S.edit.id) : null;
   if (offlineNow() && WRITE_ACTS[a]) { noteOffline(); return; }
   if (chatClick(a, b)) return;
-  if (a === 'authmode') { S.authMode = id; S.msg = null; }
+  if (a === 'authmode') {
+    if (id === 'signin' && history.state && history.state.sb && AUTH_MODES[history.state.auth]) { S.authMode = 'signin'; S.msg = null; histQuiet++; history.back(); }
+    else if (AUTH_MODES[id] && id !== S.authMode) { S.authMode = id; S.msg = null; history.pushState({ sb: 1, n: 0, epoch, auth: id }, '', pageUrl(id)); }
+    else { S.authMode = id; S.msg = null; }
+  }
   else if (a === 'confirmcontinue' || a === 'retryboot') return run(() => enter());
   else if (a === 'setupnext') { S.setupStep = 3; S.msg = null; }
   else if (a === 'setupback') { S.setupStep = Math.max(1, S.setupStep - 1); S.msg = null; }
   else if (a === 'setupfinish') return run(async () => { await api.saveProfile({ setup_done: true }); await api.loadMe(); if (locked()) { S.view = 'paywall'; return; } await openApp(); if (id === 'link') go({ kind: 'link' }); });
-  else if (a === 'tab') { dropDraft(); S.tab = id; S.stack = []; S.detailId = null; S.edit = null; S.msg = null; S.form = null; window.scrollTo(0, 0); }
-  else if (a === 'showdeclined') { S.tab = 'subs'; S.subtab = 'orders'; S.filter = 'declined'; S.search = ''; S.stack = []; S.edit = null; S.detailId = null; S.msg = null; window.scrollTo(0, 0); }
-  else if (a === 'gosub') { dropDraft(); S.tab = 'subs'; S.subtab = id; S.stack = []; S.edit = null; S.detailId = null; S.msg = null; window.scrollTo(0, 0); }
+  else if (a === 'tab') { dropDraft(); S.tab = id; S.stack = []; S.detailId = null; S.edit = null; S.msg = null; S.form = null; window.scrollTo(0, 0); histRoot(null); }
+  else if (a === 'showdeclined') { S.tab = 'subs'; S.subtab = 'orders'; S.filter = 'declined'; S.search = ''; S.stack = []; S.edit = null; S.detailId = null; S.msg = null; window.scrollTo(0, 0); histRoot(null); }
+  else if (a === 'gosub') { dropDraft(); S.tab = 'subs'; S.subtab = id; S.stack = []; S.edit = null; S.detailId = null; S.msg = null; window.scrollTo(0, 0); histRoot(null); }
   else if (a === 'subtab') { S.subtab = id; S.msg = null; }
   else if (a === 'jfilter') S.jfilter = id;
   else if (a === 'openjob') go({ kind: 'gjob', id });
@@ -1555,7 +1643,7 @@ document.addEventListener('click', ev => {
   else if (a === 'reload') return run(() => reloadAll());
   else if (a === 'openplan') { go({ kind: 'plan' }); return run(() => api.loadMe()); }
   else if (a === 'recheck') return run(async () => { await api.loadMe(); if (locked()) flash('note', S.billing && S.billing.blocked ? 'This account is still paused.' : 'No active subscription yet. If you just paid, give it a minute and try again.'); else await openApp(); });
-  else if (a === 'signout') { api.signOut(); dropDraft(); Object.assign(S, { view: 'auth', authMode: 'signin', offline: false, detailId: null, edit: null, stack: [], msg: null, me: null, company: null, billing: null, subs: [], orders: [], customers: [], jobs: [], threads: [], chat: null, myCode: null, msgOff: false, search: '', jsearch: '', csearch: '', filter: 'open', jfilter: 'active', tab: 'jobs', subtab: 'subs', calDay: null, form: null }); }
+  else if (a === 'signout') { api.signOut(); dropDraft(); Object.assign(S, { view: 'auth', authMode: 'signin', offline: false, detailId: null, edit: null, stack: [], msg: null, me: null, company: null, billing: null, subs: [], orders: [], customers: [], jobs: [], threads: [], chat: null, myCode: null, msgOff: false, search: '', jsearch: '', csearch: '', filter: 'open', jfilter: 'active', tab: 'jobs', subtab: 'subs', calDay: null, form: null }); histRoot('signin'); }
   render();
 });
 
@@ -1598,13 +1686,15 @@ window.addEventListener('offline', () => {
 (async function boot() {
   render();
   const qs = new URLSearchParams(location.search), want = qs.get('app');
+  // ?app=open stays in the address so a refresh stays in this app. signup and forgot are history entries on top of Sign in.
   if (qs.get('paid')) { S.justPaid = true; qs.delete('paid'); }
-  if (want) { qs.delete('app'); if (want === 'signup') S.authMode = 'signup'; }
-  if (S.justPaid || want) history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs.toString() : '') + location.hash);
+  const mode = AUTH_MODES[want] ? want : '';
+  if (mode) S.authMode = mode;
+  authLayer(mode, qs.toString());
   if (!DEMO) {
     const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
     if (hp.get('access_token') || hp.get('error_description')) {      // came back from an email link
-      history.replaceState(null, '', location.pathname + location.search);
+      history.replaceState({ sb: 1, n: 0, epoch, auth: 'signin' }, '', pageUrl('open', true, qs.toString()));
       if (hp.get('error_description')) { S.view = 'auth'; flash('err', hp.get('error_description') + '. Sign in, or ask for a new link.'); render(); return; }
       try { await api.sessionFromLink(hp); S.view = 'auth'; S.authMode = hp.get('type') === 'recovery' ? 'newpw' : 'confirmed'; render(); return; }
       catch (e) {
