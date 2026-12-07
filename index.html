@@ -130,6 +130,8 @@ label.link.filebtn{margin:0;display:inline-block}
 .msg{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px;font-weight:500}
 .msg.err{background:var(--bad-soft);color:#7d1f19}.msg.good{background:var(--ok-soft);color:#0f5132}.msg.note{background:var(--chalk-soft);color:#1b3157}
 .demo{background:var(--ink);color:#d7dde4;font-size:12px;font-weight:600;text-align:center;padding:5px 10px;letter-spacing:.02em}
+.offban{background:#f2a93b;color:#1d1503;font-size:14px;font-weight:650;line-height:1.35;text-align:center;padding:10px 14px}
+.offline-lock{opacity:.55}
 
 /* numbers */
 .pay{font:600 28px/1.15 var(--disp);letter-spacing:-.005em}
@@ -196,6 +198,7 @@ table.lines tbody tr:nth-child(even){background:#f1f3f5}
 .acctlogo{width:44px;height:44px;border-radius:12px;object-fit:contain;background:var(--mist);flex:none}
 .trial{background:var(--chalk-soft);box-shadow:none;color:#1b3157}.trial .mut{color:#3a4f75}.trial svg{flex:none}
 .trial.warn{background:var(--bad-soft);color:#7d1f19}.trial.warn .mut{color:#8f2a23}
+.launchbanner{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#16233b;color:#fff;border-left:3px solid #f2a93b;font-size:15px;font-weight:650;line-height:1.45}
 .plan{margin:16px 0 4px;padding:16px;border-radius:16px;background:var(--mist)}
 .card .plan{margin-top:0}
 .planprice{display:flex;align-items:baseline;gap:8px}
@@ -252,7 +255,7 @@ nav button em{position:absolute;top:5px;left:calc(50% + 6px);font-style:normal;f
   .navbrand{display:flex;align-items:center;gap:8px;font:700 26px/1 var(--disp);letter-spacing:-.01em;padding:0 8px 22px}
   nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 12px;border-radius:12px;font-size:15px}
   nav button.on{background:var(--chalk-soft)}
-  .inapp header,.inapp main,.inapp .demo{margin-left:232px}
+  .inapp header,.inapp main,.inapp .demo,.inapp .offban{margin-left:232px}
   header{padding:22px 40px 12px}
   header h1{font-size:32px}
   .inapp main{padding:10px 40px 60px;max-width:860px}
@@ -396,7 +399,7 @@ html:not(.skip-landing) #app{display:none}
 @media (max-width:820px){.lp-cards{grid-template-columns:1fr}.lp-body{font-size:17px}.lp-card h3{font-size:25px}}
 @media print{#landing{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.busybar::after{animation:none;width:100%;left:0}}
-@media print{header,nav,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{box-shadow:none;border-radius:0;padding:0}table.lines thead th,table.lines tbody tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}table.lines tbody tr{break-inside:avoid}}
+@media print{header,nav,.demo,.offban,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{box-shadow:none;border-radius:0;padding:0}table.lines thead th,table.lines tbody tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}table.lines tbody tr{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -600,6 +603,34 @@ const SUPPORT_EMAIL = 'support@subbitcrm.com';
    actually applies is the trial_ends_at default in the setup SQL, and the amount charged is whatever the Stripe link charges.
    Paste the Stripe Payment Link URLs below when they exist. Leave the yearly one empty to offer monthly only. */
 const PRICE_MONTHLY = 75, PRICE_YEARLY = 750, TRIAL_DAYS = 14;
+/* Launch is the first moment of LAUNCH_DATE in America/Chicago. Change the date here, and the banner sentence with it. */
+const LAUNCH_DATE = '2026-12-18';
+const LAUNCH_ZONE = 'America/Chicago';
+const LAUNCH_BANNER = 'Free to use until launch on Friday, December 18, 2026.';
+function zoneParts(ms) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: LAUNCH_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms));
+  const g = t => parts.find(p => p.type === t).value;
+  let hour = g('hour'); if (hour === '24') hour = '00';
+  return { y: +g('year'), m: +g('month'), d: +g('day'), h: +hour, min: +g('minute'), s: +g('second') };
+}
+function zonedMidnight(ymd) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  let t = Date.UTC(y, m - 1, d, 6, 0, 0);
+  for (let i = 0; i < 4; i++) { const p = zoneParts(t); t = Date.UTC(y, m - 1, d) - (Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s) - t); }
+  return t;
+}
+const LAUNCH_MS = zonedMidnight(LAUNCH_DATE);
+const beforeLaunch = () => Date.now() < LAUNCH_MS;
+function demoCreatedIso() {             // demo only: ?created=YYYY-MM-DD is that Chicago midnight, so tests can pin a signup date
+  const m = /[?&]created=(\d{4}-\d{2}-\d{2})\b/.exec(location.search);
+  return (typeof DEMO !== 'undefined' && DEMO && m) ? new Date(zonedMidnight(m[1])).toISOString() : null;
+}
+function demoRawBilling(extra) {        // what the server would store: trial_ends_at = created + 14 days, not yet shifted to launch
+  const createdIso = demoCreatedIso(), base = Object.assign({ enforced: true, access: true, exempt: false, status: 'trialing', current_period_end: null, plan: null, has_customer: false }, extra || {});
+  if (!createdIso) { base.trial_ends_at = new Date(Date.now() + 13.5 * 864e5).toISOString(); return base; }
+  const end = new Date(createdIso).getTime() + TRIAL_DAYS * 864e5;
+  base.trial_ends_at = new Date(end).toISOString(); base.access = end > Date.now(); return base;
+}
 const STRIPE_LINK_MONTHLY = 'https://buy.stripe.com/14AcN5e1y3jiaN79wz7g400';
 const STRIPE_LINK_YEARLY = '';
 const STRIPE_PORTAL_URL = 'https://billing.stripe.com/p/login/14AcN5e1y3jiaN79wz7g400';             // Stripe customer portal login link: where a customer updates a card or cancels
@@ -610,6 +641,7 @@ const MGMT_ROLES = ['owner', 'manager', 'project_manager'];
 const BILLING_ROLES = ['owner', 'manager'];
 const ROLE_LABEL = { owner: 'Owner', manager: 'Manager', project_manager: 'Project manager', laborer: 'Crew' };
 const SESSION_KEY = 'subapp_session_v1';
+const CACHE_KEY = 'subapp_cache_v1';          // last app data that loaded, per signed-in user, for an offline boot
 const PENDING_KEY = 'subapp_pending_v2';
 const CONTRACTOR_COLS = 'id,company_id,name,contact_name,phone,email,address,notes,request_token,self_added,link_status,link_code,link_code_expires,linked_name,linked_at';
 const DEMO = !SB_URL || !SB_KEY || /[?&]demo=1\b/.test(location.search);
@@ -623,7 +655,7 @@ const S = { view: 'loading', contractorInvite: null, joinCode: '', invite: null,
   filter: 'open', search: '', detailId: null, edit: null,
   cal: { y: NOW.getFullYear(), m: NOW.getMonth() }, calDay: null, calMode: 'month', weekStart: null,
   session: null, profile: null, company: null, billing: null, justPaid: false, orders: [], pays: [], contractors: [], team: [], invites: [],
-  msg: null, busy: false, form: null };
+  msg: null, busy: false, form: null, offline: false };
 
 /* ---------- helpers ---------- */
 const $app = document.getElementById('app');
@@ -716,8 +748,23 @@ const ERR = {
   PGRST205: 'The database is not set up yet. Run the latest setup SQL, then try again.',
   '42P01': 'The database is not set up yet. Run the latest setup SQL, then try again.'
 };
-const errText = e => ERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.';
+const NET_MSG = 'No connection. Check your signal and try again. Nothing was lost.';
+const OFFLINE_BANNER = 'No connection. Showing what was saved on this phone. Changes will be possible once you\u2019re back online.';
+// writes that hit the server. Navigation, copying, and printing stay available offline.
+const WRITE_ACTS = { setupfinish: 1, delsaved: 1, removeyes: 1, cinvite: 1, delcontractor: 1, requestlink: 1, cancelinvite: 1, accept: 1, cancelorder: 1, markpay: 1, linkcode: 1, unlink: 1, newcode: 1 };
 function appErr(code, message) { const e = new Error(message || code); e.code = code; return e; }
+function isAuthFailure(e) { return !!(e && (e.code === 'not_authenticated' || e.code === 'http_401')); }
+function isNetworkError(e) {
+  if (!e || isAuthFailure(e)) return false;
+  if (e.code === 'offline') return true;
+  const name = String(e.name || ''), m = String(e.message || '');
+  if (name === 'AbortError' || name === 'TimeoutError' || name === 'NetworkError') return true;
+  if (name === 'TypeError' && /fetch|network|load|failed|aborted/i.test(m)) return true;
+  return /failed to fetch|networkerror when attempting to fetch|network request failed|load failed|the internet connection appears to be offline|err_internet_disconnected|err_network|timed out|timeout/i.test(m);
+}
+const errText = e => isNetworkError(e) ? NET_MSG : (ERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.');
+function networkErr(cause) { const e = appErr('offline', NET_MSG); if (cause) e.cause = cause; return e; }
+function offlineNow() { return !DEMO && (S.offline || (typeof navigator !== 'undefined' && navigator.onLine === false)); }
 
 /* ---------- Supabase REST (no SDK) ---------- */
 function saveSession(s) { S.session = s; try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch (_) {} }
@@ -725,16 +772,38 @@ function loadSession() { try { return JSON.parse(localStorage.getItem(SESSION_KE
 function getPending() { try { return JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (_) { return null; } }
 function setPending(p) { try { p ? localStorage.setItem(PENDING_KEY, JSON.stringify(p)) : localStorage.removeItem(PENDING_KEY); } catch (_) {} }
 function toSession(j) { return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (Number(j.expires_in) || 3600), user: { id: j.user.id, email: j.user.email } }; }
+function refreshRejected(path, status, j) {
+  if (!/grant_type=refresh_token/.test(path)) return false;
+  if (status === 401 || status === 403) return true;
+  if (status !== 400) return false;
+  const blob = JSON.stringify(j || {}).toLowerCase();
+  return /invalid_grant|invalid refresh|refresh token|not found|revoked|expired|already used/.test(blob);
+}
+async function netFetch(url, opt) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw networkErr();
+  const ms = opt && opt.body instanceof Blob ? 90000 : 20000;
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, Object.assign({}, opt || {}, { signal: ctrl.signal })); }
+  catch (e) { throw networkErr(e); }
+  finally { clearTimeout(timer); }
+}
 async function authCall(path, body) {
-  const r = await fetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await netFetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw appErr('auth', j.error_description || j.msg || j.message || 'That did not work. Check your details and try again.');
+  if (!r.ok) {
+    if (refreshRejected(path, r.status, j)) throw appErr('not_authenticated', ERR.not_authenticated);
+    throw appErr('auth', j.error_description || j.msg || j.message || 'That did not work. Check your details and try again.');
+  }
   return j;
 }
 async function refreshSession() {
   if (!S.session || !S.session.refresh_token) throw appErr('not_authenticated');
   try { saveSession(toSession(await authCall('token?grant_type=refresh_token', { refresh_token: S.session.refresh_token }))); }
-  catch (_) { saveSession(null); throw appErr('not_authenticated'); }
+  catch (e) {
+    if (isNetworkError(e)) throw e;                 // a dropped connection keeps the stored session
+    if (isAuthFailure(e)) { saveSession(null); throw e; }
+    throw e;
+  }
 }
 const sb = {
   async req(path, opt = {}, retried) {
@@ -742,9 +811,10 @@ const sb = {
     const headers = Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + (S.session ? S.session.access_token : SB_KEY) }, opt.headers || {});
     let body = opt.body;
     if (body !== undefined && !(body instanceof Blob)) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(body); }
-    const r = await fetch(SB_URL + path, { method: opt.method || 'GET', headers, body });
+    const r = await netFetch(SB_URL + path, { method: opt.method || 'GET', headers, body });
     if (r.status === 401 && !retried) { await refreshSession(); return sb.req(path, opt, true); }
     const text = await r.text(); let j = null; try { j = text ? JSON.parse(text) : null; } catch (_) {}
+    if (r.status === 401) { saveSession(null); throw appErr('not_authenticated'); }
     if (!r.ok) throw appErr((j && j.code) || 'http_' + r.status, (j && (j.message || j.msg || j.error)) || ('Request failed (' + r.status + ').'));
     return j;
   },
@@ -754,6 +824,60 @@ const sb = {
     return j;
   }
 };
+function sessionUserId() { return S.session && S.session.user && S.session.user.id; }
+function remember() {
+  const userId = sessionUserId();
+  if (DEMO || !userId || !S.profile) return;
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      v: 1, userId, savedAt: new Date().toISOString(),
+      profile: S.profile, company: S.company, billing: S.billing,
+      orders: S.orders, pays: S.pays, contractors: S.contractors, team: S.team, invites: S.invites, saved: S.saved,
+      threads: S.threads, msgOff: !!S.msgOff
+    }));
+  } catch (_) {}
+}
+function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (_) { return null; } }
+function applyCache(snap) {
+  S.profile = snap.profile || null; S.company = snap.company || null; S.billing = snap.billing || null;
+  S.orders = Array.isArray(snap.orders) ? snap.orders : []; S.pays = Array.isArray(snap.pays) ? snap.pays : [];
+  S.contractors = Array.isArray(snap.contractors) ? snap.contractors : []; S.team = Array.isArray(snap.team) ? snap.team : [];
+  S.invites = Array.isArray(snap.invites) ? snap.invites : []; S.saved = Array.isArray(snap.saved) ? snap.saved : [];
+  S.threads = Array.isArray(snap.threads) ? snap.threads : []; S.msgOff = !!snap.msgOff;
+}
+function showOfflineBoot() {
+  S.offline = true;
+  const snap = readCache(), uid = sessionUserId();
+  if (snap && uid && snap.userId === uid && snap.profile) {
+    applyCache(snap);
+    S.view = 'app'; S.stack = []; S.edit = null; S.detailId = null; S.draft = null; S.msg = null; S.form = null;
+    return;
+  }
+  S.view = 'offline';
+}
+function snapshotFields() {
+  return [...document.querySelectorAll('#app input, #app textarea, #app select')].filter(el => el.type !== 'file').map(el => ({ id: el.id, name: el.name, type: el.type, value: el.value, checked: el.checked }));
+}
+function restoreFields(rows) {
+  (rows || []).forEach(d => {
+    let el = d.id ? document.getElementById(d.id) : null;
+    if (!el && d.name) el = document.querySelector('#app [name="' + String(d.name).replace(/"/g, '') + '"]');
+    if (!el || el.type === 'file') return;
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = d.checked; else el.value = d.value;
+  });
+}
+function armOffline() {
+  if (!offlineNow()) return;
+  document.querySelectorAll('#app form[data-form] button.btn, #app [data-act]').forEach(el => {
+    if (el.dataset.act && !WRITE_ACTS[el.dataset.act]) return;
+    if (!el.dataset.act && !el.closest('form[data-form]')) return;
+    el.classList.add('offline-lock'); el.setAttribute('aria-disabled', 'true');
+  });
+}
+function noteOffline() {
+  S.offline = true; flash('err', NET_MSG);
+  const snap = snapshotFields(); render(); restoreFields(snap);
+}
 // a photo is {url} (sent by a linked contractor) or {path} (uploaded here)
 function photoUrl(p) {
   const v = p.url || p.path || '';
@@ -778,13 +902,19 @@ const live = {
   async loadProfile() {
     const rows = await sb.req('/rest/v1/profiles?select=*&id=eq.' + encodeURIComponent(S.session.user.id));
     S.profile = rows && rows[0] || null; S.company = null;
-    if (S.profile) { const c = await sb.req('/rest/v1/companies?select=id,name,phone,email,address,logo_path,setup_done&id=eq.' + encodeURIComponent(S.profile.company_id)); S.company = c && c[0] || null; }
+    if (S.profile) {
+      const id = encodeURIComponent(S.profile.company_id), base = 'id,name,phone,email,address,logo_path,setup_done';
+      let c = null;
+      try { c = await sb.req('/rest/v1/companies?select=' + base + ',created_at&id=eq.' + id); }
+      catch (e) { if (e.code === 'not_authenticated') throw e; c = await sb.req('/rest/v1/companies?select=' + base + '&id=eq.' + id); }  // created_at is what the launch trial uses; an older database without that column still loads
+      S.company = c && c[0] || null;
+    }
   },
   async loadData() {                    // RLS scopes every row to this company
     const team = sb.req('/rest/v1/profiles?select=id,role,display_name,email&order=display_name');
     if (!isMgmt()) {                    // crew: accepted and completed jobs only, no pay
       const [r, t] = await Promise.all([sb.rpc('crew_work_orders'), team]);
-      S.orders = r.work_orders || []; S.pays = []; S.contractors = []; S.invites = []; S.saved = []; S.team = t || []; return;
+      S.orders = r.work_orders || []; S.pays = []; S.contractors = []; S.invites = []; S.saved = []; S.team = t || []; remember(); return;
     }
     const [o, p, c, t, i] = await Promise.all([
       sb.req('/rest/v1/work_orders?select=*'),
@@ -797,20 +927,21 @@ const live = {
     S.orders = o || []; S.pays = p || []; S.contractors = c || []; S.team = t || [];
     S.invites = (i || []).filter(x => new Date(x.expires_at) > new Date());
     await live.loadThreads();
+    remember();
   },
   // unread counts and last lines. If the messaging SQL has not been run yet, the app carries on without messages.
   async loadThreads() {
     if (S.msgOff || !isMgmt()) return;
     try { S.threads = (await sb.rpc('msg_overview')).threads || []; }
-    catch (e) { if (e.code === 'PGRST202' || e.code === '42883') { S.msgOff = true; S.threads = []; } else if (e.code === 'not_authenticated') throw e; }
+    catch (e) { if (e.code === 'PGRST202' || e.code === '42883') { S.msgOff = true; S.threads = []; } else if (e.code === 'not_authenticated' || isNetworkError(e)) throw e; }
   },
-  async loadBilling() {                 // null (older database, or a hiccup) never locks anyone out
-    try { S.billing = await sb.rpc('billing_state'); } catch (e) { if (e.code === 'not_authenticated') throw e; S.billing = null; }
+  async loadBilling() {                 // null (older database, or a hiccup) never locks anyone out. A dropped connection is not a hiccup.
+    try { S.billing = shapeBilling(await sb.rpc('billing_state')); } catch (e) { if (e.code === 'not_authenticated' || isNetworkError(e)) throw e; S.billing = null; }
   },
   createCompany: (name, display) => sb.rpc('signup_create_company', { p_company_name: name, p_display_name: display }),
   joinTeam: (code, display) => sb.rpc('team_join', { p_code: code, p_display_name: display }),
   async peekInvite(code) {             // no login needed: asks who the invite is from
-    const r = await fetch(SB_URL + '/rest/v1/rpc/team_invite_peek', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
+    const r = await netFetch(SB_URL + '/rest/v1/rpc/team_invite_peek', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
     const j = await r.json().catch(() => null); if (!r.ok) return null; if (j && j.error) throw appErr(j.error); return j;
   },
   createInvite: r => sb.rpc('team_create_invite', { p_role: r }),
@@ -903,7 +1034,7 @@ const demoDb = {
   ],
   team: [{ id: 'demo', role: 'owner', display_name: 'Demo User', email: 'you@example.com' }, { id: 'm-2', role: 'laborer', display_name: 'Sample Crew', email: 'crew@example.com' }],
   invites: [],
-  billing: { ok: true, enforced: true, access: true, exempt: false, status: 'trialing', trial_ends_at: new Date(Date.now() + 13.5 * 864e5).toISOString(), current_period_end: null, plan: null, has_customer: false },
+  billing: demoRawBilling({ ok: true }),
   code: 'R4TQ9WBC',
   chatUnread: { 'c-1|wo-1': 2 },
   chats: {
@@ -922,7 +1053,7 @@ const demo = {
   async signUp() { await wait(); S.session = { user: { id: 'demo', email: 'you@example.com' } }; demoDb.user = null; return true; },
   async recover() { await wait(); },
   async setPassword() { await wait(); },
-  async loadProfile() { S.profile = demoDb.user ? { id: 'demo', company_id: 'demo-co', role: demoDb.user.role, display_name: demoDb.user.name } : null; S.company = demoDb.user ? { id: 'demo-co', name: demoDb.user.company, phone: demoDb.user.phone || '', email: demoDb.user.email || '', address: demoDb.user.address || '', logo_path: demoDb.user.logo || '', setup_done: !!demoDb.user.setup_done } : null; },
+  async loadProfile() { S.profile = demoDb.user ? { id: 'demo', company_id: 'demo-co', role: demoDb.user.role, display_name: demoDb.user.name } : null; S.company = demoDb.user ? { id: 'demo-co', name: demoDb.user.company, phone: demoDb.user.phone || '', email: demoDb.user.email || '', address: demoDb.user.address || '', logo_path: demoDb.user.logo || '', setup_done: !!demoDb.user.setup_done, created_at: demoCreatedIso() } : null; },
   async loadData() {
     await wait(); const me = demoDb.team.find(t => t.id === 'demo'); me.role = demoDb.user.role; me.display_name = demoDb.user.name;
     S.team = demoDb.team.map(t => ({ ...t })); S.invites = demoDb.invites.map(i => ({ ...i }));
@@ -940,7 +1071,7 @@ const demo = {
   async myCode(fresh) { await wait(); if (fresh) demoDb.code = [...'ABCDEFGH'].map(() => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join(''); return { code: demoDb.code }; },
   async chatLoad(cid, wo) { await wait(); const k = demo.chatKey(cid, wo), c = demoDb.contractors.find(x => x.id === k.split('|')[0]), o = wo ? dOrder(wo) : null; if (!c || c.link_status === 'manual' || (o && o.source !== 'link')) throw appErr('not_connected'); demoDb.chatUnread[k] = 0; return { can_send: c.link_status === 'active', messages: (demoDb.chats[k] || []).map(m => ({ ...m })) }; },
   async chatSend(cid, wo, body, files) { await wait(); const k = demo.chatKey(cid, wo); (demoDb.chats[k] = demoDb.chats[k] || []).push({ side: 'sub', kind: 'text', sender_name: demoDb.user.name, body, photos: files.map(f => ({ url: URL.createObjectURL(f) })), created_at: new Date().toISOString() }); },
-  async loadBilling() { S.billing = Object.assign({}, demoDb.billing); },
+  async loadBilling() { S.billing = shapeBilling(Object.assign({}, demoDb.billing)); },
   async createCompany(name, display) { if (!name) throw appErr('company_name_required'); demoDb.user = { company: name, name: display, role: 'owner' }; },
   async peekInvite(code) { await wait(); return { ok: true, company_name: 'Demo Subcontracting LLC', role: (demoDb.invites.find(i => i.code === code) || {}).role || 'laborer' }; },
   async joinTeam(code, display) { await wait(); if (!code) throw appErr('invalid_team_code'); demoDb.user = { company: 'Demo Subcontracting LLC', name: display || 'Crew Member', role: 'laborer', setup_done: true }; },
@@ -976,6 +1107,30 @@ const canBill = () => BILLING_ROLES.includes(role());
 const billingOn = () => !!(S.billing && S.billing.enforced && !S.billing.exempt);
 const locked = () => !!(S.billing && S.billing.access === false && (S.billing.enforced || S.billing.blocked));
 const daysUntil = iso => iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 864e5)) : null;
+function companyCreatedMs() {
+  const iso = (S.company && S.company.created_at) || (S.billing && S.billing.created_at) || null;
+  const t = iso ? new Date(iso).getTime() : NaN;
+  return Number.isFinite(t) ? t : null;
+}
+// Effective trial start is the later of account creation and launch. Never shortens a longer server trial, never clears a pause, and does not lock anyone the server still allows.
+function shapeBilling(b) {
+  if (!b || b.blocked || b.exempt || (b.status && b.status !== 'trialing')) return b;
+  const created = companyCreatedMs();
+  if (created == null) return b;
+  const aligned = Math.max(created, LAUNCH_MS) + TRIAL_DAYS * 864e5;
+  const server = b.trial_ends_at ? new Date(b.trial_ends_at).getTime() : 0;
+  const endMs = Math.max(aligned, Number.isFinite(server) ? server : 0);
+  if (!(endMs > Date.now())) return b;
+  return Object.assign({}, b, { trial_ends_at: new Date(endMs).toISOString(), access: true });
+}
+function trialDaysPhrase(b) {
+  const d = daysUntil(b.trial_ends_at);
+  return 'Free trial: ' + (d <= 1 ? 'ends ' + (d === 0 ? 'today' : 'tomorrow') : d + ' days left');
+}
+function launchBanner() {             // only the pre-launch sentence. After launch the plan chip and the billing line already say the trial countdown, so a second banner would repeat it.
+  if (!beforeLaunch()) return '';
+  return '<p class="launchbanner" role="status">' + LAUNCH_BANNER + '</p>';
+}
 const longDate = iso => iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 const payLink = base => base + (base.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(S.profile.company_id);
 const payFor = id => S.pays.find(p => p.work_order_id === id) || null;
@@ -1043,6 +1198,7 @@ function downloadText(name, text) {
 /* ---------- views ---------- */
 const msgHtml = () => S.msg ? '<div class="msg ' + S.msg.kind + ' noprint" role="status">' + esc(S.msg.text) + '</div>' : '';
 const demoBar = () => DEMO ? '<div class="demo">DEMO MODE — sample data, nothing is saved</div>' : '';
+const offlineBanner = () => (!DEMO && S.offline) ? '<div class="offban" role="status">' + esc(OFFLINE_BANNER) + '</div>' : '';
 const dis = () => S.busy ? ' disabled' : '';
 const field = (id, name, label, val, extra) => '<label for="' + id + '">' + label + '</label><input id="' + id + '" name="' + name + '" value="' + esc(val) + '" ' + (extra || '') + '>';
 const dfield = (id, key, label, extra) => '<label for="' + id + '">' + label + '</label><input id="' + id + '" data-d="' + key + '" value="' + esc(S.draft[key]) + '" ' + (extra || '') + '>';
@@ -1112,19 +1268,18 @@ function viewPaywall() {                  // trial or subscription over: nothing
 function viewPlan() {                     // Account > Subscription
   const b = S.billing || {}, owner = role() === 'owner';
   const canSub = owner && b.enforced && !b.exempt && (b.status === 'trialing' || (b.status === 'canceled'));
-  return msgHtml() + '<div class="card"><div class="title">' + esc((S.company && S.company.name) || 'Your company') + '</div><p class="mut" style="margin:4px 0 0">' + esc(billingLine()) + '</p></div>' +
+  return (billingLine() ? launchBanner() : '') + msgHtml() + '<div class="card"><div class="title">' + esc((S.company && S.company.name) || 'Your company') + '</div><p class="mut" style="margin:4px 0 0">' + esc(billingLine()) + '</p></div>' +
     '<div class="card">' + planBox() + (canSub ? subscribeButtons() : '') +
     (owner && b.has_customer && STRIPE_PORTAL_URL ? '<a class="btn ghost" href="' + esc(STRIPE_PORTAL_URL) + '" target="_blank" rel="noopener">Update card, see receipts or cancel</a><p class="mut" style="margin:10px 0 0">Sign in there with the email you paid with.</p>' : '') +
     (owner ? '' : '<p class="mut" style="margin:12px 0 0">Only the company owner can change the subscription.</p>') + '</div>' +
     '<p class="mut" style="margin:0 2px">Questions about billing? Email <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a>.</p>';
 }
-function trialBanner() {                  // shown to people who can act on it while the trial runs
+function trialBanner() {                  // shown to people who can act on it while the trial runs. The launch note sits with the billing line, not on every tab.
   const b = S.billing || {};
   if (!billingOn() || !canBill()) return '';
   if (b.status === 'past_due') return '<button class="card trial warn" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">Payment did not go through</div><div class="mut">Update your card to keep your access.</div></div>' + ICON.chev + '</div></button>';
   if (b.status !== 'trialing' || !b.access) return '';
-  const d = daysUntil(b.trial_ends_at);
-  return '<button class="card trial" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">Free trial: ' + (d <= 1 ? 'ends ' + (d === 0 ? 'today' : 'tomorrow') : d + ' days left') + '</div><div class="mut">$' + PRICE_MONTHLY + ' a month for your whole company after that.</div></div>' + ICON.chev + '</div></button>';
+  return '<button class="card trial" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">' + trialDaysPhrase(b) + '</div><div class="mut">$' + PRICE_MONTHLY + ' a month for your whole company after that.</div></div>' + ICON.chev + '</div></button>';
 }
 // first-time setup: company name, logo, contact details, done
 function viewSetup() {
@@ -1414,7 +1569,7 @@ function viewAccount() {
       : '<div class="title">' + esc(co.name || 'Your company') + '</div>') +
     field('an', 'display', 'Your name', S.profile.display_name, 'required') +
     '<div class="mut" style="margin-top:8px">' + esc(S.session.user.email) + ' · ' + esc(ROLE_LABEL[role()] || role()) + '</div><button class="btn ghost"' + dis() + '>Save</button></form>' + team +
-    (isMgmt() && billingLine() ? '<h2>Subscription</h2><button class="card" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">$' + PRICE_MONTHLY + ' a month, whole company</div><div class="mut">' + esc(billingLine()) + '</div></div>' + ICON.chev + '</div></button>' : '') +
+    (isMgmt() && billingLine() ? '<h2>Subscription</h2>' + launchBanner() + '<button class="card" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">$' + PRICE_MONTHLY + ' a month, whole company</div><div class="mut">' + esc(billingLine()) + '</div></div>' + ICON.chev + '</div></button>' : '') +
     (isMgmt() && !S.msgOff ? '<h2>Your connect code</h2><div class="card">' + (S.myCode
       ? '<div class="codebig">' + esc(prettyCode(S.myCode)) + '</div><p class="mut" style="margin:0">Give this to a contractor who uses Subbit. They enter it in their app and you are connected.</p><div class="two"><button class="btn" data-act="copycode">Copy code</button>' + (canBill() ? '<button class="btn ghost" data-act="newcode" data-confirm="Yes, replace it"' + dis() + '>Replace code</button>' : '') + '</div><p class="mut" style="margin:10px 0 0">Replacing it stops the old code from working. Companies already connected stay connected.</p>'
       : '<p class="mut" style="margin:0">One code that any contractor on Subbit can use to connect with you.</p><button class="btn ghost" data-act="showcode"' + dis() + '>Show my code</button>') + '</div>' : '') +
@@ -1452,6 +1607,7 @@ function render() {
   else if (S.view === 'onboard') h = viewOnboard();
   else if (S.view === 'setup') h = viewSetup();
   else if (S.view === 'paywall') h = viewPaywall();
+  else if (S.view === 'offline') h = shell('<div class="brandsub">' + esc((S.session && S.session.user && S.session.user.email) || 'Still signed in') + '</div>', '<h1 class="sheeth">No connection</h1><p>' + esc(NET_MSG) + '</p><p class="mut">You are still signed in. This opens again when the phone is back online.</p><button class="btn ghost" data-act="retryboot"' + dis() + '>Try again</button>');
   else {
     const tabs = TABS(); if (!tabs.some(t => t[0] === S.tab)) S.tab = tabs[0][0];
     const e = S.edit, o = S.detailId ? S.orders.find(x => String(x.id) === String(S.detailId)) : null, sub = e || o;
@@ -1467,11 +1623,12 @@ function render() {
     else if (e && e.kind === 'invoice' && o) { title = e.mode === 'edit' ? 'Invoice' : 'Invoice ' + ((payFor(o.id) || {}).invoice_number || ''); body = e.mode === 'edit' ? viewInvoiceEdit(o) : viewInvoice(o); }
     else if (o) { title = isMgmt() ? 'Work order' : 'Job'; body = viewDetail(o); }
     else { title = tabs.find(t => t[0] === S.tab)[2]; body = S.tab === 'orders' ? viewOrders() : S.tab === 'schedule' ? viewSchedule() : S.tab === 'billing' ? viewBilling() : S.tab === 'contractors' ? viewContractors() : viewAccount(); }
-    h = demoBar() + '<header>' + (sub ? '<button class="hbtn" data-act="back" aria-label="Back">' + ICON.back + '</button>' : '') + '<h1>' + esc(title) + '</h1>' + (sub ? '' : '<button class="hbtn" data-act="reload" aria-label="Refresh">' + ICON.refresh + '</button>') + busyBar() + '</header><main>' + (sub ? '' : trialBanner()) + body + '</main>' +
+    h = demoBar() + offlineBanner() + '<header>' + (sub ? '<button class="hbtn" data-act="back" aria-label="Back">' + ICON.back + '</button>' : '') + '<h1>' + esc(title) + '</h1>' + (sub ? '' : '<button class="hbtn" data-act="reload" aria-label="Refresh">' + ICON.refresh + '</button>') + busyBar() + '</header><main>' + (sub ? '' : trialBanner()) + body + '</main>' +
       '<nav aria-label="Sections"><div class="navbrand">' + LOGO('#16233b', '#e8961e', 34) + esc(APP_NAME) + '</div><div class="tabs">' + tabs.map(t => '<button data-act="tab" data-id="' + t[0] + '" class="' + (!sub && S.tab === t[0] ? 'on' : '') + '"' + (!sub && S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '<span>' + t[2] + '</span>' + (t[0] === 'contractors' && unreadTotal() ? '<em aria-label="' + unreadTotal() + ' unread">' + unreadTotal() + '</em>' : '') + '</button>').join('') + '</div></nav>';
   }
   $app.className = S.view === 'app' ? 'inapp' : '';
   $app.innerHTML = h;
+  armOffline();
   if (S.view === 'app' && S.edit && S.edit.kind === 'chat') window.scrollTo(0, document.body.scrollHeight);   // newest message in view
 }
 
@@ -1553,7 +1710,7 @@ function chatPhotosPicked(el) {
 }
 // new messages show up without a refresh: every 25 seconds while the app is open and idle
 setInterval(async () => {
-  if (DEMO || S.view !== 'app' || S.busy || S.msgOff || document.hidden) return;
+  if (DEMO || S.view !== 'app' || S.busy || S.msgOff || document.hidden || offlineNow()) return;
   try {
     if (S.edit && S.edit.kind === 'chat' && S.chat && !S.chat.loading) {
       const c = S.chat, r = await api.chatLoad(c.cid, c.wo);
@@ -1569,7 +1726,7 @@ setInterval(async () => {
       const el = document.activeElement;
       if (unreadTotal() !== before && !S.busy && !S.draft && !(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) render();
     }
-  } catch (_) {}
+  } catch (e) { if (isNetworkError(e) && !S.offline) { S.offline = true; const snap = snapshotFields(); render(); restoreFields(snap); } }
 }, 25000);
 
 /* ---------- flow ---------- */
@@ -1708,9 +1865,19 @@ async function reloadAll() {              // the Refresh button: data, and wheth
 }
 async function openApp() { await api.loadData(); S.view = 'app'; S.tab = TABS()[0][0]; S.stack = []; S.edit = null; S.detailId = null; histRoot(null); }
 async function run(fn, okText) {         // one place for busy state + error display
-  if (S.busy) return; S.busy = true; S.msg = null; render();
-  try { await fn(); if (okText) flash('good', okText); }
-  catch (e) { if (e.code === 'not_authenticated') { api.signOut(); S.stack = []; S.edit = null; S.detailId = null; S.draft = null; S.view = 'auth'; S.authMode = 'signin'; histRoot('signin'); } flash('err', errText(e)); }
+  if (S.busy) return;
+  const snap = snapshotFields(), view = S.view;
+  S.busy = true; S.msg = null; render();
+  if (S.view === view) restoreFields(snap);
+  try { await fn(); if (okText) flash('good', okText); S.offline = false; }
+  catch (e) {
+    if (isAuthFailure(e)) { api.signOut(); S.offline = false; S.stack = []; S.edit = null; S.detailId = null; S.draft = null; S.view = 'auth'; S.authMode = 'signin'; histRoot('signin'); }
+    else if (isNetworkError(e)) S.offline = true;
+    flash('err', errText(e));
+    S.busy = false; render();
+    if (!isAuthFailure(e)) restoreFields(snap);
+    return;
+  }
   S.busy = false; render();
 }
 async function copyText(t) {
@@ -1806,8 +1973,8 @@ document.addEventListener('change', ev => {
   }
   const el = t.closest('[data-change]'); if (!el) return;
   if (el.dataset.change === 'photos') { const n = el.files ? el.files.length : 0, sp = document.getElementById('cpn'); if (sp) sp.textContent = n ? n + ' photo' + (n > 1 ? 's' : '') + ' ready. Tap to change' : 'Add completion photos'; return; }
-  if (el.dataset.change === 'logo') { const file = el.files && el.files[0]; if (file) run(async () => { await api.uploadLogo(file); await api.loadProfile(); }, S.view === 'setup' ? null : 'Logo updated.'); return; }
-  if (el.dataset.change === 'setrole') run(async () => { await api.setRole(el.dataset.id, el.value); await api.loadData(); }, 'Role updated.');
+  if (el.dataset.change === 'logo') { const file = el.files && el.files[0]; if (file) { if (offlineNow()) noteOffline(); else run(async () => { await api.uploadLogo(file); await api.loadProfile(); }, S.view === 'setup' ? null : 'Logo updated.'); } return; }
+  if (el.dataset.change === 'setrole') { if (offlineNow()) { noteOffline(); return; } run(async () => { await api.setRole(el.dataset.id, el.value); await api.loadData(); }, 'Role updated.'); }
   else if (el.dataset.change === 'addsaved' && el.value && S.draft) {
     const i = S.saved.find(x => x.id === el.value); if (!i) return;
     const line = { desc: i.title, detail: i.detail || '', qty: '', unit: i.unit || '', rate: (cents(i.rate) / 100).toFixed(2) };
@@ -1822,6 +1989,7 @@ document.addEventListener('click', ev => {
   if (!b || b.disabled) return;
   if (b.dataset.confirm && !b.classList.contains('armed')) { b.dataset.label = b.textContent; b.textContent = b.dataset.confirm; b.classList.add('armed'); return; }   // destructive: ask once
   const a = b.dataset.act, id = b.dataset.id, cur = S.detailId ? S.orders.find(x => x.id === S.detailId) : null;
+  if (offlineNow() && WRITE_ACTS[a]) { noteOffline(); return; }
   if (chatClick(a, b)) return;
   if (a === 'openconnect') { go({ kind: 'connect' }); if (!S.myCode && !S.msgOff) return run(async () => { S.myCode = (await api.myCode(false)).code; }); }
   else if (a === 'authmode') {
@@ -1829,7 +1997,7 @@ document.addEventListener('click', ev => {
     else if (AUTH_MODES[id] && id !== S.authMode) { S.authMode = id; S.msg = null; history.pushState({ sb: 1, n: 0, epoch, auth: id, joinCode: S.joinCode || '' }, '', pageUrl(id)); }
     else { S.authMode = id; S.msg = null; }
   }
-  else if (a === 'confirmcontinue') return run(() => enter());
+  else if (a === 'confirmcontinue' || a === 'retryboot') return run(() => enter());
   else if (a === 'tojoin') { S.view = 'onboard'; S.form = {}; S.msg = null; }
   else if (a === 'tosetup') { S.view = 'setup'; S.setupStep = 1; S.msg = null; }
   else if (a === 'setupnext') { S.setupStep = 3; S.msg = null; }
@@ -1891,8 +2059,42 @@ document.addEventListener('click', ev => {
   else if (a === 'reload') return run(() => reloadAll());
   else if (a === 'openplan') { go({ kind: 'plan' }); return run(() => api.loadBilling()); }
   else if (a === 'recheck') return run(async () => { await api.loadBilling(); if (locked()) flash('note', S.billing && S.billing.blocked ? 'This account is still paused.' : 'No active subscription yet. If you just paid, give it a minute and try again.'); else await openApp(); });
-  else if (a === 'signout') { api.signOut(); Object.assign(S, { view: 'auth', authMode: 'signin', detailId: null, edit: null, draft: null, stack: [], msg: null, profile: null, billing: null, threads: [], chat: null, myCode: null, msgOff: false, search: '', filter: 'open', calDay: null, form: null }); histRoot('signin'); }
+  else if (a === 'signout') { api.signOut(); Object.assign(S, { view: 'auth', authMode: 'signin', offline: false, detailId: null, edit: null, draft: null, stack: [], msg: null, profile: null, billing: null, threads: [], chat: null, myCode: null, msgOff: false, search: '', filter: 'open', calDay: null, form: null }); histRoot('signin'); }
   render();
+});
+
+let backOnlineBusy = false;
+async function backOnline() {
+  if (DEMO || backOnlineBusy || S.view === 'loading') return;
+  if (!S.session) { if (S.offline) { S.offline = false; render(); } return; }
+  backOnlineBusy = true;
+  const snap = snapshotFields();
+  try {
+    if (S.session.refresh_token) {
+      try { await refreshSession(); }
+      catch (e) {
+        if (isNetworkError(e)) return;
+        if (isAuthFailure(e)) { S.offline = false; S.view = 'auth'; S.authMode = 'signin'; render(); return; }
+        throw e;
+      }
+    }
+    if (S.view === 'offline' || !S.profile) await enter(); else await reloadAll();
+    S.offline = false;
+    if (S.msg && S.msg.text === NET_MSG) S.msg = null;
+    render();
+  } catch (e) {
+    if (isAuthFailure(e)) { if (S.session) saveSession(null); S.offline = false; S.view = 'auth'; S.authMode = 'signin'; }
+    else if (isNetworkError(e)) S.offline = true;
+    else flash('err', errText(e));
+    render();
+    if (!isAuthFailure(e)) restoreFields(snap);
+  } finally { backOnlineBusy = false; }
+}
+window.addEventListener('online', () => { backOnline(); });
+window.addEventListener('offline', () => {
+  if (DEMO || S.view === 'loading') return;
+  S.offline = true;
+  if (S.session) { const snap = snapshotFields(); render(); restoreFields(snap); }
 });
 
 (async function boot() {
@@ -1918,13 +2120,21 @@ document.addEventListener('click', ev => {
       try {
         await api.sessionFromLink(hp);
         S.view = 'auth'; S.authMode = hp.get('type') === 'recovery' ? 'newpw' : 'confirmed'; render(); return;
-      } catch (e) { saveSession(null); S.view = 'auth'; flash('err', errText(e)); render(); return; }
+      } catch (e) {
+        if (isNetworkError(e)) { S.session = loadSession(); if (S.session && S.session.access_token) { showOfflineBoot(); render(); return; } S.view = 'auth'; flash('err', NET_MSG); render(); return; }
+        saveSession(null); S.view = 'auth'; flash('err', errText(e)); render(); return;
+      }
     }
     const s = loadSession();
     if (s && s.access_token) {
       S.session = s;
+      if (navigator.onLine === false) { showOfflineBoot(); render(); return; }
       try { await enter(); render(); return; }
-      catch (e) { if (e.code === 'not_authenticated') saveSession(null); else { S.view = 'auth'; flash('err', errText(e)); render(); return; } }
+      catch (e) {
+        if (isNetworkError(e)) { showOfflineBoot(); render(); return; }
+        if (isAuthFailure(e)) saveSession(null);
+        else { S.view = 'auth'; flash('err', errText(e)); render(); return; }
+      }
     }
   } else if (/[?&]screen=confirmed\b/.test(location.search)) { S.session = { user: { id: 'demo', email: 'you@example.com' } }; S.view = 'auth'; S.authMode = 'confirmed'; render(); return; }
   else if (/[?&]screen=paywall\b/.test(location.search)) { await api.signIn(); await api.loadProfile(); demoDb.billing = Object.assign({}, demoDb.billing, { access: false, trial_ends_at: new Date(Date.now() - 864e5).toISOString() }); await api.loadBilling(); S.view = 'paywall'; render(); return; }
