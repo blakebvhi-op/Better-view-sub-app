@@ -46,7 +46,7 @@ else{if(s)c.className+=' has-session';if(g)c.className+=' has-gc';}})();
 :root{
   --ink:#16233b;--ink2:#2b3648;--steel:#5d6975;--line:#e1e5ea;--mist:#eef1f4;--field:#f5f7f9;--paper:#fff;
   --chalk:#24508f;--chalk-d:#1b3157;--chalk-soft:#dbe3f1;--amber:#f2a93b;--amber-d:#e0962a;--onamber:#1d1503;
-  --ok:#19794d;--ok-soft:#e2f4ea;--warn:#8a5a0b;--warn-soft:#fbf0d9;--bad:#b8322a;--bad-soft:#fbe7e5;
+  --warn:#8a5a0b;--warn-soft:#fbf0d9;--bad:#b8322a;--bad-soft:#fbe7e5;
   --disp:"Barlow Semi Condensed","Arial Narrow","Helvetica Neue",system-ui,sans-serif;
   --body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   --lift:0 0 0 1px rgba(22,25,29,.05),0 1px 2px rgba(22,25,29,.05),0 6px 16px -8px rgba(22,25,29,.12);
@@ -98,7 +98,7 @@ h2{font:600 17px/1.2 var(--disp);color:var(--ink2);margin:22px 2px 9px;letter-sp
 .pill[class*="s-"]::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .s-sent,.s-submitted{background:var(--warn-soft);color:var(--warn)}
 .s-accepted,.s-approved{background:var(--chalk-soft);color:var(--chalk-d)}
-.s-complete,.s-paid{background:var(--ok-soft);color:var(--ok)}
+.s-complete,.s-paid{background:var(--ink);color:#fff}
 .s-declined,.s-cancelled,.s-rejected{background:var(--bad-soft);color:var(--bad)}
 
 /* segmented filter */
@@ -116,7 +116,7 @@ button:focus-visible,a:focus-visible,.filebtn:focus-within{outline:2px solid var
 ::placeholder{color:#8c96a1}
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:14px 16px;margin-top:12px;font-weight:650;font-size:16px;text-align:center;cursor:pointer;background:var(--amber);color:var(--onamber);transition:transform .08s ease,background .12s}
 .btn:active{transform:scale(.985);background:var(--amber-d)}
-.btn.ok{background:var(--ok);color:#fff}
+.btn.ok{background:var(--ink);color:#fff}
 .btn.bad{background:var(--bad-soft);color:var(--bad)}
 .btn.ghost{background:var(--chalk-soft);color:var(--chalk-d)}
 .btn[disabled]{opacity:.55;cursor:default}
@@ -128,7 +128,7 @@ button:focus-visible,a:focus-visible,.filebtn:focus-within{outline:2px solid var
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 label.link.filebtn{margin:0;display:inline-block}
 .msg{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px;font-weight:500}
-.msg.err{background:var(--bad-soft);color:#7d1f19}.msg.good{background:var(--ok-soft);color:#0f5132}.msg.note{background:var(--chalk-soft);color:#1b3157}
+.msg.err{background:var(--bad-soft);color:#7d1f19}.msg.good{background:var(--amber);color:var(--onamber)}.msg.note{background:var(--chalk-soft);color:#1b3157}
 .demo{background:var(--ink);color:#d7dde4;font-size:12px;font-weight:600;text-align:center;padding:5px 10px;letter-spacing:.02em}
 .offban{background:#f2a93b;color:#1d1503;font-size:14px;font-weight:650;line-height:1.35;text-align:center;padding:10px 14px}
 .offline-lock{opacity:.55}
@@ -210,7 +210,7 @@ table.lines tbody tr:nth-child(even){background:#f1f3f5}
 .waiting{background:var(--warn-soft);box-shadow:none;color:#5c3b05}.waiting .mut{color:#7a5310}.waiting svg{flex:none}
 .linkbox{margin-top:12px;padding:11px 12px;border-radius:12px;background:var(--mist);font-size:14px;word-break:break-all;-webkit-user-select:all;user-select:all}
 a.btn{text-decoration:none}
-.bigcheck{width:68px;height:68px;border-radius:50%;background:var(--ok-soft);color:var(--ok);font-size:36px;line-height:68px;margin:14px auto 12px}
+.bigcheck{width:68px;height:68px;border-radius:50%;background:var(--ink);color:#fff;font-size:36px;line-height:68px;margin:14px auto 12px}
 
 /* working indicator and second-tap confirm */
 /* messages */
@@ -1020,8 +1020,8 @@ const demoDb = {
   orders: [
     { id: 'wo-1', contractor_id: 'c-1', source: 'link', title: 'Tear-off and re-roof, 24 sq', address: '123 Sample St, Anytown, WI', scope: 'Full tear-off to deck. Install ice and water at eaves and valleys, synthetic underlayment, architectural shingles, new pipe boots and ridge vent. Haul away debris.', line_items: [{ desc: 'Tear off', detail: '1 layer asphalt', qty: 24, unit: 'sq' }, { desc: 'Architectural shingles', detail: '', qty: 24, unit: 'sq' }, { desc: 'Flashing', detail: 'Chimney\nTwo skylights', qty: 3, unit: 'ea' }, { desc: 'Ridge vent', detail: '', qty: 42, unit: 'lf' }], photos: [{ url: swatch('Front elevation', '#64748b'), caption: 'Front' }, { url: swatch('Rear slope', '#475569'), caption: 'Rear' }], pay_amount: 6480, scheduled_date: day(3), status: 'sent' },
     { id: 'wo-2', contractor_id: 'c-2', source: 'manual', title: 'Gutter install, 5" K-style', address: '456 Example Ave, Anytown, WI', scope: 'Remove existing gutters. Install 5" seamless aluminum with 2x3 downspouts, 4 drops.', line_items: [{ desc: 'Gutters and downspouts', detail: "148' gutters\n40' downs", qty: 188, unit: 'lf' }, { desc: 'Material pick up', detail: '', qty: 1, unit: 'ea' }], photos: [], pay_amount: 1485, scheduled_date: day(6), status: 'accepted' },
-    { id: 'wo-3', contractor_id: 'c-1', source: 'link', title: 'Siding repair, north wall', address: '789 Placeholder Rd, Anytown, WI', scope: 'Replace 2 sq of damaged vinyl siding, match existing profile. Re-flash window head.', line_items: [{ desc: 'Vinyl siding D4', qty: 2, unit: 'sq' }], photos: [], pay_amount: 950, scheduled_date: day(-4), status: 'complete', completion_photos: [{ url: swatch('Completed', '#15803d'), caption: '' }], completion_notes: 'Done. Color match is close.' },
-    { id: 'wo-4', contractor_id: 'c-2', source: 'manual', title: 'Soffit and fascia wrap', address: '12 Test Ct, Anytown, WI', scope: 'Wrap fascia in aluminum coil, install vented soffit on front elevation.', line_items: [{ desc: 'Vented soffit', qty: 60, unit: 'lf' }], photos: [], pay_amount: 1375.5, scheduled_date: day(-12), status: 'complete', completion_photos: [{ url: swatch('Completed', '#15803d'), caption: '' }] },
+    { id: 'wo-3', contractor_id: 'c-1', source: 'link', title: 'Siding repair, north wall', address: '789 Placeholder Rd, Anytown, WI', scope: 'Replace 2 sq of damaged vinyl siding, match existing profile. Re-flash window head.', line_items: [{ desc: 'Vinyl siding D4', qty: 2, unit: 'sq' }], photos: [], pay_amount: 950, scheduled_date: day(-4), status: 'complete', completion_photos: [{ url: swatch('Completed', '#16233b'), caption: '' }], completion_notes: 'Done. Color match is close.' },
+    { id: 'wo-4', contractor_id: 'c-2', source: 'manual', title: 'Soffit and fascia wrap', address: '12 Test Ct, Anytown, WI', scope: 'Wrap fascia in aluminum coil, install vented soffit on front elevation.', line_items: [{ desc: 'Vented soffit', qty: 60, unit: 'lf' }], photos: [], pay_amount: 1375.5, scheduled_date: day(-12), status: 'complete', completion_photos: [{ url: swatch('Completed', '#16233b'), caption: '' }] },
     { id: 'wo-5', contractor_id: 'c-2', source: 'request', requested_by: 'Pat Example, 555-0101', title: 'Storm repair, rear slope', address: '77 Sample Way, Anytown, WI', scope: 'Homeowner is home after 3. Shingles are on site.', line_items: [{ desc: 'Replace shingles', detail: 'Rear slope near chimney', qty: 4, unit: 'sq' }], photos: [], pay_amount: 900, scheduled_date: day(9), status: 'sent' }
   ],
   // (wo-5 below arrived through a job request link)
@@ -1459,7 +1459,7 @@ function viewContractors() {
     (S.contractors.length ? S.contractors.map(contractorCard).join('') : '<div class="empty">Add the contractors you work for.<br>If they use Subbit, connect with a code. If not, add them by hand or invite them.</div>');
 }
 function viewConnect() {
-  return msgHtml() + '<form data-form="connect" class="card"><div class="title">Enter a contractor’s connect code</div><p class="mut" style="margin:4px 0 0">For a contractor who uses Subbit. They find the code in their app under Subs, then "Connect a subcontractor". It is 8 characters, and you are connected as soon as you enter it.</p>' +
+  return msgHtml() + '<form data-form="connect" class="card"><div class="title">Enter a contractor’s connect code</div><p class="mut" style="margin:4px 0 0">For a contractor who uses Subbit. They find the code in their app under Subcontractors, then "Connect a subcontractor". It is 8 characters, and you are connected as soon as you enter it.</p>' +
     '<label for="cc">Their code</label><input id="cc" name="code" class="code" required maxlength="14" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX XXXX" value="' + esc((S.form && S.form.code) || '') + '">' +
     '<button class="btn"' + dis() + '>Connect</button></form>' +
     '<div class="card"><div class="title">Or give them your code</div><p class="mut" style="margin:4px 0 0">They enter it in the Subbit contractor app (subbitcrm.com/contractor) and you are connected. It is the same code for every contractor.</p>' +

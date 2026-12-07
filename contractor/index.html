@@ -24,7 +24,7 @@
 :root{
   --ink:#16233b;--ink2:#2b3648;--steel:#5d6975;--line:#e1e5ea;--mist:#eef1f4;--field:#f5f7f9;--paper:#fff;
   --chalk:#24508f;--chalk-d:#1b3157;--chalk-soft:#dbe3f1;--amber:#f2a93b;--amber-d:#e0962a;--onamber:#1d1503;
-  --ok:#19794d;--ok-soft:#e2f4ea;--warn:#8a5a0b;--warn-soft:#fbf0d9;--bad:#b8322a;--bad-soft:#fbe7e5;
+  --warn:#8a5a0b;--warn-soft:#fbf0d9;--bad:#b8322a;--bad-soft:#fbe7e5;
   --disp:"Barlow Semi Condensed","Arial Narrow","Helvetica Neue",system-ui,sans-serif;
   --body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   --lift:0 0 0 1px rgba(22,25,29,.05),0 1px 2px rgba(22,25,29,.05),0 6px 16px -8px rgba(22,25,29,.12);
@@ -48,7 +48,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:rgba(255,255,255
 nav .tabs{display:flex;width:100%;max-width:720px}
 .navbrand{display:none}
 nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 8px;border:0;background:none;color:var(--steel);font-size:11px;font-weight:500;cursor:pointer;position:relative}
-nav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+nav button span{font-family:var(--disp);font-weight:600;font-size:11px;letter-spacing:-.03em;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}
 nav button.on{color:var(--chalk);font-weight:650}
 nav button em{position:absolute;top:5px;left:calc(50% + 6px);font-style:normal;font-size:10px;font-weight:700;line-height:15px;min-width:15px;padding:0 4px;border-radius:99px;background:var(--bad);color:#fff}
 
@@ -73,7 +73,7 @@ h2{font:600 17px/1.2 var(--disp);color:var(--ink2);margin:22px 2px 9px;letter-sp
 .pill[class*="s-"]::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .s-sent,.s-submitted{background:var(--warn-soft);color:var(--warn)}
 .s-accepted,.s-approved{background:var(--chalk-soft);color:var(--chalk-d)}
-.s-complete,.s-paid,.s-active{background:var(--ok-soft);color:var(--ok)}
+.s-complete,.s-paid,.s-active{background:var(--ink);color:#fff}
 .s-declined,.s-cancelled,.s-rejected{background:var(--bad-soft);color:var(--bad)}
 .s-neutral{background:var(--mist);color:var(--ink2)}
 .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -108,7 +108,7 @@ input[type=date]{min-width:0}
 .wday.today h2{color:var(--chalk-d)}
 
 .chips{display:flex;gap:2px;background:#e0e4e9;border-radius:13px;padding:3px;margin-bottom:12px}
-.chips button{flex:1;min-width:0;border:0;background:none;border-radius:10px;padding:8px 4px;font-size:13px;font-weight:550;color:var(--ink2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips button{flex:1;min-width:0;border:0;background:none;border-radius:10px;padding:8px 3px;font-family:var(--disp);font-size:15px;font-weight:600;letter-spacing:-.02em;color:var(--ink2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chips button.on{background:var(--paper);color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(22,25,29,.12)}
 
 label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:14px 0 6px}
@@ -120,7 +120,7 @@ button:focus-visible,a:focus-visible,.filebtn:focus-within{outline:2px solid var
 ::placeholder{color:#8c96a1}
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:14px 16px;margin-top:12px;font-weight:650;font-size:16px;text-align:center;cursor:pointer;background:var(--amber);color:var(--onamber);transition:transform .08s ease,background .12s}
 .btn:active{transform:scale(.985);background:var(--amber-d)}
-.btn.ok{background:var(--ok);color:#fff}
+.btn.ok{background:var(--ink);color:#fff}
 .btn.bad{background:var(--bad-soft);color:var(--bad)}
 .btn.ghost{background:var(--chalk-soft);color:var(--chalk-d)}
 .btn[disabled]{opacity:.55;cursor:default}
@@ -130,7 +130,7 @@ button:focus-visible,a:focus-visible,.filebtn:focus-within{outline:2px solid var
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 label.link.filebtn{margin:0;display:inline-block}
 .msg{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px;font-weight:500}
-.msg.err{background:var(--bad-soft);color:#7d1f19}.msg.good{background:var(--ok-soft);color:#0f5132}.msg.note{background:var(--chalk-soft);color:#1b3157}
+.msg.err{background:var(--bad-soft);color:#7d1f19}.msg.good{background:var(--amber);color:var(--onamber)}.msg.note{background:var(--chalk-soft);color:#1b3157}
 .demo{background:var(--ink);color:#d7dde4;font-size:12px;font-weight:600;text-align:center;padding:5px 10px;letter-spacing:.02em}
 .offban{background:#f2a93b;color:#1d1503;font-size:14px;font-weight:650;line-height:1.35;text-align:center;padding:10px 14px}
 .offline-lock{opacity:.55}
@@ -201,7 +201,7 @@ table.lines tbody tr:nth-child(even){background:#f1f3f5}
 .waiting{background:var(--warn-soft);box-shadow:none;color:#5c3b05}.waiting .mut{color:#7a5310}.waiting svg{flex:none}
 .linkbox{margin-top:12px;padding:11px 12px;border-radius:12px;background:var(--mist);font-size:14px;-webkit-user-select:all;user-select:all}
 a.btn{text-decoration:none}
-.bigcheck{width:68px;height:68px;border-radius:50%;background:var(--ok-soft);color:var(--ok);font-size:36px;line-height:68px;margin:14px auto 12px}
+.bigcheck{width:68px;height:68px;border-radius:50%;background:var(--ink);color:#fff;font-size:36px;line-height:68px;margin:14px auto 12px}
 ol.how{margin:8px 0 0;padding-left:20px;color:var(--ink2);font-size:15px}
 ol.how li{margin:5px 0}
 .legal{font-size:13px;color:var(--steel);margin:12px 0 0}
@@ -237,6 +237,7 @@ ol.how li{margin:5px 0}
   .navbrand{display:flex;align-items:center;gap:8px;font:700 26px/1 var(--disp);letter-spacing:-.01em;padding:0 8px 4px}
   .navtag{display:block;font:600 12px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--chalk);padding:0 8px 20px 50px}
   nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 12px;border-radius:12px;font-size:15px}
+  nav button span{font-size:16px;letter-spacing:0}
   nav button.on{background:var(--chalk-soft)}
   nav button em{position:static;margin-left:auto}
   .inapp header,.inapp main,.inapp .demo,.inapp .offban{margin-left:232px}
@@ -357,7 +358,7 @@ function fmtDate(d) {
   return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
-const ORDER_LABEL = { sent: 'Waiting on sub', accepted: 'Scheduled', declined: 'Declined', complete: 'Complete', cancelled: 'Cancelled' };
+const ORDER_LABEL = { sent: 'Waiting on subcontractor', accepted: 'Scheduled', declined: 'Declined', complete: 'Complete', cancelled: 'Cancelled' };
 const PAY_LABEL = { submitted: 'To review', approved: 'Approved', paid: 'Paid', rejected: 'Sent back' };
 const ERR = {
   not_authenticated: 'Your session expired. Sign in again.',
@@ -376,9 +377,9 @@ const ERR = {
   customer_not_found: 'That customer was not found.',
   customer_has_jobs: 'This customer has jobs, so they cannot be deleted.',
   job_not_found: 'That job was not found.',
-  job_has_work_orders: 'This job has work orders with subs, so it cannot be deleted. Cancel it instead.',
+  job_has_work_orders: 'This job has work orders with subcontractors, so it cannot be deleted. Cancel it instead.',
   dates_invalid: 'The end date is before the start date.',
-  amount_invalid: 'Enter the sub’s pay as a number, like 1250 or 1250.00.',
+  amount_invalid: 'Enter the subcontractor’s pay as a number, like 1250 or 1250.00.',
   too_long: 'That is too much for one work order. Shorten the notes, or use fewer lines or photos.',
   locked_complete: 'This work order is complete or cancelled and can no longer be changed.',
   not_found: 'That record was not found.',
@@ -641,9 +642,9 @@ const demoDb = {
   orders: [
     { id: 'wo-1', job_id: 'j-1', contractor_id: 'c-1', sub_company_id: 'sc-1', sub_name: 'Demo Siding Crew LLC', title: 'Vinyl siding, 18 sq', address: '123 Sample St, Anytown, WI', scope: 'Remove existing aluminum. Install house wrap and D4 vinyl, all four elevations. Material is on site.', line_items: [{ desc: 'Vinyl siding D4', detail: 'All elevations', qty: 18, unit: 'sq' }, { desc: 'Outside corners', detail: '', qty: 6, unit: 'ea' }], photos: [{ url: swatch('Front elevation', '#64748b'), caption: 'Front' }], pay_amount: 3600, scheduled_date: day(4), status: 'sent', pay_request: null },
     { id: 'wo-2', job_id: 'j-2', contractor_id: 'c-2', sub_company_id: 'sc-2', sub_name: 'Example Gutter Co', title: 'Gutters, 5" K-style', address: '456 Example Ave, Anytown, WI', scope: 'Remove existing. 5" seamless aluminum, 2x3 downspouts, 4 drops.', line_items: [{ desc: 'Gutters and downspouts', detail: "148' gutters\n40' downs", qty: 188, unit: 'lf' }], photos: [], pay_amount: 1410, scheduled_date: day(7), status: 'accepted', pay_request: null },
-    { id: 'wo-3', job_id: 'j-3', contractor_id: 'c-1', sub_company_id: 'sc-1', sub_name: 'Demo Siding Crew LLC', title: 'Soffit and fascia wrap', address: '12 Test Ct, Anytown, WI', scope: 'Wrap fascia in coil, vented soffit on front elevation.', line_items: [{ desc: 'Vented soffit', detail: '', qty: 60, unit: 'lf' }, { desc: 'Fascia wrap', detail: '', qty: 140, unit: 'lf' }], photos: [], pay_amount: 880, scheduled_date: day(-6), status: 'complete', completion_photos: [{ url: swatch('Completed', '#15803d'), caption: '' }], completion_notes: 'Done. Replaced two rotted fascia boards on the north side.', completed_at: day(-5),
+    { id: 'wo-3', job_id: 'j-3', contractor_id: 'c-1', sub_company_id: 'sc-1', sub_name: 'Demo Siding Crew LLC', title: 'Soffit and fascia wrap', address: '12 Test Ct, Anytown, WI', scope: 'Wrap fascia in coil, vented soffit on front elevation.', line_items: [{ desc: 'Vented soffit', detail: '', qty: 60, unit: 'lf' }, { desc: 'Fascia wrap', detail: '', qty: 140, unit: 'lf' }], photos: [], pay_amount: 880, scheduled_date: day(-6), status: 'complete', completion_photos: [{ url: swatch('Completed', '#16233b'), caption: '' }], completion_notes: 'Done. Replaced two rotted fascia boards on the north side.', completed_at: day(-5),
       pay_request: { amount: 955, notes: 'Includes two fascia boards replaced.', status: 'submitted', invoice_number: 'INV-1042', invoice_date: day(-4), due_terms: 'Net 15', po: '12 Test Ct', line_items: [{ desc: 'Vented soffit', detail: '', qty: '60', unit: 'lf', rate: '3.00' }, { desc: 'Fascia wrap', detail: '', qty: '140', unit: 'lf', rate: '5.00' }, { desc: 'Replace fascia board', detail: 'North side', qty: '2', unit: 'ea', rate: '37.50' }] } },
-    { id: 'wo-4', job_id: 'j-4', contractor_id: 'c-2', sub_company_id: 'sc-2', sub_name: 'Example Gutter Co', title: 'Gutter guards, rear', address: '789 Placeholder Rd, Anytown, WI', scope: '', line_items: [{ desc: 'Gutter guards', detail: '', qty: 64, unit: 'lf' }], photos: [], pay_amount: 384, scheduled_date: day(-15), status: 'complete', completion_photos: [{ url: swatch('Completed', '#15803d'), caption: '' }], completion_notes: '', completed_at: day(-14),
+    { id: 'wo-4', job_id: 'j-4', contractor_id: 'c-2', sub_company_id: 'sc-2', sub_name: 'Example Gutter Co', title: 'Gutter guards, rear', address: '789 Placeholder Rd, Anytown, WI', scope: '', line_items: [{ desc: 'Gutter guards', detail: '', qty: 64, unit: 'lf' }], photos: [], pay_amount: 384, scheduled_date: day(-15), status: 'complete', completion_photos: [{ url: swatch('Completed', '#16233b'), caption: '' }], completion_notes: '', completed_at: day(-14),
       pay_request: { amount: 384, notes: '', status: 'approved', invoice_number: 'G-208', invoice_date: day(-13), due_terms: 'On receipt', po: '', line_items: [{ desc: 'Gutter guards', detail: '', qty: '64', unit: 'lf', rate: '6.00' }] } },
     { id: 'wo-5', job_id: null, contractor_id: 'c-1', sub_company_id: 'sc-1', sub_name: 'Demo Siding Crew LLC', title: 'Siding repair, north wall', address: '77 Sample Way, Anytown, WI', scope: 'Replace 2 sq damaged vinyl.', line_items: [{ desc: 'Vinyl siding D4', detail: '', qty: 2, unit: 'sq' }], photos: [], pay_amount: 400, scheduled_date: day(2), status: 'declined', decline_reason: 'Booked that day. Can do the following Monday.', pay_request: null }
   ],
@@ -706,7 +707,7 @@ const demo = {
   async saveProfile(f) { await wait(); const u = demoDb.user; if (f.company != null) { if (!f.company) throw appErr('company_name_required'); u.company = f.company; } if (f.display != null) { if (!f.display) throw appErr('display_name_required'); u.name = f.display; }
     ['phone', 'email', 'address'].forEach(k => { if (f[k] != null) u[k] = f[k]; }); if (f.logo_path != null) u.logo = f.logo_path; if (f.setup_done != null) u.setup_done = f.setup_done; },
   async uploadLogo(file) { await wait(); demoDb.user.logo = URL.createObjectURL(file); },
-  async claim(code) { await wait(); if (String(code).replace(/[^A-Za-z0-9]/g, '').length !== 10) throw appErr('invalid_code'); const n = demoDb.subs.length + 1; demoDb.subs.push({ contractor_id: 'c-' + n, sub_company_id: 'sc-' + n, name: 'New Linked Sub ' + n, phone: '555-01' + (50 + n), email: '', address: '', logo_path: null, link_status: 'active', linked_at: day(0) }); return { sub_company_name: 'New Linked Sub ' + n, sub_company_id: 'sc-' + n }; },
+  async claim(code) { await wait(); if (String(code).replace(/[^A-Za-z0-9]/g, '').length !== 10) throw appErr('invalid_code'); const n = demoDb.subs.length + 1; demoDb.subs.push({ contractor_id: 'c-' + n, sub_company_id: 'sc-' + n, name: 'New Linked Subcontractor ' + n, phone: '555-01' + (50 + n), email: '', address: '', logo_path: null, link_status: 'active', linked_at: day(0) }); return { sub_company_name: 'New Linked Subcontractor ' + n, sub_company_id: 'sc-' + n }; },
   async unlink(cid) { await wait(); const s = demoDb.subs.find(x => x.contractor_id === cid && x.link_status === 'active'); if (!s) throw appErr('not_found'); s.link_status = 'revoked'; },
   async saveOrder(id, d) {
     await wait(); if (!d.title.trim()) throw appErr('title_required');
@@ -799,7 +800,7 @@ const LOGO = (fg, ac, size) => '<svg viewBox="0 0 96 96" width="' + size + '" he
 const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const logoUrl = () => S.company && S.company.logo_path ? photoUrl({ path: S.company.logo_path }) : '';
 const subBadge = s => s && s.logo_path ? '<img class="sublogo" src="' + esc(photoUrl({ path: s.logo_path })) + '" alt="">' : '<div class="mono" aria-hidden="true">' + esc(initials(s && s.name)) + '</div>';
-const TABS = [['jobs', ICON.jobs, 'Jobs'], ['schedule', ICON.schedule, 'Schedule'], ['customers', ICON.customers, 'Customers'], ['subs', ICON.subs, 'Subs'], ['account', ICON.account, 'Account']];
+const TABS = [['jobs', ICON.jobs, 'Jobs'], ['schedule', ICON.schedule, 'Schedule'], ['customers', ICON.customers, 'Customers'], ['subs', ICON.subs, 'Subcontractors'], ['account', ICON.account, 'Account']];
 const INVITE_TEXT = () => 'I send work orders through Subbit. Create your account at ' + SUB_APP_URL + ' then go to Contractors, tap "Connect with a code" and enter my code' + (S.myCode ? ': ' + prettyCode(S.myCode) : ' (ask me for it)') + '. After that I can send you jobs and we can message in the app.';
 
 /* ---------- views ---------- */
@@ -866,7 +867,7 @@ function viewPaywall() {
     '<button class="btn ghost" data-act="recheck"' + dis() + '>Check again</button><div class="links"><a class="link" href="mailto:' + SUPPORT_EMAIL + '">Contact support</a><button class="link" data-act="signout">Sign out</button></div>');
   const head = b.status === 'canceled' ? 'Your subscription has ended' : b.status === 'trialing' ? 'Your free trial has ended' : 'Subscribe to keep going';
   return shell('<div class="brandsub">' + esc(co) + '</div>', '<h1 class="sheeth">' + head + '</h1>' +
-    '<p class="mut">Your subs, work orders and invoices are saved. Subscribe to pick up where you left off.</p>' + planBox() + subscribeButtons() +
+    '<p class="mut">Your subcontractors, work orders and invoices are saved. Subscribe to pick up where you left off.</p>' + planBox() + subscribeButtons() +
     '<button class="btn ghost" data-act="recheck"' + dis() + '>I already paid. Check again</button>' +
     '<div class="links"><a class="link" href="mailto:' + SUPPORT_EMAIL + '">Contact support</a><button class="link" data-act="signout">Sign out</button></div>');
 }
@@ -891,14 +892,14 @@ function viewSetup() {
   const bar = '<div class="steps" role="img" aria-label="Step ' + n + ' of 4">' + [1, 2, 3, 4].map(i => '<i class="' + (i <= n ? 'on' : '') + '"></i>').join('') + '</div><div class="brandsub">Step ' + n + ' of 4</div>';
   const logoBox = '<div class="logodrop">' + (logoUrl() ? '<img src="' + esc(logoUrl()) + '" alt="Your logo">' : '<div class="mono big" aria-hidden="true">' + esc(initials(co.name)) + '</div>') + '</div>';
   let body;
-  if (n === 1) body = '<h1 class="sheeth">Name your company</h1><p class="mut">This is how your subs will see you on work orders.</p><form data-form="setup1">' + field('cn', 'company', 'Company name', co.name || p.company, 'required autocomplete="organization"') + field('dn', 'display', 'Your name', (S.me && S.me.display_name) || p.display, 'required autocomplete="name"') + '<button class="btn"' + dis() + '>Continue</button></form>' +
+  if (n === 1) body = '<h1 class="sheeth">Name your company</h1><p class="mut">This is how your subcontractors will see you on work orders.</p><form data-form="setup1">' + field('cn', 'company', 'Company name', co.name || p.company, 'required autocomplete="organization"') + field('dn', 'display', 'Your name', (S.me && S.me.display_name) || p.display, 'required autocomplete="name"') + '<button class="btn"' + dis() + '>Continue</button></form>' +
     (S.me ? '' : '<div class="links"><button class="link" data-act="signout">Sign out</button></div>');
   else if (n === 2) body = '<h1 class="sheeth">Add your logo</h1><p class="mut">It goes at the top of the work orders you send. You can change it later in Account.</p>' + logoBox +
     '<label class="btn ghost filebtn">' + (S.busy ? 'Uploading…' : logoUrl() ? 'Choose a different logo' : 'Upload logo') + '<input type="file" accept="image/*" data-change="logo"' + dis() + '></label>' +
     '<button class="btn" data-act="setupnext"' + dis() + '>' + (logoUrl() ? 'Continue' : 'Skip for now') + '</button>';
-  else if (n === 3) body = '<h1 class="sheeth">How can your subs reach you?</h1><p class="mut">Shown on your work orders. All optional.</p><form data-form="setup3">' + field('sph', 'phone', 'Business phone', co.phone, 'type="tel" autocomplete="tel"') + field('sem', 'email', 'Business email', co.email || S.session.user.email, 'type="email" autocomplete="email"') + field('sad', 'address', 'Business address', co.address, 'autocomplete="street-address"') + '<button class="btn"' + dis() + '>Continue</button></form>';
+  else if (n === 3) body = '<h1 class="sheeth">How can your subcontractors reach you?</h1><p class="mut">Shown on your work orders. All optional.</p><form data-form="setup3">' + field('sph', 'phone', 'Business phone', co.phone, 'type="tel" autocomplete="tel"') + field('sem', 'email', 'Business email', co.email || S.session.user.email, 'type="email" autocomplete="email"') + field('sad', 'address', 'Business address', co.address, 'autocomplete="street-address"') + '<button class="btn"' + dis() + '>Continue</button></form>';
   else body = '<h1 class="sheeth">' + esc(co.name || 'Your company') + ' is set up</h1>' + logoBox + '<p class="mut">Next, connect a subcontractor. Enter their connect code or give them yours, and after that you can send them work orders and messages.</p>' +
-    '<button class="btn" data-act="setupfinish" data-id="link"' + dis() + '>Connect my first sub</button><button class="btn ghost" data-act="setupfinish"' + dis() + '>Go to the app</button>';
+    '<button class="btn" data-act="setupfinish" data-id="link"' + dis() + '>Connect my first subcontractor</button><button class="btn ghost" data-act="setupfinish"' + dis() + '>Go to the app</button>';
   return shell(bar, body + (n > 1 && n < 4 ? '<div class="links"><button class="link" data-act="setupback">Back</button></div>' : ''));
 }
 
@@ -958,12 +959,12 @@ function photoGrid(arr) {
 function attention() {                    // what needs the contractor: invoices to review, jobs a sub declined
   const r = toReview().length, d = declined().length; let h = '';
   if (r) h += '<button class="card waiting" data-act="gosub" data-id="invoices"><div class="row" style="align-items:center"><div><div class="title">' + r + ' invoice' + (r === 1 ? '' : 's') + ' to review</div><div class="mut">Approve ' + (r === 1 ? 'it' : 'them') + ' or send ' + (r === 1 ? 'it' : 'them') + ' back.</div></div>' + ICON.chev + '</div></button>';
-  if (d) h += '<button class="card waiting" data-act="showdeclined"><div class="row" style="align-items:center"><div><div class="title">' + d + ' job' + (d === 1 ? '' : 's') + ' declined by a sub</div><div class="mut">Change the date and resend, or cancel.</div></div>' + ICON.chev + '</div></button>';
+  if (d) h += '<button class="card waiting" data-act="showdeclined"><div class="row" style="align-items:center"><div><div class="title">' + d + (d === 1 ? ' job declined by a subcontractor' : ' jobs declined by subcontractors') + '</div><div class="mut">Change the date and resend, or cancel.</div></div>' + ICON.chev + '</div></button>';
   return h;
 }
 function viewSubsTab() {
   const v = S.subtab, chip = (k, t, n) => '<button data-act="subtab" data-id="' + k + '" class="' + (v === k ? 'on' : '') + '" aria-pressed="' + (v === k) + '">' + t + (n ? ' (' + n + ')' : '') + '</button>';
-  return '<div class="chips">' + chip('subs', 'Subs') + chip('orders', 'Work orders') + chip('invoices', 'Invoices', toReview().length) + '</div>' + (v === 'orders' ? viewOrders() : v === 'invoices' ? viewInvoices() : viewSubs());
+  return '<div class="chips">' + chip('subs', 'Subcontractors') + chip('orders', 'Work orders') + chip('invoices', 'Invoices', toReview().length) + '</div>' + (v === 'orders' ? viewOrders() : v === 'invoices' ? viewInvoices() : viewSubs());
 }
 function viewSubs() {
   return msgHtml() + attention() + '<button class="btn ghost" style="margin:0 0 12px" data-act="openlink">+ Connect a subcontractor</button>' +
@@ -987,12 +988,12 @@ function viewSub() {
   const v = S.sview, mine = S.orders.filter(o => o.sub_company_id === s.sub_company_id).sort(byDate), inv = mine.filter(o => o.pay_request), active = s.link_status === 'active';
   const chip = (k, t) => '<button data-act="sview" data-id="' + k + '" class="' + (v === k ? 'on' : '') + '" aria-pressed="' + (v === k) + '">' + t + '</button>';
   let body;
-  if (v === 'invoices') body = inv.length ? inv.map(invoiceCard).join('') : '<div class="empty">No invoices from this sub yet.<br>They invoice a work order after they complete it.</div>';
+  if (v === 'invoices') body = inv.length ? inv.map(invoiceCard).join('') : '<div class="empty">No invoices from this subcontractor yet.<br>They invoice a work order after they complete it.</div>';
   else if (v === 'details') body = active
-    ? '<div class="card"><div class="title">Connected' + (s.linked_at ? ' since ' + esc(fmtDate(String(s.linked_at).slice(0, 10))) : '') + '</div><p class="mut">You can send this sub work orders. They see only what you put on each one. Either of you can disconnect at any time.</p><button class="btn bad" data-act="unlink" data-confirm="Yes, disconnect"' + dis() + '>Disconnect</button><p class="mut" style="margin:10px 0 0">Disconnecting keeps the job history and the messages. You will not be able to send, change or cancel work orders, answer invoices or send messages until you connect again.</p></div>'
-    : '<div class="card"><div class="title">Not connected</div><p class="mut">This sub is no longer connected to you, so their work orders and messages are read-only. To connect again, enter their connect code or give them yours.</p><button class="btn" data-act="openlink">Connect with a code</button></div>';
-  else body = (active ? '<button class="btn ghost" style="margin:0 0 12px" data-act="neworder" data-cid="' + esc(s.contractor_id) + '">+ New work order</button>' : '<div class="msg note">Not connected. Connect again to send this sub work.</div>') +
-    (mine.length ? mine.map(orderCard).join('') : '<div class="empty" style="padding:22px 16px">No work orders for this sub yet.</div>');
+    ? '<div class="card"><div class="title">Connected' + (s.linked_at ? ' since ' + esc(fmtDate(String(s.linked_at).slice(0, 10))) : '') + '</div><p class="mut">You can send this subcontractor work orders. They see only what you put on each one. Either of you can disconnect at any time.</p><button class="btn bad" data-act="unlink" data-confirm="Yes, disconnect"' + dis() + '>Disconnect</button><p class="mut" style="margin:10px 0 0">Disconnecting keeps the job history and the messages. You will not be able to send, change or cancel work orders, answer invoices or send messages until you connect again.</p></div>'
+    : '<div class="card"><div class="title">Not connected</div><p class="mut">This subcontractor is no longer connected to you, so their work orders and messages are read-only. To connect again, enter their connect code or give them yours.</p><button class="btn" data-act="openlink">Connect with a code</button></div>';
+  else body = (active ? '<button class="btn ghost" style="margin:0 0 12px" data-act="neworder" data-cid="' + esc(s.contractor_id) + '">+ New work order</button>' : '<div class="msg note">Not connected. Connect again to send this subcontractor work.</div>') +
+    (mine.length ? mine.map(orderCard).join('') : '<div class="empty" style="padding:22px 16px">No work orders for this subcontractor yet.</div>');
   return msgHtml() + '<div class="card"><div class="row"><div class="who">' + subBadge(s) + '<div><div class="title" style="font-size:20px">' + esc(s.name) + '</div>' +
     (s.phone ? '<div><a href="tel:' + esc(String(s.phone).replace(/[^\d+]/g, '')) + '">' + esc(s.phone) + '</a></div>' : '') + (s.email ? '<div><a href="mailto:' + esc(s.email) + '">' + esc(s.email) + '</a></div>' : '') + (s.address ? '<div class="mut">' + esc(s.address) + '</div>' : '') + '</div></div>' +
     (active ? pill('s-active', 'Connected') : pill('', 'Not connected')) + '</div></div>' + chatEntry(s.contractor_id, null, 'Messages') +
@@ -1002,20 +1003,20 @@ function orderListHtml() {
   const f = S.filter, q = S.search.trim().toLowerCase();
   const list = S.orders.filter(o => f === 'all' || (f === 'open' ? isOpen(o) : f === 'declined' ? o.status === 'declined' : o.status === 'complete'))
     .filter(o => !q || [o.title, o.address, o.scope, subName(o)].some(v => String(v || '').toLowerCase().includes(q))).sort(byDate);
-  return list.length ? list.map(orderCard).join('') : '<div class="empty">' + (q ? 'Nothing matches that search.' : f === 'declined' ? 'No declined jobs.' : 'No work orders here.<br>Link a sub, then send them one.') + '</div>';
+  return list.length ? list.map(orderCard).join('') : '<div class="empty">' + (q ? 'Nothing matches that search.' : f === 'declined' ? 'No declined jobs.' : 'No work orders here.<br>Link a subcontractor, then send them one.') + '</div>';
 }
 function viewOrders() {
   const f = S.filter, chip = (k, t) => '<button data-act="filter" data-id="' + k + '" class="' + (f === k ? 'on' : '') + '" aria-pressed="' + (f === k) + '">' + t + '</button>';
   return '<div class="chips">' + chip('open', 'Open') + chip('declined', 'Declined') + chip('done', 'Complete') + chip('all', 'All') + '</div>' + msgHtml() +
-    '<input id="q" type="search" placeholder="Search title, address, sub" aria-label="Search work orders" value="' + esc(S.search) + '" style="margin-bottom:12px">' +
+    '<input id="q" type="search" placeholder="Search title, address, subcontractor" aria-label="Search work orders" value="' + esc(S.search) + '" style="margin-bottom:12px">' +
     '<button class="btn ghost" style="margin:0 0 12px" data-act="neworder">+ New work order</button><div id="olist">' + orderListHtml() + '</div>';
 }
 function viewOrderForm() {
   const d = S.draft, editing = !!S.edit.id, subs = linkedSubs();
-  if (!editing && !subs.length) return msgHtml() + '<div class="card"><div class="title">Connect a subcontractor first</div><p class="mut">A work order goes to a sub you are connected with.</p><button class="btn" data-act="openlink">+ Connect a subcontractor</button></div>';
+  if (!editing && !subs.length) return msgHtml() + '<div class="card"><div class="title">Connect a subcontractor first</div><p class="mut">A work order goes to a subcontractor you are connected with.</p><button class="btn" data-act="openlink">+ Connect a subcontractor</button></div>';
   const cur = editing ? S.orders.find(o => o.id === S.edit.id) : null;
   const who = editing ? '<div class="lbl" style="margin-top:0">Subcontractor</div><div class="title">' + esc(cur ? subName(cur) : '') + '</div>'
-    : '<label for="oc" style="margin-top:0">Subcontractor</label><select id="oc" data-d="contractor_id" required><option value="">Choose a sub</option>' + subs.map(s => '<option value="' + esc(s.contractor_id) + '"' + (d.contractor_id === s.contractor_id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select>';
+    : '<label for="oc" style="margin-top:0">Subcontractor</label><select id="oc" data-d="contractor_id" required><option value="">Choose a subcontractor</option>' + subs.map(s => '<option value="' + esc(s.contractor_id) + '"' + (d.contractor_id === s.contractor_id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select>';
   const thumbs = d.photos.map((p, i) => '<div class="ph"><img src="' + esc(photoUrl(p)) + '" alt="Job photo ' + (i + 1) + '"><button type="button" data-act="rmphoto" data-id="p' + i + '" aria-label="Remove photo ' + (i + 1) + '">×</button></div>').join('') +
     d.files.map((f, i) => '<div class="ph"><img src="' + esc(f.url) + '" alt="New photo ' + (i + 1) + '"><button type="button" data-act="rmphoto" data-id="f' + i + '" aria-label="Remove new photo ' + (i + 1) + '">×</button></div>').join('');
   const job = d.job_id ? jobById(d.job_id) : null, pick = S.jobs.filter(j => jobActive(j) || j.id === d.job_id);
@@ -1030,12 +1031,12 @@ function viewOrderForm() {
       '<div class="two" style="margin-top:8px"><input data-k="qty" value="' + esc(l.qty) + '" inputmode="decimal" placeholder="Qty" aria-label="Line ' + (i + 1) + ' quantity"><input data-k="unit" value="' + esc(l.unit) + '" placeholder="Unit (sq, lf, ea)" aria-label="Line ' + (i + 1) + ' unit"></div>' +
       '<button type="button" class="link" data-act="rmline" data-id="' + i + '">Remove</button></div>').join('') +
     '<button type="button" class="btn ghost" data-act="addline">+ Add a line</button>' +
-    '<label for="os">Scope and notes</label><textarea id="os" data-d="scope" maxlength="6000" placeholder="Access, materials on site, anything the sub should know">' + esc(d.scope) + '</textarea>' +
+    '<label for="os">Scope and notes</label><textarea id="os" data-d="scope" maxlength="6000" placeholder="Access, materials on site, anything the subcontractor should know">' + esc(d.scope) + '</textarea>' +
     '<h2>Job photos</h2>' + (thumbs ? '<div class="photos">' + thumbs + '</div>' : '<div class="mut">Optional. Photos of the house or the area to be worked on.</div>') +
     '<label class="btn ghost filebtn">Add photos<input type="file" accept="image/*" multiple data-change="jobphotos" aria-label="Add job photos"></label>' +
-    dfield('op', 'pay', 'What you will pay the sub for this job', 'inputmode="decimal" required placeholder="e.g. 3600"') +
-    '<div class="mut" style="margin-top:8px">Your sub sees everything on this work order. Leave off the homeowner’s name and phone and your price to the customer.</div>' +
-    '<button class="btn" id="jobsave"' + dis() + '>' + (S.busy ? 'Sending…' : editing ? 'Save and resend to sub' : 'Send to sub') + '</button></form>';
+    dfield('op', 'pay', 'What you will pay the subcontractor for this job', 'inputmode="decimal" required placeholder="e.g. 3600"') +
+    '<div class="mut" style="margin-top:8px">Your subcontractor sees everything on this work order. Leave off the homeowner’s name and phone and your price to the customer.</div>' +
+    '<button class="btn" id="jobsave"' + dis() + '>' + (S.busy ? 'Sending…' : editing ? 'Save and resend to subcontractor' : 'Send to subcontractor') + '</button></form>';
 }
 function viewOrder(o) {
   const pr = o.pay_request, ph = Array.isArray(o.photos) ? o.photos : [], cph = Array.isArray(o.completion_photos) ? o.completion_photos : [];
@@ -1050,10 +1051,10 @@ function viewOrder(o) {
   else act = '<div class="card noprint"><div class="title">Cancelled</div></div>';
   const edit = isOpen(o) ? (linked
     ? '<div class="two noprint" style="margin-bottom:12px"><button class="btn ghost" style="margin-top:0" data-act="editorder"' + dis() + '>' + (o.status === 'declined' ? 'Change and resend' : 'Edit') + '</button><button class="btn bad" style="margin-top:0" data-act="cancelorder" data-confirm="Yes, cancel job"' + dis() + '>Cancel job</button></div>'
-    : '<div class="msg note noprint">You are no longer connected with this sub, so this work order cannot be changed.</div>') : '';
+    : '<div class="msg note noprint">You are no longer connected with this subcontractor, so this work order cannot be changed.</div>') : '';
   const oj = o.job_id ? jobById(o.job_id) : null;
   return msgHtml() + (oj ? '<button class="card noprint" data-act="openjob" data-id="' + esc(oj.id) + '"><div class="row" style="align-items:center"><div><span class="mut">Job</span><div class="title">' + esc(oj.title) + '</div>' + (custName(oj) ? '<div class="mut">' + esc(custName(oj)) + '</div>' : '') + '</div>' + ICON.chev + '</div></button>' : '') +
-    '<div class="card noprint"><div class="row" style="align-items:center"><div><span class="mut">Sub’s pay</span><div class="pay">' + money(cents(o.pay_amount)) + '</div></div><div style="text-align:right">' + pill('s-' + o.status, ORDER_LABEL[o.status] || o.status) + '<div><button class="link" data-act="print">Print</button></div></div></div><div class="mut">Pay is not printed on the work order.</div></div>' +
+    '<div class="card noprint"><div class="row" style="align-items:center"><div><span class="mut">Subcontractor’s pay</span><div class="pay">' + money(cents(o.pay_amount)) + '</div></div><div style="text-align:right">' + pill('s-' + o.status, ORDER_LABEL[o.status] || o.status) + '<div><button class="link" data-act="print">Print</button></div></div></div><div class="mut">Pay is not printed on the work order.</div></div>' +
     act + edit + chatEntry(o.contractor_id, o.id, 'Messages about this job') + workOrderDoc(o) +
     (ph.length ? '<h2 class="noprint">Job photos</h2><div class="card noprint">' + photoGrid(ph) + '</div>' : '') +
     (cph.length || o.completion_notes ? '<h2 class="noprint">Completion from ' + sn + '</h2><div class="card noprint">' + (cph.length ? photoGrid(cph) : '') + (o.completion_notes ? '<p class="pre" style="margin:10px 0 0">' + esc(o.completion_notes) + '</p>' : '') + '</div>' : '');
@@ -1063,10 +1064,10 @@ function viewInvoice(o) {
   if (!pr) return msgHtml() + '<div class="empty">No invoice for this work order yet.</div>';
   const diff = cents(pr.amount) - cents(o.pay_amount), linked = !!linkedSubs().find(s => s.sub_company_id === o.sub_company_id);
   let act = '';
-  if (!linked && pr.status !== 'paid' && pr.status !== 'rejected') act = '<div class="msg note" style="margin:12px 0 0">You are no longer connected with this sub, so this invoice cannot be answered here.</div>';
-  else if (pr.status === 'submitted') act = '<div class="two"><button class="btn bad" data-act="setpay" data-id="rejected" data-confirm="Yes, send it back"' + dis() + '>Send back</button><button class="btn ok" data-act="setpay" data-id="approved"' + dis() + '>Approve</button></div><p class="mut" style="margin:10px 0 0">Sending it back lets the sub fix the invoice and send it again. Call or text them with what needs to change.</p>';
+  if (!linked && pr.status !== 'paid' && pr.status !== 'rejected') act = '<div class="msg note" style="margin:12px 0 0">You are no longer connected with this subcontractor, so this invoice cannot be answered here.</div>';
+  else if (pr.status === 'submitted') act = '<div class="two"><button class="btn bad" data-act="setpay" data-id="rejected" data-confirm="Yes, send it back"' + dis() + '>Send back</button><button class="btn ok" data-act="setpay" data-id="approved"' + dis() + '>Approve</button></div><p class="mut" style="margin:10px 0 0">Sending it back lets the subcontractor fix the invoice and send it again. Call or text them with what needs to change.</p>';
   else if (pr.status === 'approved') act = '<button class="btn ok" data-act="setpay" data-id="paid" data-confirm="Yes, I paid ' + esc(money(cents(pr.amount))) + '"' + dis() + '>Mark paid</button><p class="mut" style="margin:10px 0 0">This only records that you paid. It does not move money.</p>';
-  else if (pr.status === 'rejected') act = '<p class="mut" style="margin:10px 0 0">You sent this back. It will return to "To review" when the sub resends it.</p>';
+  else if (pr.status === 'rejected') act = '<p class="mut" style="margin:10px 0 0">You sent this back. It will return to "To review" when the subcontractor resends it.</p>';
   return msgHtml() + '<div class="card noprint"><div class="row" style="align-items:center"><div>' + pill('s-' + pr.status, PAY_LABEL[pr.status] || pr.status) + '</div><div><button class="link" data-act="open" data-id="' + esc(o.id) + '">Work order</button> · <button class="link" data-act="print">Print</button></div></div>' +
     (diff ? '<div class="msg note" style="margin:12px 0 0">This invoice is ' + money(Math.abs(diff)) + (diff > 0 ? ' more' : ' less') + ' than the ' + money(cents(o.pay_amount)) + ' you set on the work order.</div>' : '<p class="mut" style="margin:10px 0 0">Matches the ' + money(cents(o.pay_amount)) + ' you set on the work order.</p>') + act + '</div>' + invoiceDoc(o, pr);
 }
@@ -1076,15 +1077,15 @@ function viewInvoices() {
   const sec = (st, title, none) => { const l = withPr.filter(o => o.pay_request.status === st).sort(byInv); return l.length || none ? '<h2>' + title + '</h2>' + (l.length ? l.map(invoiceCard).join('') : '<div class="mut" style="padding:4px 2px 10px">' + none + '</div>') : ''; };
   const waiting = S.orders.filter(o => o.status === 'complete' && !o.pay_request).length;
   return msgHtml() + '<div class="stats"><div class="card"><span class="mut">To review</span><b>' + money(sum('submitted')) + '</b></div><div class="card"><span class="mut">Approved, unpaid</span><b>' + money(sum('approved')) + '</b></div><div class="card"><span class="mut">Paid</span><b>' + money(sum('paid')) + '</b></div></div>' +
-    sec('submitted', 'Needs your review', 'Nothing waiting.') + sec('approved', 'Approved, not paid yet', '') + sec('rejected', 'Sent back to the sub', '') + sec('paid', 'Paid', '') +
-    (waiting ? '<p class="mut" style="margin:16px 2px 0">' + waiting + ' completed job' + (waiting === 1 ? ' has' : 's have') + ' no invoice from the sub yet.</p>' : '');
+    sec('submitted', 'Needs your review', 'Nothing waiting.') + sec('approved', 'Approved, not paid yet', '') + sec('rejected', 'Sent back to the subcontractor', '') + sec('paid', 'Paid', '') +
+    (waiting ? '<p class="mut" style="margin:16px 2px 0">' + waiting + ' completed job' + (waiting === 1 ? ' has' : 's have') + ' no invoice from ' + (waiting === 1 ? 'the subcontractor' : 'subcontractors') + ' yet.</p>' : '');
 }
 function viewAccount() {
   const co = S.company || {};
   return msgHtml() + '<div class="card"><div class="row" style="align-items:center"><div class="who">' + (logoUrl() ? '<img class="acctlogo" src="' + esc(logoUrl()) + '" alt="Your logo">' : '<div class="mono" aria-hidden="true">' + esc(initials(co.name)) + '</div>') + '<div><div class="title">' + esc(co.name) + '</div><div class="mut">Logo for your work orders</div></div></div>' +
     '<label class="link filebtn">' + (S.busy ? 'Uploading…' : logoUrl() ? 'Change' : 'Upload') + '<input type="file" accept="image/*" data-change="logo"' + dis() + '></label></div></div>' +
     '<form data-form="account" class="card">' + field('ac', 'company', 'Company name', co.name, 'required') + field('aph', 'phone', 'Business phone', co.phone, 'type="tel"') + field('aem', 'email', 'Business email', co.email, 'type="email"') + field('aad', 'address', 'Business address', co.address) +
-    '<div class="mut" style="margin-top:6px">Your subs see these on work orders and as the "Bill to" on their invoices.</div>' + field('an', 'display', 'Your name', S.me.display_name, 'required') +
+    '<div class="mut" style="margin-top:6px">Your subcontractors see these on work orders and as the "Bill to" on their invoices.</div>' + field('an', 'display', 'Your name', S.me.display_name, 'required') +
     '<div class="mut" style="margin-top:8px">' + esc(S.session.user.email) + '</div><button class="btn ghost"' + dis() + '>Save</button></form>' +
     (billingLine() ? '<h2>Subscription</h2>' + launchBanner() + '<button class="card" data-act="openplan"><div class="row" style="align-items:center"><div><div class="title">$' + PRICE_MONTHLY + ' a month, whole company</div><div class="mut">' + esc(billingLine()) + '</div></div>' + ICON.chev + '</div></button>' : '') +
     (S.msgOff ? '' : '<h2>Your connect code</h2><div class="card">' + (S.myCode
@@ -1097,7 +1098,7 @@ function viewAccount() {
 function jobCard(j) {
   const st = jobState(j), os = jobOrders(j).filter(o => o.status !== 'cancelled');
   const wait = os.filter(o => o.status === 'sent').length, dec = os.filter(o => o.status === 'declined').length, rev = os.filter(o => o.pay_request && o.pay_request.status === 'submitted').length;
-  const line = os.length ? os.length + ' sub work order' + (os.length === 1 ? '' : 's') + (rev ? ' · ' + rev + ' invoice' + (rev === 1 ? '' : 's') + ' to review' : dec ? ' · ' + dec + ' declined' : wait ? ' · ' + wait + ' waiting on sub' : '') : '';
+  const line = os.length ? os.length + ' subcontractor work order' + (os.length === 1 ? '' : 's') + (rev ? ' · ' + rev + ' invoice' + (rev === 1 ? '' : 's') + ' to review' : dec ? ' · ' + dec + ' declined' : wait ? ' · ' + wait + ' waiting on ' + (wait === 1 ? 'a subcontractor' : 'subcontractors') : '') : '';
   return '<button class="card" data-act="openjob" data-id="' + esc(j.id) + '"><div class="row"><div><div class="title">' + esc(j.title) + '</div>' + (custName(j) ? '<div class="mut">' + esc(custName(j)) + '</div>' : '') + (j.address ? '<div class="mut">' + esc(j.address) + '</div>' : '') + '<div class="mut">' + esc(jobDates(j)) + '</div></div>' + pill(JOB_PILL[st], JOB_LABEL[st]) + '</div>' +
     (line ? '<div class="mut cardfoot">' + esc(line) + '</div>' : '') + '</button>';
 }
@@ -1105,7 +1106,7 @@ function jobListHtml() {
   const f = S.jfilter, q = S.jsearch.trim().toLowerCase();
   const list = S.jobs.filter(j => f === 'all' || (f === 'active' ? jobActive(j) : j.status === 'complete'))
     .filter(j => !q || [j.title, j.address, j.description, custName(j)].some(v => String(v || '').toLowerCase().includes(q))).sort(byJobDate);
-  return list.length ? list.map(jobCard).join('') : '<div class="empty">' + (q ? 'Nothing matches that search.' : f === 'done' ? 'No completed jobs yet.' : S.jobs.length ? 'No active jobs.' : 'No jobs yet.<br>Add a job, then send the work to a sub from its page.') + '</div>';
+  return list.length ? list.map(jobCard).join('') : '<div class="empty">' + (q ? 'Nothing matches that search.' : f === 'done' ? 'No completed jobs yet.' : S.jobs.length ? 'No active jobs.' : 'No jobs yet.<br>Add a job, then send the work to a subcontractor from its page.') + '</div>';
 }
 function viewJobsTab() {
   const f = S.jfilter, chip = (k, t) => '<button data-act="jfilter" data-id="' + k + '" class="' + (f === k ? 'on' : '') + '" aria-pressed="' + (f === k) + '">' + t + '</button>';
@@ -1122,7 +1123,7 @@ function viewGJobForm() {
     '<div class="two"><div style="flex:1">' + dfield('js', 'start_date', 'Start date', 'type="date"') + '</div><div style="flex:1">' + dfield('je', 'end_date', 'End date', 'type="date"') + '</div></div>' +
     '<label for="jd">Description of the work</label><textarea id="jd" data-d="description" maxlength="6000">' + esc(d.description) + '</textarea>' +
     dfield('jp', 'contract', 'Contract price (optional)', 'inputmode="decimal" placeholder="e.g. 18500"') +
-    '<div class="mut" style="margin-top:6px">What the customer pays you. Only your company sees it. It never goes to a sub.</div>' +
+    '<div class="mut" style="margin-top:6px">What the customer pays you. Only your company sees it. It never goes to a subcontractor.</div>' +
     '<label for="jn">Notes</label><textarea id="jn" data-d="notes" maxlength="6000" placeholder="Only your company sees these">' + esc(d.notes) + '</textarea>' +
     '<button class="btn"' + dis() + '>' + (S.edit.id ? 'Save job' : 'Create job') + '</button></form>';
 }
@@ -1139,18 +1140,18 @@ function viewJobPage() {
     : '<button class="btn ghost" data-act="jobstatus" data-id="open"' + dis() + '>Reopen job</button>';
   return msgHtml() + '<div class="card"><div class="row"><div><div class="title" style="font-size:20px">' + esc(j.title) + '</div>' + (j.address ? '<div>' + mapLink(j.address) + '</div>' : '') + '<div class="mut">' + esc(jobDates(j)) + '</div></div>' + pill(JOB_PILL[st], JOB_LABEL[st]) + '</div>' + acts + '</div>' +
     (c ? '<button class="card" data-act="opencustomer" data-id="' + esc(c.id) + '"><div class="row" style="align-items:center"><div class="who"><div class="mono" aria-hidden="true">' + esc(initials(c.name)) + '</div><div><span class="mut">Customer</span><div class="title">' + esc(c.name) + '</div><div class="mut">' + esc(c.phone || c.email || '') + '</div></div></div>' + ICON.chev + '</div></button>' : '') +
-    '<div class="stats"><div class="card"><span class="mut">Contract</span><b>' + (has ? moneyShort(ca) : 'Not set') + '</b></div><div class="card"><span class="mut">Sub pay</span><b>' + moneyShort(subPay) + '</b></div><div class="card"><span class="mut">Left over</span><b>' + (has ? moneyShort(ca - subPay) : '—') + '</b></div></div>' +
-    '<p class="mut" style="margin:8px 2px 0">Only your company sees these numbers. Sub pay adds up every work order on this job that is not cancelled.</p>' +
+    '<div class="stats"><div class="card"><span class="mut">Contract</span><b>' + (has ? moneyShort(ca) : 'Not set') + '</b></div><div class="card"><span class="mut">Subcontractor pay</span><b>' + moneyShort(subPay) + '</b></div><div class="card"><span class="mut">Left over</span><b>' + (has ? moneyShort(ca - subPay) : '—') + '</b></div></div>' +
+    '<p class="mut" style="margin:8px 2px 0">Only your company sees these numbers. Subcontractor pay adds up every work order on this job that is not cancelled.</p>' +
     (j.description ? '<h2>Description</h2><div class="card pre">' + esc(j.description) + '</div>' : '') +
-    '<h2>Sub work orders</h2>' + (os.length ? os.map(orderCard).join('') : '<div class="mut" style="padding:0 2px 6px">Nothing sent to a sub for this job yet.</div>') +
-    (jobActive(j) ? '<button class="btn ghost" style="margin:0 0 4px" data-act="neworder" data-job="' + esc(j.id) + '">+ Send work to a sub</button>' : '') +
+    '<h2>Subcontractor work orders</h2>' + (os.length ? os.map(orderCard).join('') : '<div class="mut" style="padding:0 2px 6px">Nothing sent to a subcontractor for this job yet.</div>') +
+    (jobActive(j) ? '<button class="btn ghost" style="margin:0 0 4px" data-act="neworder" data-job="' + esc(j.id) + '">+ Send work to a subcontractor</button>' : '') +
     '<h2>Checklist' + (cl.length ? ' (' + done + ' of ' + cl.length + ')' : '') + '</h2><div class="card">' +
     (cl.length ? cl.map((x, i) => '<div class="chk"><button class="chkb' + (x.done ? ' on' : '') + '" data-act="chk" data-id="' + i + '" role="checkbox" aria-checked="' + !!x.done + '" aria-label="' + esc(x.text) + '"' + dis() + '></button><span class="' + (x.done ? 'done' : '') + '">' + esc(x.text) + '</span><button class="link" data-act="rmchk" data-id="' + i + '" aria-label="Remove ' + esc(x.text) + '"' + dis() + '>Remove</button></div>').join('') : '<div class="mut">Nothing on the list yet.</div>') +
     '<form data-form="chkadd" class="two" style="margin-top:10px"><input name="text" maxlength="200" placeholder="Add an item, e.g. Order materials" aria-label="New checklist item"><button class="btn ghost" style="flex:0 0 auto;width:auto;margin-top:0"' + dis() + '>Add</button></form></div>' +
-    '<h2>Photos</h2><div class="card">' + (ph.length ? '<div class="photos">' + ph.map((p, i) => '<div class="ph"><a href="' + esc(photoUrl(p)) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(photoUrl(p)) + '" alt="Job photo ' + (i + 1) + '"></a><button data-act="rmjobphoto" data-id="' + i + '" data-confirm="Remove?" aria-label="Remove photo ' + (i + 1) + '"' + dis() + '>×</button></div>').join('') + '</div>' : '<div class="mut">Your own photos of the job. Subs do not see these unless you add them to a work order.</div>') +
+    '<h2>Photos</h2><div class="card">' + (ph.length ? '<div class="photos">' + ph.map((p, i) => '<div class="ph"><a href="' + esc(photoUrl(p)) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(photoUrl(p)) + '" alt="Job photo ' + (i + 1) + '"></a><button data-act="rmjobphoto" data-id="' + i + '" data-confirm="Remove?" aria-label="Remove photo ' + (i + 1) + '"' + dis() + '>×</button></div>').join('') + '</div>' : '<div class="mut">Your own photos of the job. Subcontractors do not see these unless you add them to a work order.</div>') +
     '<label class="btn ghost filebtn"><span id="gjpn">' + (S.busy ? 'Working…' : 'Add photos') + '</span><input type="file" accept="image/*" multiple data-change="gjobphotos" aria-label="Add job photos"' + dis() + '></label></div>' +
     (j.notes ? '<h2>Notes</h2><div class="card pre">' + esc(j.notes) + '</div>' : '') +
-    (jobActive(j) ? '<button class="btn bad" style="margin-top:22px" data-act="jobstatus" data-id="cancelled" data-confirm="Yes, cancel this job"' + dis() + '>Cancel job</button>' + (openWo ? '<p class="mut" style="margin:8px 2px 0">This job has ' + openWo + ' open work order' + (openWo === 1 ? '' : 's') + ' with subs. Cancelling the job does not cancel ' + (openWo === 1 ? 'it' : 'them') + '. Cancel each one from its own page.</p>' : '') : '') +
+    (jobActive(j) ? '<button class="btn bad" style="margin-top:22px" data-act="jobstatus" data-id="cancelled" data-confirm="Yes, cancel this job"' + dis() + '>Cancel job</button>' + (openWo ? '<p class="mut" style="margin:8px 2px 0">This job has ' + openWo + ' open work order' + (openWo === 1 ? '' : 's') + ' with ' + (openWo === 1 ? 'a subcontractor' : 'subcontractors') + '. Cancelling the job does not cancel ' + (openWo === 1 ? 'it' : 'them') + '. Cancel each one from its own page.</p>' : '') : '') +
     (os.length ? '' : '<button class="btn bad" data-act="deljob" data-confirm="Yes, delete this job"' + dis() + '>Delete job</button>');
 }
 function customerCard(c) {
@@ -1177,7 +1178,7 @@ function viewCustomer() {
     '<div class="two"><button class="btn ghost" data-act="editcustomer"' + dis() + '>Edit</button><button class="btn" data-act="newjob" data-cust="' + esc(c.id) + '">+ New job</button></div></div>' +
     '<h2>Jobs</h2>' + (mine.length ? mine.map(jobCard).join('') : '<div class="mut" style="padding:0 2px 6px">No jobs for this customer yet.</div>') +
     (mine.length ? '<p class="mut" style="margin:18px 2px 0">A customer with jobs cannot be deleted.</p>' : '<button class="btn bad" style="margin-top:22px" data-act="delcustomer" data-confirm="Yes, delete this customer"' + dis() + '>Delete customer</button>') +
-    '<p class="mut" style="margin:10px 2px 0">Subs never see a customer’s name, phone or email. A work order carries only what you type on it.</p>';
+    '<p class="mut" style="margin:10px 2px 0">Subcontractors never see a customer’s name, phone or email. A work order carries only what you type on it.</p>';
 }
 function viewCustomerForm() {
   const c = (S.edit.id && custById(S.edit.id)) || {};
@@ -1190,7 +1191,7 @@ function viewSchedule() {
   S.jobs.filter(j => j.status !== 'cancelled' && j.start_date).forEach(j => { const end = j.end_date && j.end_date >= j.start_date ? j.end_date : j.start_date; for (let k = String(j.start_date).slice(0, 10), n = 0; k <= end && n < 92; k = addDays(k, 1), n++) slot(k).jobs.push(j); });
   S.orders.filter(o => ['sent', 'accepted', 'complete'].includes(o.status) && o.scheduled_date).forEach(o => slot(String(o.scheduled_date).slice(0, 10)).orders.push(o));
   const count = k => by[k] ? by[k].jobs.length + by[k].orders.length : 0;
-  const dayList = (k, none) => { const x = by[k]; if (!x) return none; return x.jobs.map(jobCard).join('') + (x.orders.length ? '<div class="lbl" style="margin:10px 2px 8px">Subs on site</div>' + x.orders.map(orderCard).join('') : ''); };
+  const dayList = (k, none) => { const x = by[k]; if (!x) return none; return x.jobs.map(jobCard).join('') + (x.orders.length ? '<div class="lbl" style="margin:10px 2px 8px">Subcontractors on site</div>' + x.orders.map(orderCard).join('') : ''); };
   const mode = '<div class="chips"><button data-act="calmode" data-id="month" class="' + (week ? '' : 'on') + '" aria-pressed="' + !week + '">Month</button><button data-act="calmode" data-id="week" class="' + (week ? 'on' : '') + '" aria-pressed="' + week + '">Week</button></div>';
   const head = (label, unit) => '<div class="row" style="align-items:center;margin-bottom:8px"><button class="link" data-act="calnav" data-id="-1" aria-label="Previous ' + unit + '">‹ Prev</button><div class="title">' + esc(label) + '</div><button class="link" data-act="calnav" data-id="1" aria-label="Next ' + unit + '">Next ›</button></div>';
   if (week) {
@@ -1428,7 +1429,7 @@ document.addEventListener('submit', ev => {
   else if (kind === 'link') { S.form = { code: f.code }; run(async () => {
     const r = await api.connect(f.code); await api.loadData(); S.form = null;
     S.edit = { kind: 'sub', id: r.sub_company_id }; S.sview = 'jobs';
-    flash('good', 'Connected with ' + (r.sub_company_name || 'your sub') + '. You can send them work orders and messages now.');
+    flash('good', 'Connected with ' + (r.sub_company_name || 'your subcontractor') + '. You can send them work orders and messages now.');
   }); }
   else if (kind === 'customer') run(async () => {
     const isNew = !S.edit.id, r = await api.saveCustomer(S.edit.id, f), prev = S.stack[S.stack.length - 1];
@@ -1447,7 +1448,7 @@ document.addEventListener('submit', ev => {
     const r = await api.saveJob(S.edit.id, { customer_id: d.customer_id || null, title: d.title.trim(), address: d.address.trim(), description: d.description.trim(), notes: d.notes.trim(), contract, start_date: st, end_date: en });
     await api.loadData(); S.draft = null;
     if (editing) back(); else go({ kind: 'gjob', id: r.id }, null, true);
-    flash('good', editing ? 'Job saved.' : 'Job created. Send the work to a sub from here.');
+    flash('good', editing ? 'Job saved.' : 'Job created. Send the work to a subcontractor from here.');
   });
   else if (kind === 'chkadd') { const j = jobById(S.edit.id); if (!j || !f.text) return; run(async () => { await api.setJob(j.id, { checklist: (j.checklist || []).concat([{ text: f.text, done: false }]) }); await api.loadData(); }); }
   else if (kind === 'order') run(async () => {
@@ -1457,7 +1458,7 @@ document.addEventListener('submit', ev => {
     const r = await api.saveOrder(S.edit.id, d, (i, n) => { const b = document.getElementById('jobsave'); if (b) b.textContent = 'Uploading photo ' + i + ' of ' + n + '…'; });
     await api.loadData(); S.draft = null;
     if (editing) back(); else go(null, r && r.id, true);
-    flash('good', editing ? 'Saved and sent back to the sub to accept.' : 'Sent. The sub will accept or decline it.');
+    flash('good', editing ? 'Saved and sent back to the subcontractor to accept.' : 'Sent. The subcontractor will accept or decline it.');
   });
 });
 document.addEventListener('input', ev => {            // typing never redraws the screen; it only updates state
@@ -1545,8 +1546,8 @@ document.addEventListener('click', ev => {
   else if (a === 'rmline') { S.draft.lines.splice(Number(id), 1); if (!S.draft.lines.length) S.draft.lines.push(blankLine()); }
   else if (a === 'rmphoto') { const i = Number(id.slice(1)); if (id[0] === 'p') S.draft.photos.splice(i, 1); else { URL.revokeObjectURL(S.draft.files[i].url); S.draft.files.splice(i, 1); } }
   else if (a === 'print') { window.print(); return; }
-  else if (a === 'cancelorder') return run(async () => { await api.cancelOrder(S.detailId); await api.loadData(); }, 'Job cancelled. The sub will see it as cancelled.');
-  else if (a === 'setpay') return run(async () => { await api.setPay(S.detailId, id); await api.loadData(); }, id === 'approved' ? 'Approved. The sub can see it.' : id === 'paid' ? 'Marked paid.' : 'Sent back to the sub.');
+  else if (a === 'cancelorder') return run(async () => { await api.cancelOrder(S.detailId); await api.loadData(); }, 'Job cancelled. The subcontractor will see it as cancelled.');
+  else if (a === 'setpay') return run(async () => { await api.setPay(S.detailId, id); await api.loadData(); }, id === 'approved' ? 'Approved. The subcontractor can see it.' : id === 'paid' ? 'Marked paid.' : 'Sent back to the subcontractor.');
   else if (a === 'unlink') { const s = subById(S.edit.id); return run(async () => { await api.unlink(s.contractor_id); await api.loadData(); }, 'Disconnected.'); }
   else if (a === 'copyinvite') { copyText(INVITE_TEXT()).then(ok => { flash(ok ? 'good' : 'err', ok ? 'Copied. Paste it into a text or email.' : 'Could not copy. Press and hold the text to copy it.'); render(); }); return; }
   else if (a === 'shareinvite') { navigator.share({ title: 'Work orders through Subbit', text: INVITE_TEXT() }).catch(() => {}); return; }
