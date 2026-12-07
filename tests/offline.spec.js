@@ -110,6 +110,17 @@ test.describe('subcontractor app', () => {
     expect(JSON.parse(await page.evaluate(() => localStorage.getItem('subapp_session_v1'))).access_token).toBe('access-test');
 
     await page.getByRole('button', { name: 'Account' }).click();
+    await expect(page.getByText('Free to use until launch on Friday, December 18, 2026.')).toBeVisible();
+    const stacked = await page.evaluate(() => {
+      const off = document.querySelector('.offban').getBoundingClientRect();
+      const launch = document.querySelector('.launchbanner').getBoundingClientRect();
+      const overlap = !(off.bottom <= launch.top || launch.bottom <= off.top || off.right <= launch.left || launch.right <= off.left);
+      const cs = getComputedStyle(document.querySelector('.launchbanner'));
+      return { overlap, bg: cs.backgroundColor, edge: cs.borderLeftColor };
+    });
+    expect(stacked.overlap).toBe(false);
+    expect(stacked.bg).toBe('rgb(22, 35, 59)');
+    expect(stacked.edge).toBe('rgb(242, 169, 59)');
     await page.locator('input[data-change="logo"]').setInputFiles({
       name: 'logo.png', mimeType: 'image/png',
       buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'),
@@ -201,6 +212,9 @@ test.describe('subcontractor app', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByText('DEMO MODE')).toBeVisible();
     await expect(page.getByText('Demo General Contracting')).toBeVisible();
+    await page.getByRole('button', { name: 'Account' }).click();
+    await expect(page.getByText('Free to use until launch on Friday, December 18, 2026.')).toBeVisible();
+    await expect(page.locator('.offban')).toHaveCount(0);
     await expect(page.locator('.offban')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('Failed to fetch');
     expect(page.url()).toContain('app=open');
@@ -216,6 +230,15 @@ test.describe('contractor app', () => {
     await page.goto('/contractor/?app=open');
     await expect(page.getByText(BANNER)).toBeVisible();
     await expect(page.getByText('Cached porch job')).toBeVisible();
+    await page.getByRole('button', { name: 'Account' }).click();
+    await expect(page.getByText('Free to use until launch on Friday, December 18, 2026.')).toBeVisible();
+    const stacked = await page.evaluate(() => {
+      const off = document.querySelector('.offban').getBoundingClientRect();
+      const launch = document.querySelector('.launchbanner').getBoundingClientRect();
+      return !(off.bottom <= launch.top || launch.bottom <= off.top || off.right <= launch.left || launch.right <= off.left);
+    });
+    expect(stacked).toBe(false);
+    await page.getByRole('button', { name: 'Jobs' }).click();
     await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('Failed to fetch');
     expect(JSON.parse(await page.evaluate(() => localStorage.getItem('subbit_gc_session_v1'))).refresh_token).toBe('refresh-gc');
@@ -295,6 +318,9 @@ test.describe('contractor app', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByText('DEMO MODE')).toBeVisible();
     await expect(page.getByText('Siding and gutters')).toBeVisible();
+    await page.getByRole('button', { name: 'Account' }).click();
+    await expect(page.getByText('Free to use until launch on Friday, December 18, 2026.')).toBeVisible();
+    await expect(page.locator('.offban')).toHaveCount(0);
     await expect(page.locator('.offban')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('Failed to fetch');
     expect(problems, problems.join('\n')).toEqual([]);
