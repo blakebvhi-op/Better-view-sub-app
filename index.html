@@ -1303,7 +1303,8 @@ function viewSetup() {
 /* cards */
 function orderCard(o) {
   const pr = payFor(o.id);
-  return '<button class="card" data-act="open" data-id="' + esc(o.id) + '"><div class="row"><div><div class="title">' + esc(o.title || 'Work order') + '</div><div class="mut">' + esc(o.address) + '</div><div class="mut">' + esc(fmtDate(o.scheduled_date)) + (gcName(o) ? ' · ' + esc(gcName(o)) : '') + '</div></div>' +
+  return '<button class="card" data-act="open" data-id="' + esc(o.id) + '"><div class="row"><div><div class="title">' + esc(o.title || 'Work order') + '</div><div class="mut">' + esc(o.address) + '</div><div class="mut">' + esc(fmtDate(o.scheduled_date)) + (gcName(o) ? ' · ' + esc(gcName(o)) : '') + '</div>' +
+    (o.source === 'request' && o.requested_by ? '<div class="mut">Requested by ' + esc(o.requested_by) + '</div>' : '') + '</div>' +
     '<div style="text-align:right">' + pill('s-' + o.status, ORDER_LABEL[o.status] || o.status) + (unreadOf(null, o.id) ? '<div style="margin-top:6px">' + newPill(unreadOf(null, o.id)) + '</div>' : '') + (pr ? '<div style="margin-top:6px">' + pill('s-' + pr.status, 'Invoice ' + (PAY_LABEL[pr.status] || pr.status).toLowerCase()) + '</div>' : '') + '</div></div></button>';
 }
 function invoiceCard(o) {
@@ -1335,7 +1336,7 @@ function workOrderDoc(o) {
   const addr = o.address ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.address) + '" target="_blank" rel="noopener">' + esc(o.address) + '</a>' : '';
   return '<div class="doc">' + docHead('WORK ORDER', [['Date', esc(fmtDate(o.scheduled_date))], ['Job address', addr], ['Status', esc(ORDER_LABEL[o.status] || o.status)]]) +
     (gcName(o) ? '<div class="lbl">' + (o.source === 'manual' ? 'For' : 'From') + '</div><div class="doctitle" style="font-size:17px;margin-bottom:10px">' + esc(gcName(o)) + '</div>' : '') +
-    (o.requested_by ? '<div class="mut" style="margin:-6px 0 10px">Requested by ' + esc(o.requested_by) + '</div>' : '') +
+    (o.requested_by ? '<div class="mut" style="margin:-6px 0 10px">Requested by ' + esc(o.requested_by) + '</div>' + (o.source === 'request' ? '<div class="msg note noprint" style="margin:-2px 0 12px">Invoices bill to the contractor card, not to these details. Update the card under Details if you want them on the invoice.</div>' : '') : '') +
     '<div class="title" style="margin:6px 0 8px">' + esc(o.title || 'Work order') + '</div>' + linesTable(items, false) +
     (o.scope ? '<div class="lbl" style="margin-top:14px">Scope and notes</div><div class="pre">' + esc(o.scope) + '</div>' : '') +
     (o.status === 'declined' && o.decline_reason ? '<div class="lbl" style="margin-top:14px">Declined</div><div class="pre">' + esc(o.decline_reason) + '</div>' : '') + '</div>';
