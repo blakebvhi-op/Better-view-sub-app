@@ -1353,9 +1353,11 @@ setInterval(async () => {
 const flash = (kind, text) => { S.msg = { kind, text }; };
 function dropDraft() { if (S.draft && S.draft.files) S.draft.files.forEach(f => URL.revokeObjectURL(f.url)); S.draft = null; }
 // Browser history mirrors S.stack. The header Back button and the phone Back button both move that history,
-// so they cannot drift. The top-level screen is the first entry: Back from there leaves the app.
-// A draft saved on the stack is restored either way (an unfinished job, work order, or customer).
-let epoch = 1, histQuiet = 0, histAhead = [], histSkip = 0;
+// so they cannot drift. Deeper screens each get an entry, and a draft on the stack is restored either way.
+// The signed-in landing tab is the first entry: Back from there leaves the app. Switching tabs (bottom nav
+// or a jump onto another section) keeps a single entry above that landing tab, so Back returns there and
+// does not walk the tabs that were opened.
+let epoch = 1, histQuiet = 0, histAhead = [], histSkip = 0, aboveHome = 0, histRewind = null;
 const AUTH_MODES = { signup: 1, forgot: 1 };
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function captureFrame() { return { edit: S.edit, detailId: S.detailId, draft: S.draft }; }
@@ -1389,11 +1391,63 @@ function authLayer(mode, search) {
   }
   history.replaceState({ sb: 1, n: 0, epoch, auth: 'signin' }, '', pageUrl('open', false, search));
 }
+function homeTab() {
+  const tabs = typeof TABS === 'function' ? TABS() : TABS;
+  return tabs[0][0];
+}
+function sectionState(layer, tabId, depth) {
+  return { sb: 1, n: 0, epoch, auth: null, layer: layer, tab: tabId, depth: depth };
+}
+function syncDepth() {
+  const st = history.state && history.state.sb ? history.state : null;
+  if (st && st.epoch === epoch && typeof st.depth === 'number') aboveHome = st.depth;
+}
 function histRoot(auth) {
   discardAhead();
   const st = history.state;
-  if (st && st.sb && ((st.n || 0) > 0 || (st.auth && st.auth !== 'signin' && st.auth !== auth))) epoch = (st.epoch || epoch) + 1;
-  history.replaceState({ sb: 1, n: 0, epoch, auth: auth || null }, '', pageUrl(AUTH_MODES[auth] ? auth : 'open'));
+  if (st && st.sb && ((st.n || 0) > 0 || st.layer === 'tab' || (st.auth && st.auth !== 'signin' && st.auth !== auth))) epoch = (st.epoch || epoch) + 1;
+  aboveHome = 0;
+  histRewind = null;
+  const next = { sb: 1, n: 0, epoch, auth: auth || null, depth: 0 };
+  if (!auth && S.view === 'app') { next.layer = 'home'; next.tab = homeTab(); }
+  history.replaceState(next, '', pageUrl(AUTH_MODES[auth] ? auth : 'open'));
+}
+// Land on the landing tab, then optionally one entry for the section being opened. Forward history from the
+// screens this switch left is dropped, so Back cannot walk those tabs or reopen the screen that was open.
+function finishTabRewind() {
+  const dest = histRewind;
+  histRewind = null;
+  const home = homeTab();
+  while (S.stack.length) { if (!retreat()) break; }
+  S.edit = null; S.detailId = null; S.msg = null; S.form = null;
+  if (!dest || dest === home) {
+    aboveHome = 0;
+    S.tab = home;
+    history.replaceState(sectionState('home', home, 0), '', pageUrl('open'));
+  } else {
+    aboveHome = 1;
+    S.tab = dest;
+    history.pushState(sectionState('tab', dest, 1), '', pageUrl('open'));
+  }
+  render();
+}
+function histTab(tabId) {
+  discardAhead();
+  syncDepth();
+  const home = homeTab();
+  const st = history.state && history.state.sb ? history.state : null;
+  const same = st && st.epoch === epoch;
+  const depth = same && typeof st.depth === 'number' ? st.depth : 0;
+  aboveHome = depth;
+  const onTab = same && st.layer === 'tab' && depth === 1 && !(st.n > 0);
+  if (depth === 0) {
+    if (tabId === home) history.replaceState(sectionState('home', home, 0), '', pageUrl('open'));
+    else { aboveHome = 1; history.pushState(sectionState('tab', tabId, 1), '', pageUrl('open')); }
+    return;
+  }
+  if (onTab && tabId !== home) { history.replaceState(sectionState('tab', tabId, 1), '', pageUrl('open')); return; }
+  histRewind = tabId;
+  history.go(-depth);
 }
 function retreat() {
   if (!S.stack.length) return false;
@@ -1414,18 +1468,22 @@ function advance() {
   return true;
 }
 function go(edit, detailId, replace) {
-  if (!replace) { S.stack.push(captureFrame()); discardAhead(); }
+  syncDepth();
+  if (!replace) { S.stack.push(captureFrame()); discardAhead(); aboveHome++; }
   S.edit = edit || null; S.detailId = detailId || null; S.msg = null; S.form = null; window.scrollTo(0, 0);
-  const st = { sb: 1, n: S.stack.length, epoch, auth: null };
+  const st = { sb: 1, n: S.stack.length, epoch, auth: null, tab: S.tab, depth: aboveHome };
+  if (S.stack.length) st.layer = 'deep';
   if (replace) history.replaceState(st, '', pageUrl('open')); else history.pushState(st, '', pageUrl('open'));
 }
 function back() {
   if (!retreat()) return;
+  syncDepth();
   const cur = history.state && history.state.sb ? (history.state.n || 0) : 0;
-  if (cur > S.stack.length) { histQuiet++; history.back(); }
+  if (cur > S.stack.length) { aboveHome = Math.max(0, aboveHome - 1); histQuiet++; history.back(); }
 }
 window.addEventListener('popstate', ev => {
   if (histQuiet) { histQuiet--; return; }
+  if (histRewind) { finishTabRewind(); return; }
   const st = ev.state;
   if (st && st.sb && st.epoch !== epoch) {
     if (histSkip > 12) return;
@@ -1438,6 +1496,15 @@ window.addEventListener('popstate', ev => {
     if (st.joinCode) S.joinCode = st.joinCode;
     S.msg = null; render(); return;
   }
+  if (typeof st.depth === 'number') aboveHome = st.depth;
+  if (S.view === 'app' && !(st.n > 0) && !st.auth) {
+    while (S.stack.length) { if (!retreat()) break; }
+    S.tab = (st.layer === 'tab' || st.layer === 'home') && st.tab ? st.tab : homeTab();
+    S.edit = null; S.detailId = null; S.msg = null; S.form = null;
+    render();
+    return;
+  }
+  if (st.tab) S.tab = st.tab;
   const target = st.n || 0;
   if (target < S.stack.length) { while (S.stack.length > target) { if (!retreat()) break; } render(); }
   else if (target > S.stack.length) { while (S.stack.length < target && histAhead.length) { if (!advance()) break; } render(); }
@@ -1602,9 +1669,9 @@ document.addEventListener('click', ev => {
   else if (a === 'setupnext') { S.setupStep = 3; S.msg = null; }
   else if (a === 'setupback') { S.setupStep = Math.max(1, S.setupStep - 1); S.msg = null; }
   else if (a === 'setupfinish') return run(async () => { await api.saveProfile({ setup_done: true }); await api.loadMe(); if (locked()) { S.view = 'paywall'; return; } await openApp(); if (id === 'link') go({ kind: 'link' }); });
-  else if (a === 'tab') { dropDraft(); S.tab = id; S.stack = []; S.detailId = null; S.edit = null; S.msg = null; S.form = null; window.scrollTo(0, 0); histRoot(null); }
-  else if (a === 'showdeclined') { S.tab = 'subs'; S.subtab = 'orders'; S.filter = 'declined'; S.search = ''; S.stack = []; S.edit = null; S.detailId = null; S.msg = null; window.scrollTo(0, 0); histRoot(null); }
-  else if (a === 'gosub') { dropDraft(); S.tab = 'subs'; S.subtab = id; S.stack = []; S.edit = null; S.detailId = null; S.msg = null; window.scrollTo(0, 0); histRoot(null); }
+  else if (a === 'tab') { dropDraft(); S.tab = id; S.stack = []; S.detailId = null; S.edit = null; S.msg = null; S.form = null; window.scrollTo(0, 0); histTab(id); }
+  else if (a === 'showdeclined') { S.tab = 'subs'; S.subtab = 'orders'; S.filter = 'declined'; S.search = ''; S.stack = []; S.edit = null; S.detailId = null; S.msg = null; window.scrollTo(0, 0); histTab('subs'); }
+  else if (a === 'gosub') { dropDraft(); S.tab = 'subs'; S.subtab = id; S.stack = []; S.edit = null; S.detailId = null; S.msg = null; window.scrollTo(0, 0); histTab('subs'); }
   else if (a === 'subtab') { S.subtab = id; S.msg = null; }
   else if (a === 'jfilter') S.jfilter = id;
   else if (a === 'openjob') go({ kind: 'gjob', id });
