@@ -55,6 +55,17 @@ test('salesman demo hides pay, billing, team, and other reps', async ({ page }) 
   expect(wide).toBeLessThanOrEqual(1);
 });
 
+test('an invalid invite is refused before an account is created', async ({ page }) => {
+  await page.goto('/contractor/?demo=1&join=NOTACODE');
+  await expect(page.getByRole('heading', { name: 'Join your company' })).toBeVisible();
+  await page.locator('#dn').fill('Pat Example');
+  await page.getByRole('button', { name: 'Join my company' }).click();
+  await expect(page.getByText('That invite was not found, was already used, or has expired.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Join your company' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toHaveCount(0);
+  await expect(page.locator('header h1')).toHaveCount(0);
+});
+
 test('invite link opens the join screen and does not send mail', async ({ page }) => {
   await page.goto('/contractor/?demo=1&join=DEMOJOIN01');
   await expect(page.getByRole('heading', { name: 'Join Demo General Contracting' })).toBeVisible();

@@ -752,12 +752,12 @@ const demo = {
     if (!isSales()) { S.threads = rows; return; }
     if (!demoDb.salesmanMessages) { S.threads = []; return; }
     const mine = new Set(S.orders.map(o => o.id));
-    S.threads = rows.filter(t => t.work_order_id && mine.has(t.work_order_id));
+    S.threads = rows.filter(t => t.work_order_id && mine.has(t.work_order_id)).map(t => messageLeaksPay({ kind: 'event', body: t.last_text }) || payLeakText(t.last_text) ? Object.assign({}, t, { last_text: '' }) : t);
   },
   chatKey(cid, wo) { if (wo) { const k = Object.keys(demoDb.chats).find(x => x.endsWith('|' + wo)); if (k) return k; const o = dOrder(wo); return ((o && o.contractor_id) || cid || '') + '|' + wo; } return (cid || '') + '|'; },
   async connect(code) { const c = String(code).replace(/[^A-Za-z0-9]/g, ''); if (c.length !== 8 && c.length !== 10) throw appErr('invalid_code'); const r = await demo.claim('XXXXXXXXXX'); demoDb.chats[demoDb.subs[demoDb.subs.length - 1].contractor_id + '|'] = [{ side: 'gc', kind: 'event', body: 'Connected on Subbit', created_at: new Date().toISOString() }]; return r; },
   async myCode(fresh) { await wait(); if (fresh) demoDb.code = [...'ABCDEFGH'].map(() => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join(''); return { code: demoDb.code }; },
-  async chatLoad(cid, wo) { await wait(); const k = demo.chatKey(cid, wo), sid = k.split('|')[0], s = demoDb.subs.find(x => x.contractor_id === sid); if (!s) throw appErr('sub_not_linked'); demoDb.chatUnread[k] = 0; return { can_send: s.link_status === 'active', messages: (demoDb.chats[k] || []).map(m => ({ ...m })) }; },
+  async chatLoad(cid, wo) { await wait(); const k = demo.chatKey(cid, wo), sid = k.split('|')[0], s = demoDb.subs.find(x => x.contractor_id === sid); if (!s) throw appErr('sub_not_linked'); demoDb.chatUnread[k] = 0; let messages = (demoDb.chats[k] || []).map(m => ({ ...m })); if (isSales()) messages = messages.filter(m => !messageLeaksPay(m)); return { can_send: s.link_status === 'active', messages }; },
   async chatSend(cid, wo, body, files) { await wait(); const k = demo.chatKey(cid, wo); (demoDb.chats[k] = demoDb.chats[k] || []).push({ side: 'gc', kind: 'text', sender_name: demoDb.user.name, body, photos: files.map(f => ({ url: URL.createObjectURL(f) })), created_at: new Date().toISOString() }); },
   seesRow(row) { return !isSales() || row.created_by === S.me.id || row.assigned_to === S.me.id; },
   async saveCustomer(id, f) {
@@ -815,6 +815,13 @@ const isOwner = () => roleOf() === 'owner';
 const isSales = () => roleOf() === 'salesman';
 const isMgmt = () => roleOf() === 'owner' || roleOf() === 'manager';
 const canMessage = () => !isSales() || !!(S.company && S.company.salesman_messages);
+const payLeakText = s => /invoice|pay\s*requests?|payments?|pay\s*amounts?/i.test(String(s || '')) || /\$\s*[0-9]/.test(String(s || ''));
+const messageLeaksPay = m => {
+  if (!m || typeof m !== 'object') return false;
+  if (m.pay_amount != null || m.pay_request || m.invoice_number || m.invoice_date || m.due_terms) return true;
+  const kind = String(m.kind || '').toLowerCase();
+  return (kind === 'event' || kind === 'system') && payLeakText(m.body);
+};
 const teamInviteLink = code => SITE_URL + '?join=' + encodeURIComponent(code);
 function repName(id) {
   if (!id) return '';
@@ -1665,7 +1672,7 @@ document.addEventListener('submit', ev => {
   if (kind === 'chat') return chatSubmit();
   if (kind === 'signin') run(async () => { await api.signIn(f.email, f.password); await enter(); });
   else if (kind === 'signup') run(async () => { const signedIn = await api.signUp(f.email, f.password); if (!signedIn) { S.authMode = 'checkemail'; S.form = { email: f.email }; return; } await enter(); });
-  else if (kind === 'joinsignup') run(async () => { setPending({ mode: 'join', code: f.code, display: f.display }); const signedIn = await api.signUp(f.email, f.password); if (!signedIn) { S.authMode = 'checkemail'; S.form = { email: f.email }; return; } await enter(); });
+  else if (kind === 'joinsignup') run(async () => { await api.peekInvite(f.code); setPending({ mode: 'join', code: f.code, display: f.display }); const signedIn = await api.signUp(f.email, f.password); if (!signedIn) { S.authMode = 'checkemail'; S.form = { email: f.email }; return; } await enter(); });
   else if (kind === 'join') run(async () => { await api.joinTeam(f.code, f.display); S.joinCode = ''; await enter(); }, 'You have joined the company.');
   else if (kind === 'invite') run(async () => { await api.createInvite(f.role); await api.loadData(); }, 'Invite created. Send the link yourself. Subbit does not email it.');
   else if (kind === 'assignrep') run(async () => { await api.assignRep(S.edit && S.edit.kind === 'gjob' ? 'job' : 'customer', S.edit.id, f.user_id); await api.loadData(); }, 'Rep saved.');

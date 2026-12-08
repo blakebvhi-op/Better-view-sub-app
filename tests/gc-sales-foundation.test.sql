@@ -53,6 +53,14 @@ BEGIN
     (v_wo_a, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1', 'sub pay is 3600 on Avery'),
     (v_wo_b, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee2', 'sub pay is 1410 on Blair'),
     (NULL, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1', 'general thread mentions pay 9999');
+  INSERT INTO public.gc_test_messages(work_order_id, contractor_id, body, kind, extra) VALUES
+    (v_wo_a, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1', 'Sent an invoice for $350.00', 'event', NULL),
+    (v_wo_a, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1', 'Marked the invoice paid', 'event', NULL),
+    (v_wo_a, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1', 'Approved the invoice', 'event', NULL),
+    (v_wo_a, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1', 'Sent the invoice back', 'event', NULL),
+    (v_wo_a, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1', 'Sent a work order: Avery siding', 'event', NULL),
+    (v_wo_a, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1', 'The dumpster is in the driveway', 'text', NULL),
+    (v_wo_a, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1', 'See the attached invoice', 'text', '{"pay_amount":350,"invoice_number":"INV-9"}'::jsonb);
 
   -- Owner still receives pay and billing. The wrapper must not strip managers.
   PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
@@ -201,8 +209,29 @@ BEGIN
   PERFORM public._assert(position('3600' in v_text) > 0, 'salesman missing own job thread once enabled: ' || v_text);
   PERFORM public._assert(position('1410' in v_text) = 0, 'salesman saw Blair thread');
   PERFORM public._assert(position('9999' in v_text) = 0, 'salesman saw the general thread');
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  v := public.gc_msg_list(NULL, v_wo_a);
+  PERFORM public._assert(position('Sent an invoice for $350.00' in v::text) > 0, 'owner lost the invoice event');
+  PERFORM public._assert(position('Marked the invoice paid' in v::text) > 0, 'owner lost the paid event');
+  PERFORM public._assert(position('pay_amount' in v::text) > 0, 'owner lost pay metadata on a message');
+  PERFORM set_config('request.jwt.claim.sub', v_a::text, true);
+  v := public.gc_msg_overview();
+  v_text := v::text;
+  PERFORM public._assert(position('$350' in v_text) = 0, 'salesman overview showed an invoice amount: ' || v_text);
+  PERFORM public._assert(position('Marked the invoice paid' in v_text) = 0, 'salesman overview showed a pay event');
+  PERFORM public._assert(position('Approved the invoice' in v_text) = 0, 'salesman overview showed an invoice approval');
   v := public.gc_msg_list(NULL, v_wo_a);
   PERFORM public._assert(position('sub pay is 3600' in v::text) > 0, 'own messages hidden after opt-in');
+  PERFORM public._assert(position('The dumpster is in the driveway' in v::text) > 0, 'human text hidden: ' || v::text);
+  PERFORM public._assert(position('Sent a work order: Avery siding' in v::text) > 0, 'work-order event hidden');
+  PERFORM public._assert(position('Sent an invoice' in v::text) = 0, 'salesman received an invoice event: ' || v::text);
+  PERFORM public._assert(position('Marked the invoice paid' in v::text) = 0, 'salesman received a paid event');
+  PERFORM public._assert(position('Approved the invoice' in v::text) = 0, 'salesman received an invoice approval');
+  PERFORM public._assert(position('Sent the invoice back' in v::text) = 0, 'salesman received an invoice return');
+  PERFORM public._assert(position('$350' in v::text) = 0, 'salesman received an invoice amount');
+  PERFORM public._assert(position('pay_amount' in v::text) = 0, 'salesman received pay metadata');
+  PERFORM public._assert(position('INV-9' in v::text) = 0, 'salesman received an invoice number');
+  PERFORM public._assert(position('See the attached invoice' in v::text) = 0, 'metadata row was not dropped');
   v := public.gc_msg_list(NULL, v_wo_b);
   PERFORM public._assert(v->'messages' = '[]'::jsonb, 'Blair messages returned after opt-in: ' || v::text);
   v := public.gc_msg_list(NULL, NULL);
