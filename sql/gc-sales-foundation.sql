@@ -26,6 +26,9 @@
 -- COMMIT below. If it reports that a transaction is already open, delete the
 -- single BEGIN line and the single COMMIT line at the bottom and run the
 -- file again. The script is idempotent: a failed attempt can be pasted again.
+-- A database that already has an earlier copy of this file can paste
+-- sql/gc-sales-foundation-qa.sql instead. That follow-up only replaces the
+-- salesman message filter. A fresh database runs this file and skips the follow-up.
 --
 -- What this file expects to already exist (checked, then left in place)
 -- ---------------------------------------------------------------------
@@ -93,7 +96,9 @@
 --   billing object from gc_me. Company phone, email, address, and logo are
 --   company settings and are omitted from gc_me for a salesman.
 --   Messages on their own jobs are returned only when gc_companies.salesman_messages
---   is true (default false). Other threads are not returned.
+--   is true (default false). Other threads are not returned. Invoice, pay-request,
+--   payment, and pay-amount events are still removed, and so is any message row
+--   that carries pay or invoice fields. A normal text message stays.
 --   Cannot connect subcontractors, save work orders, set pay, change company
 --   settings, or manage the team.
 --   Owner and manager keep the previous behavior, plus the new fields.
@@ -1031,6 +1036,38 @@ BEGIN
 END
 $fn$;
 
+-- True when a preview line is an invoice, pay-request, payment, or pay-amount event.
+-- A person's own sentence is not passed here. Dollar amounts in an event count too.
+CREATE OR REPLACE FUNCTION public.gc_text_leaks_pay(p text)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO 'public'
+AS $fn$
+  SELECT coalesce(p, '') ~* '(invoice|pay[[:space:]]*requests?|payments?|pay[[:space:]]*amounts?)'
+      OR coalesce(p, '') ~ '\$[[:space:]]*[0-9]';
+$fn$;
+
+-- Drop the whole row. kind event/system plus an invoice or pay line, or any
+-- pay or invoice key anywhere in the JSON (including a text row that carries
+-- those fields). A normal text message with none of those keys stays.
+CREATE OR REPLACE FUNCTION public.gc_message_leaks_pay(p jsonb)
+RETURNS boolean
+LANGUAGE plpgsql
+IMMUTABLE
+SET search_path TO 'public'
+AS $fn$
+BEGIN
+  IF p IS NULL OR jsonb_typeof(p) <> 'object' THEN RETURN false; END IF;
+  IF public.gc_strip_keys(p, public.gc_pay_keys()) IS DISTINCT FROM p THEN RETURN true; END IF;
+  IF lower(coalesce(p->>'kind', '')) IN ('event', 'system')
+     AND public.gc_text_leaks_pay(p->>'body') THEN
+    RETURN true;
+  END IF;
+  RETURN false;
+END
+$fn$;
+
 CREATE OR REPLACE FUNCTION public.gc_msg_list(p_contractor_id uuid, p_work_order_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -1039,6 +1076,7 @@ SET search_path TO 'public'
 AS $fn$
 DECLARE
   v jsonb := public.gc_gate();
+  v_rows jsonb;
 BEGIN
   IF v IS NOT NULL THEN RETURN v; END IF;
   IF public.gc_my_role() = 'salesman' AND NOT public.gc_salesman_may_message(p_work_order_id) THEN
@@ -1047,7 +1085,15 @@ BEGIN
   IF NOT public.gc_is_manager_or_owner() AND public.gc_my_role() IS DISTINCT FROM 'salesman' THEN
     RETURN jsonb_build_object('error', 'not_allowed');
   END IF;
-  RETURN public.gc_msg_list_impl(p_contractor_id, p_work_order_id);
+  v := public.gc_msg_list_impl(p_contractor_id, p_work_order_id);
+  IF v ? 'error' OR public.gc_is_manager_or_owner() OR public.gc_my_role() IS DISTINCT FROM 'salesman' THEN
+    RETURN v;
+  END IF;
+  SELECT coalesce(jsonb_agg(elem ORDER BY ord), '[]'::jsonb)
+    INTO v_rows
+  FROM jsonb_array_elements(coalesce(v->'messages', '[]'::jsonb)) WITH ORDINALITY AS t(elem, ord)
+  WHERE NOT public.gc_message_leaks_pay(t.elem);
+  RETURN v || jsonb_build_object('messages', coalesce(v_rows, '[]'::jsonb));
 END
 $fn$;
 
@@ -1068,9 +1114,14 @@ BEGIN
   IF public.gc_my_role() IS DISTINCT FROM 'salesman' THEN
     RETURN jsonb_build_object('error', 'not_allowed');
   END IF;
-  SELECT coalesce(jsonb_agg(elem), '[]'::jsonb)
+  SELECT coalesce(jsonb_agg(
+           CASE WHEN public.gc_text_leaks_pay(elem->>'last_text')
+                THEN elem || jsonb_build_object('last_text', '')
+                ELSE elem END
+           ORDER BY ord
+         ), '[]'::jsonb)
     INTO v_threads
-  FROM jsonb_array_elements(coalesce(v->'threads', '[]'::jsonb)) elem
+  FROM jsonb_array_elements(coalesce(v->'threads', '[]'::jsonb)) WITH ORDINALITY AS t(elem, ord)
   WHERE elem->>'work_order_id' IS NOT NULL
     AND public.gc_salesman_may_message((elem->>'work_order_id')::uuid);
   RETURN jsonb_build_object('ok', true, 'threads', coalesce(v_threads, '[]'::jsonb));
@@ -1465,6 +1516,8 @@ DECLARE
     'gc_salesman_may_message(uuid)',
     'gc_strip_keys(jsonb, text[])',
     'gc_pay_keys()',
+    'gc_text_leaks_pay(text)',
+    'gc_message_leaks_pay(jsonb)',
     'gc_attach_assignment(jsonb)',
     'gc_data_for_salesman(jsonb)',
     'gc_gate()',

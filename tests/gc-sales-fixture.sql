@@ -102,7 +102,9 @@ CREATE TABLE public.gc_test_messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   work_order_id uuid,
   contractor_id uuid,
-  body text
+  body text,
+  kind text NOT NULL DEFAULT 'text',
+  extra jsonb
 );
 
 ALTER TABLE public.gc_companies ENABLE ROW LEVEL SECURITY;
@@ -282,7 +284,7 @@ CREATE OR REPLACE FUNCTION public.gc_msg_list(p_contractor_id uuid, p_work_order
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $fn$
 DECLARE v_rows jsonb;
 BEGIN
-  SELECT coalesce(jsonb_agg(jsonb_build_object('body', m.body)), '[]'::jsonb) INTO v_rows
+  SELECT coalesce(jsonb_agg((jsonb_build_object('body', m.body, 'kind', m.kind) || coalesce(m.extra, '{}'::jsonb)) ORDER BY m.id), '[]'::jsonb) INTO v_rows
   FROM public.gc_test_messages m WHERE m.work_order_id IS NOT DISTINCT FROM p_work_order_id;
   RETURN jsonb_build_object('ok', true, 'can_send', true, 'messages', coalesce(v_rows, '[]'::jsonb));
 END $fn$;
