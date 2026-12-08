@@ -10,8 +10,18 @@
 -- A customer estimate: line items, subtotal, optional tax percent, optional
 -- discount amount, total, notes, and a number EST-0001 that counts per company.
 -- It is linked to a customer and a job. Status is draft, sent, accepted, or
--- declined. Marking it sent does not send email. Accepting it sets the job's
--- contract_amount to the estimate total and sets the job status to approved.
+-- declined. Marking it sent does not send email. When the job is still in an
+-- earlier sales stage, marking it sent stores status estimate_sent. If
+-- gc_job_set_stage(uuid, text, text, date, boolean) exists (the pipeline file),
+-- that function is called and its trigger sets gc_jobs.stage_changed_at.
+-- Otherwise this file sets the status itself, and sets stage_changed_at only
+-- when that column exists. A database whose status check does not allow
+-- estimate_sent yet still marks the estimate sent and leaves the job alone.
+-- Accepting from a sales stage sets the job's contract_amount to the estimate
+-- total and sets the job status to approved. A job already in production,
+-- lost, or cancelled is not moved. An owner or manager can still record the
+-- estimate as accepted, without changing the stage or the price, by passing
+-- p_keep_job. A salesman cannot.
 --
 -- Estimates never read or return subcontractor pay. These functions do not
 -- touch work_orders, pay_requests, pay_amount, or billing columns.
@@ -26,6 +36,9 @@
 -- pasted before or after this file. Keep BEGIN and COMMIT. If the editor says
 -- a transaction is already open, delete those two lines and run the file
 -- again. It is idempotent.
+-- A database that already has an earlier copy of this file can paste
+-- sql/gc-estimates-qa.sql instead. A fresh database runs this file and skips
+-- the follow-up.
 --
 -- Who can do what
 -- ---------------
@@ -33,9 +46,14 @@
 -- Salesman: create, edit, mark sent, decline, accept, and read estimates only
 -- on jobs they created or are assigned to. They cannot delete. An estimate
 -- they cannot see returns not_found, same as a missing row.
--- Accept from draft or sent. If the job already has a contract_amount, the
--- call returns contract_already_set unless p_replace is true. The screen asks
--- before it sends p_replace.
+-- Accept from draft or sent. The job moves to approved only from a sales
+-- stage: blank, open, new_lead, contacted, appointment_set, estimate_sent, or
+-- approved (already Won). If the job already has a contract_amount, the call
+-- returns contract_already_set unless p_replace is true. The screen asks
+-- before it sends p_replace. Any other job status returns job_past_sales and
+-- changes nothing. p_keep_job true lets an owner or manager accept the
+-- estimate without touching the job. A salesman who passes that flag gets
+-- not_allowed.
 --
 -- Money
 -- -----
@@ -487,15 +505,61 @@ AS $fn$
 DECLARE
   v jsonb := public.gc_estimate_gate();
   v_status text;
+  v_job uuid;
+  v_job_status text;
+  v_stage jsonb;
+  v_has_clock boolean;
 BEGIN
   IF v IS NOT NULL THEN RETURN v; END IF;
   IF p_status IS NULL OR p_status NOT IN ('sent', 'declined') THEN
     RETURN jsonb_build_object('error', 'status_invalid');
   END IF;
   IF NOT public.gc_estimate_visible(p_id) THEN RETURN jsonb_build_object('error', 'not_found'); END IF;
-  SELECT status INTO v_status FROM public.gc_estimates WHERE id = p_id FOR UPDATE;
+  SELECT status, job_id INTO v_status, v_job FROM public.gc_estimates WHERE id = p_id FOR UPDATE;
   IF p_status = 'sent' AND v_status <> 'draft' THEN RETURN jsonb_build_object('error', 'status_invalid'); END IF;
   IF p_status = 'declined' AND v_status NOT IN ('draft', 'sent') THEN RETURN jsonb_build_object('error', 'status_invalid'); END IF;
+
+  -- Move the job to Estimate Sent only from an earlier sales stage. The
+  -- pipeline function records the stage clock through its trigger. Without
+  -- that function, set the status directly, and the clock only if the column
+  -- is already there. A check that does not allow estimate_sent is ignored so
+  -- this file still runs before the pipeline SQL.
+  IF p_status = 'sent' AND v_job IS NOT NULL THEN
+    SELECT j.status INTO v_job_status
+    FROM public.gc_jobs j
+    WHERE j.id = v_job AND j.gc_company_id = public.gc_company_id()
+    FOR UPDATE;
+    IF FOUND AND (
+      v_job_status IS NULL OR btrim(v_job_status) = ''
+      OR v_job_status IN ('open', 'new_lead', 'contacted', 'appointment_set')
+    ) THEN
+      IF to_regprocedure('public.gc_job_set_stage(uuid, text, text, date, boolean)') IS NOT NULL THEN
+        EXECUTE 'SELECT public.gc_job_set_stage($1, $2, NULL::text, NULL::date, false)'
+          INTO v_stage USING v_job, 'estimate_sent';
+        IF v_stage ? 'error' THEN RETURN v_stage; END IF;
+      ELSE
+        BEGIN
+          SELECT EXISTS (
+            SELECT 1
+            FROM pg_attribute a
+            JOIN pg_class c ON c.oid = a.attrelid
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND c.relname = 'gc_jobs'
+              AND a.attname = 'stage_changed_at' AND a.attnum > 0 AND NOT a.attisdropped
+          ) INTO v_has_clock;
+          IF v_has_clock THEN
+            EXECUTE 'UPDATE public.gc_jobs SET status = $1, stage_changed_at = now(), updated_at = now() WHERE id = $2'
+              USING 'estimate_sent', v_job;
+          ELSE
+            UPDATE public.gc_jobs SET status = 'estimate_sent', updated_at = now() WHERE id = v_job;
+          END IF;
+        EXCEPTION WHEN check_violation THEN
+          NULL;
+        END;
+      END IF;
+    END IF;
+  END IF;
+
   UPDATE public.gc_estimates SET
     status = p_status,
     sent_at = CASE WHEN p_status = 'sent' THEN now() ELSE sent_at END,
@@ -506,9 +570,15 @@ BEGIN
 END
 $fn$;
 
--- Sets the job contract price to the estimate total and the job status to approved.
--- Refuses to replace an existing different price unless p_replace is true.
-CREATE OR REPLACE FUNCTION public.gc_estimate_accept(p_id uuid, p_replace boolean DEFAULT false)
+-- The 2-argument form is replaced by the 3-argument form. CREATE OR REPLACE
+-- cannot change the argument list, so drop both before creating the new one.
+DROP FUNCTION IF EXISTS public.gc_estimate_accept(uuid, boolean);
+DROP FUNCTION IF EXISTS public.gc_estimate_accept(uuid, boolean, boolean);
+
+-- Sets the job contract price to the estimate total and the job status to
+-- approved, only from a sales stage. p_keep_job records the estimate as
+-- accepted and leaves the job alone. A salesman cannot pass that flag.
+CREATE FUNCTION public.gc_estimate_accept(p_id uuid, p_replace boolean DEFAULT false, p_keep_job boolean DEFAULT false)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -520,6 +590,7 @@ DECLARE
   v_contract numeric;
   v_job_status text;
   v_job uuid;
+  v_sales boolean;
 BEGIN
   IF v IS NOT NULL THEN RETURN v; END IF;
   IF NOT public.gc_estimate_visible(p_id) THEN RETURN jsonb_build_object('error', 'not_found'); END IF;
@@ -530,8 +601,19 @@ BEGIN
   FROM public.gc_jobs j
   WHERE j.id = e.job_id AND j.gc_company_id = e.gc_company_id
   FOR UPDATE;
-  IF v_job_status IS NULL THEN RETURN jsonb_build_object('error', 'job_not_found'); END IF;
-  IF v_job_status IN ('cancelled', 'complete') THEN RETURN jsonb_build_object('error', 'status_invalid'); END IF;
+  IF NOT FOUND THEN RETURN jsonb_build_object('error', 'job_not_found'); END IF;
+  v_sales := v_job_status IS NULL OR btrim(v_job_status) = ''
+    OR v_job_status IN ('open', 'new_lead', 'contacted', 'appointment_set', 'estimate_sent', 'approved');
+  IF NOT v_sales THEN
+    IF coalesce(p_keep_job, false) THEN
+      IF NOT public.gc_is_manager_or_owner() THEN RETURN jsonb_build_object('error', 'not_allowed'); END IF;
+      UPDATE public.gc_estimates
+        SET status = 'accepted', accepted_at = now(), updated_at = now()
+        WHERE id = e.id;
+      RETURN jsonb_build_object('ok', true, 'id', e.id, 'job_id', e.job_id, 'status', v_job_status, 'kept_job', true, 'contract_amount', v_contract);
+    END IF;
+    RETURN jsonb_build_object('error', 'job_past_sales');
+  END IF;
   IF v_contract IS NOT NULL AND NOT coalesce(p_replace, false) THEN
     RETURN jsonb_build_object('error', 'contract_already_set', 'contract_amount', v_contract, 'total', e.total);
   END IF;
@@ -569,8 +651,8 @@ $fn$;
 
 COMMENT ON FUNCTION public.gc_estimate_list() IS
   'Estimates this login may see. No subcontractor pay fields. Salesmen only see estimates on their own jobs.';
-COMMENT ON FUNCTION public.gc_estimate_accept(uuid, boolean) IS
-  'Accepts an estimate, sets gc_jobs.contract_amount to the estimate total, and sets the job status to approved. Returns contract_already_set when a different price is already on the job and p_replace is not true.';
+COMMENT ON FUNCTION public.gc_estimate_accept(uuid, boolean, boolean) IS
+  'Accepts an estimate. From a sales stage, sets gc_jobs.contract_amount to the total and status to approved. Returns contract_already_set when a different price is already set and p_replace is not true. Returns job_past_sales for production, lost, or cancelled jobs. p_keep_job lets an owner or manager accept without changing the job.';
 
 DO $grant$
 DECLARE
@@ -580,7 +662,7 @@ DECLARE
     'gc_estimate_get(uuid)',
     'gc_estimate_save(uuid, uuid, uuid, text, numeric, numeric, jsonb)',
     'gc_estimate_set_status(uuid, text)',
-    'gc_estimate_accept(uuid, boolean)',
+    'gc_estimate_accept(uuid, boolean, boolean)',
     'gc_estimate_delete(uuid)'
   ];
   hidden text[] := ARRAY[

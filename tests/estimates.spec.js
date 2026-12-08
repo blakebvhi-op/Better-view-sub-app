@@ -38,8 +38,25 @@ test('owner prints an estimate and a salesman only sees their own', async ({ pag
   expect(colors.grandBg).toBe('rgb(242, 169, 59)');
   expect(colors.grandColor).toBe('rgb(22, 35, 59)');
   expect(colors.text).not.toMatch(/pay_amount|\$880|\$3,600|green/i);
+  const stacked = await page.locator('.est-doc table.lines thead').evaluate(el => getComputedStyle(el).display);
+  expect(stacked).toBe('none');
+  await expect(page.getByText('Vented soffit')).toBeVisible();
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide).toBeLessThanOrEqual(1);
+});
+
+test('a job already in production is not pulled back to Won', async ({ page }) => {
+  await page.goto('/contractor/?demo=1&role=salesman');
+  await signIn(page);
+  await page.getByRole('button', { name: 'Estimates' }).click();
+  await page.getByRole('button', { name: /EST-0003/ }).click();
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await expect(page.getByText('already past the sales stages')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Yes, record it' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Jobs' }).click();
+  await page.getByRole('button', { name: /Already in production/ }).click();
+  await expect(page.getByText('In progress', { exact: true })).toBeVisible();
+  await expect(page.getByText('$500', { exact: true })).toBeVisible();
 });
 
 test('salesman accepts only their estimate and replaces the contract price after asking', async ({ page }) => {

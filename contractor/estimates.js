@@ -10,7 +10,7 @@
   let current = null;
   let ask = null;
   let demoRows = null;
-  let demoSeq = 2;
+  let demoSeq = 3;
 
   function icon() {
     return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-10.5A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8.5h5M8 13h8M8 17h5"/></svg>';
@@ -37,7 +37,9 @@
       '.est-totals .grand{background:#f2a93b;color:#16233b;border-radius:10px;padding:10px 12px;font:600 20px/1.2 var(--disp);margin-top:6px}',
       '.est-notes{margin-top:18px;white-space:pre-wrap}',
       '.est-doc a{color:#24508f}',
-      '@media print{.est-doc{box-shadow:none;border-radius:0}.est-head,.est-bar,.est-totals .grand,table.lines thead th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'
+      '.est-doc table.lines{width:100%;border-collapse:collapse}',
+      '@media (max-width:520px){.est-doc table.lines thead{display:none}.est-doc table.lines,.est-doc table.lines tbody,.est-doc table.lines tr,.est-doc table.lines td{display:block;width:auto}.est-doc table.lines tr{padding:8px 0 10px;border-bottom:1px dashed #ccd2d9}.est-doc table.lines td{border:0;padding:2px 0;text-align:left!important}.est-doc table.lines td[data-h]::before{content:attr(data-h);display:inline-block;min-width:88px;margin-right:8px;color:#5c6b7a;font-size:12px;font-weight:600}}',
+      '@media print{.est-doc{box-shadow:none;border-radius:0}.est-head,.est-bar,.est-totals .grand,table.lines thead th{-webkit-print-color-adjust:exact;print-color-adjust:exact}.est-doc table.lines thead{display:table-header-group}.est-doc table.lines{display:table}.est-doc table.lines tbody{display:table-row-group}.est-doc table.lines tr{display:table-row;border:0;padding:0}.est-doc table.lines td{display:table-cell}.est-doc table.lines td[data-h]::before{content:none}}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -128,7 +130,8 @@
     const line = (desc, qty, unit, price) => ({ description: desc, qty, unit, unit_price: price, line_total: Math.round(qty * price * 100) / 100 });
     demoRows = [
       { id: 'est-1', number: 'EST-0001', status: 'draft', customer_id: 'cu-1', customer_name: 'Sample Homeowner', job_id: 'j-1', job_title: 'Siding and gutters', job_contract_amount: 18500, company_name: 'Demo General Contracting', logo_path: '', notes: 'Price holds for 30 days.', tax_percent: null, discount_amount: null, subtotal: 7200, tax_amount: 0, total: 7200, lines: [line('Vinyl siding, installed', 18, 'sq', 400)] },
-      { id: 'est-2', number: 'EST-0002', status: 'sent', customer_id: 'cu-3', customer_name: 'Test Property Group', job_id: 'j-3', job_title: 'Soffit and fascia', job_contract_amount: 2400, company_name: 'Demo General Contracting', logo_path: '', notes: 'Work as described. Subbit does not email this estimate.', tax_percent: null, discount_amount: null, subtotal: 1840, tax_amount: 0, total: 1840, lines: [line('Vented soffit', 60, 'lf', 12), line('Fascia wrap', 140, 'lf', 8)] }
+      { id: 'est-2', number: 'EST-0002', status: 'sent', customer_id: 'cu-3', customer_name: 'Test Property Group', job_id: 'j-3', job_title: 'Soffit and fascia', job_contract_amount: 2400, company_name: 'Demo General Contracting', logo_path: '', notes: 'Work as described. Subbit does not email this estimate.', tax_percent: null, discount_amount: null, subtotal: 1840, tax_amount: 0, total: 1840, lines: [line('Vented soffit', 60, 'lf', 12), line('Fascia wrap', 140, 'lf', 8)] },
+      { id: 'est-3', number: 'EST-0003', status: 'draft', customer_id: 'cu-3', customer_name: 'Test Property Group', job_id: 'j-6', job_title: 'Already in production', job_contract_amount: 500, company_name: 'Demo General Contracting', logo_path: '', notes: '', tax_percent: null, discount_amount: null, subtotal: 900, tax_amount: 0, total: 900, lines: [line('Extra fascia', 20, 'lf', 45)] }
     ];
   }
   function visibleDemo(row) {
@@ -160,8 +163,21 @@
       if (!e) return { error: 'not_found' };
       if (args.p_status === 'sent' && e.status !== 'draft') return { error: 'status_invalid' };
       if (args.p_status === 'declined' && e.status !== 'draft' && e.status !== 'sent') return { error: 'status_invalid' };
+      let jobStatus = null;
+      if (args.p_status === 'sent') {
+        const lists = [app.S.jobs, app.demoJobs ? app.demoJobs() : []];
+        lists.forEach(list => (list || []).forEach(j => {
+          if (j.id !== e.job_id) return;
+          const st = j.status || '';
+          if (st === '' || ['open', 'new_lead', 'contacted', 'appointment_set'].indexOf(st) >= 0) {
+            j.status = 'estimate_sent';
+            j.stage_changed_at = new Date().toISOString();
+          }
+          jobStatus = j.status;
+        }));
+      }
       e.status = args.p_status;
-      return { ok: true, status: e.status };
+      return { ok: true, status: e.status, job_status: jobStatus };
     }
     if (name === 'gc_estimate_accept') {
       const e = rows().find(x => x.id === args.p_id);
@@ -169,6 +185,16 @@
       if (e.status !== 'draft' && e.status !== 'sent') return { error: 'estimate_locked' };
       const job = (app.demoJobs ? app.demoJobs() : app.S.jobs).find(j => j.id === e.job_id);
       if (!job) return { error: 'job_not_found' };
+      const st = job.status || '';
+      const sales = st === '' || ['open', 'new_lead', 'contacted', 'appointment_set', 'estimate_sent', 'approved'].indexOf(st) >= 0;
+      if (!sales) {
+        if (args.p_keep_job) {
+          if (app.isSales()) return { error: 'not_allowed' };
+          e.status = 'accepted';
+          return { ok: true, kept_job: true, job_id: job.id, status: job.status, contract_amount: job.contract_amount };
+        }
+        return { error: 'job_past_sales' };
+      }
       if (job.contract_amount != null && !args.p_replace) {
         return { error: 'contract_already_set', contract_amount: job.contract_amount, total: e.total };
       }
@@ -255,7 +281,7 @@
 
   function documentHtml(e) {
     const logo = e.logo_path ? app.logoSrc(e.logo_path) : '';
-    const lines = (e.lines || []).map(l => '<tr><td>' + app.esc(l.description) + (l.unit ? '' : '') + '</td><td class="n">' + app.esc(trimNum(l.qty)) + (l.unit ? ' ' + app.esc(l.unit) : '') + '</td><td class="n">' + app.money(Math.round(Number(l.unit_price) * 100)) + '</td><td class="n">' + app.money(Math.round(Number(l.line_total) * 100)) + '</td></tr>').join('');
+    const lines = (e.lines || []).map(l => '<tr><td data-h="Description">' + app.esc(l.description) + '</td><td class="n" data-h="Qty">' + app.esc(trimNum(l.qty)) + (l.unit ? ' ' + app.esc(l.unit) : '') + '</td><td class="n" data-h="Price">' + app.money(Math.round(Number(l.unit_price) * 100)) + '</td><td class="n" data-h="Amount">' + app.money(Math.round(Number(l.line_total) * 100)) + '</td></tr>').join('');
     const disc = e.discount_amount ? '<div><span>Discount</span><span>−' + app.money(Math.round(Number(e.discount_amount) * 100)) + '</span></div>' : '';
     const tax = e.tax_percent ? '<div><span>Tax ' + app.esc(trimNum(e.tax_percent)) + '%</span><span>' + app.money(Math.round(Number(e.tax_amount) * 100)) + '</span></div>' : '';
     return '<article class="est-doc doc"><div class="est-head"><div>' + (logo ? '<img class="doclogo" src="' + app.esc(logo) + '" alt="">' : '') + '<div class="doctitle">' + app.esc(e.company_name || (app.S.company && app.S.company.name) || '') + '</div></div><div style="text-align:right"><div class="est-kicker">ESTIMATE</div><div class="est-num">' + app.esc(e.number) + '</div><div class="mut" style="color:#d5dbe3;margin-top:6px">' + app.esc(STATUS[e.status] || e.status) + '</div></div></div><div class="est-bar"></div><div class="est-body"><div class="est-meta"><div><span class="mut">Prepared for</span><b>' + app.esc(e.customer_name || 'Customer') + '</b></div><div style="text-align:right"><span class="mut">Job</span><b>' + app.esc(e.job_title || 'Job') + '</b></div></div>' +
@@ -269,7 +295,9 @@
     if (!e) return app.msgHtml() + '<div class="empty">That estimate was not found.</div>';
     const locked = e.status === 'accepted' || e.status === 'declined';
     let askHtml = '';
-    if (ask && ask.id === e.id) {
+    if (ask && ask.id === e.id && ask.keep) {
+      askHtml = '<div class="card noprint"><div class="title">Record it as accepted?</div><p class="mut">This job is already past the sales stages. Recording the estimate as accepted does not change the job’s stage or its contract price.</p><div class="two"><button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '" data-keep="1"' + app.dis() + '>Yes, record it</button><button class="btn ghost" data-act="estaskno"' + app.dis() + '>Not now</button></div></div>';
+    } else if (ask && ask.id === e.id) {
       askHtml = '<div class="card noprint"><div class="title">Replace the contract price?</div><p class="mut">This job already has a contract price of ' + app.money(Math.round(Number(ask.contract_amount) * 100)) + '. Accepting replaces it with ' + app.money(Math.round(Number(ask.total) * 100)) + ' and marks the job Won.</p><div class="two"><button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '" data-replace="1"' + app.dis() + '>Yes, replace it</button><button class="btn ghost" data-act="estaskno"' + app.dis() + '>Not now</button></div></div>';
     }
     const accept = !locked && !askHtml ? '<button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Accept</button>' : '';
@@ -370,15 +398,24 @@
         if (again.error) fail(again);
         current = again.estimate;
         await load();
-      }, id === 'sent' ? 'Marked sent. Nothing was emailed.' : 'Marked declined.');
+        app.flash('good', id === 'declined' ? 'Marked declined.' : (j.job_status === 'estimate_sent' ? 'Marked sent. The job is now Estimate Sent. Nothing was emailed.' : 'Marked sent. Nothing was emailed.'));
+      });
       return true;
     }
     if (a === 'estaccept') {
       app.run(async () => {
-        const j = await call('gc_estimate_accept', { p_id: id || current.id, p_replace: !!(b && b.dataset.replace) });
+        const j = await call('gc_estimate_accept', { p_id: id || current.id, p_replace: !!(b && b.dataset.replace), p_keep_job: !!(b && b.dataset.keep) });
         if (j && j.error === 'contract_already_set') { ask = { id: current.id, contract_amount: j.contract_amount, total: j.total }; app.flash('note', 'This job already has a contract price. Confirm below to replace it.'); return; }
+        if (j && j.error === 'job_past_sales' && app.isMgmt()) { ask = { id: current.id, keep: true }; app.flash('note', 'This job is already past the sales stages. You can record the estimate as accepted without changing the job.'); return; }
         if (j.error) fail(j);
         ask = null;
+        if (j.kept_job) {
+          await app.reload();
+          const again = await call('gc_estimate_get', { p_id: current.id });
+          current = again.estimate || current;
+          app.flash('good', 'Recorded as accepted. The job stage and price were left as they are.');
+          return;
+        }
         if (app.patchJob) app.patchJob(j.job_id, Number(j.contract_amount));
         await app.reload();
         const again = await call('gc_estimate_get', { p_id: current.id });
@@ -440,6 +477,7 @@
     app.ERR.discount_invalid = 'Enter the discount as a dollar amount that is not more than the subtotal.';
     app.ERR.price_invalid = 'Enter each quantity and unit price as a number, like 18 and 400.00.';
     app.ERR.contract_already_set = 'This job already has a contract price. Confirm to replace it.';
+    app.ERR.job_past_sales = 'This job is already past the sales stages, so accepting this estimate cannot change its stage or price.';
     app.WRITE_ACTS.estaccept = 1;
     app.WRITE_ACTS.estdelete = 1;
     app.WRITE_ACTS.eststatus = 1;
