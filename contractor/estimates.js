@@ -245,15 +245,14 @@
       const e = rows().find(x => x.id === args.p_id);
       if (!e) return { error: 'not_found' };
       const link = e._link;
-      return { ok: true, active: !!(link && !link.revoked), url: link && !link.revoked ? link.url : null, viewed_at: link && link.viewed_at, newer: false, signer_name: e.signer_name || null, signed_at: e.signed_at || null, accepted_total: e.accepted_total, decline_reason: e.decline_reason || null, status: e.status };
+      return { ok: true, active: !!(link && !link.revoked), url: link && !link.revoked ? customerUrl(link.token) : null, viewed_at: link && link.viewed_at, newer: false, signer_name: e.signer_name || null, signed_at: e.signed_at || null, accepted_total: e.accepted_total, decline_reason: e.decline_reason || null, status: e.status };
     }
     if (name === 'gc_estimate_share_create') {
       const e = rows().find(x => x.id === args.p_id);
       if (!e) return { error: 'not_found' };
       const token = Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
-      const url = location.origin + '/estimate/?t=' + token + (app.demo ? '&demo=1' : '');
-      e._link = { url: url, revoked: false, viewed_at: null };
-      return { ok: true, token: token, url: url };
+      e._link = { token: token, revoked: false, viewed_at: null };
+      return { ok: true, token: token };
     }
     if (name === 'gc_estimate_share_revoke') {
       const e = rows().find(x => x.id === args.p_id);
@@ -332,13 +331,17 @@
       '<button class="btn" data-act="estprint">Print or save as PDF</button>' + del + '</div>' + shareHtml(e) + documentHtml(e);
   }
 
+  function customerUrl(token) {
+    return location.origin + '/estimate/?t=' + token;
+  }
+
   function shareHtml(e) {
     const s = e.share || {};
     const who = s.signer_name ? '<p class="mut">Accepted by ' + app.esc(s.signer_name) + (s.signed_at ? ' on ' + app.esc(String(s.signed_at).slice(0, 10)) : '') + (s.accepted_total != null ? ', total ' + app.money(Math.round(Number(s.accepted_total) * 100)) : '') + '.</p>' : '';
     const declined = e.status === 'declined' && s.decline_reason ? '<p class="mut">Customer declined: ' + app.esc(s.decline_reason) + '</p>' : '';
     const viewed = s.viewed_at ? '<p class="mut">The customer has opened the link.</p>' : '';
     const newer = s.newer ? '<p class="mut">This link is for an older version. Copy a new one.</p>' : '';
-    const field = s.url ? '<label for="estlink">Customer link</label><input id="estlink" readonly value="' + app.esc(s.url) + '">' : '';
+    const field = s.url ? '<label for="estlink">Customer link</label><input id="estlink" readonly value="' + app.esc(s.url) + '"><button type="button" class="btn ghost" data-act="estcopy"' + app.dis() + '>Copy</button>' : '';
     const revoke = s.active ? '<button class="btn ghost" data-act="estrevoke" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Revoke customer link</button>' : '';
     return '<h2 class="noprint">Customer link</h2><div class="card noprint"><p class="mut" style="margin:0">The customer can view and sign this estimate. Subbit does not email the link. It lasts 30 days. Copying a new link turns the previous one off.</p>' + who + declined + viewed + newer + field +
       '<button class="btn ghost" data-act="estshare" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Copy customer link</button>' + revoke + '</div>';
@@ -408,9 +411,20 @@
       app.run(async () => {
         const j = await call('gc_estimate_share_create', { p_id: id || current.id, p_days: 30 });
         if (j.error) fail(j);
-        current.share = Object.assign({}, current.share, { active: true, url: j.url, newer: false });
-        const copied = app.copyText ? await app.copyText(j.url) : false;
-        app.flash(copied ? 'good' : 'note', copied ? 'Link copied. Subbit does not email it. It expires in 30 days.' : 'Link ready. Subbit does not email it. Press and hold the link to copy it.');
+        if (!j.token) fail({ error: 'not_found' });
+        const url = customerUrl(j.token);
+        current.share = Object.assign({}, current.share, { active: true, url: url, newer: false });
+        const copied = app.copyText ? await app.copyText(url) : false;
+        app.flash(copied ? 'good' : 'note', copied ? 'Link copied. Subbit does not email it. It expires in 30 days.' : 'Link ready. Subbit does not email it. Press and hold the link, or use Copy.');
+      });
+      return true;
+    }
+    if (a === 'estcopy') {
+      const url = current && current.share && current.share.url;
+      if (!url) return true;
+      app.run(async () => {
+        const copied = app.copyText ? await app.copyText(url) : false;
+        app.flash(copied ? 'good' : 'note', copied ? 'Link copied.' : 'Press and hold the link to copy it.');
       });
       return true;
     }
@@ -537,6 +551,7 @@
     app.ERR.job_past_sales = 'This job is already past the sales stages, so accepting this estimate cannot change its stage or price.';
     app.WRITE_ACTS.estaccept = 1;
     app.WRITE_ACTS.estshare = 1;
+    app.WRITE_ACTS.estcopy = 1;
     app.WRITE_ACTS.estrevoke = 1;
     app.WRITE_ACTS.estdelete = 1;
     app.WRITE_ACTS.eststatus = 1;

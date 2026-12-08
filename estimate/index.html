@@ -41,9 +41,10 @@ a{color:#24508f}
 <body>
 <div class="wrap" id="app">Loading…</div>
 <script>
+'use strict';
+const SB_URL = 'https://uirtgwirsaddtolzahjx.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpcnRnd2lyc2FkZHRvbHphaGp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MzY5MDcsImV4cCI6MjExMTIxMjkwN30.JaLclDcIKkuzdtSpI8sBRmnx5nSbP_tuem2lUfj8XH4'; // anon (public) key
 (function () {
-  var SB_URL = 'https://uirtgwirsaddtolzahjx.supabase.co';
-  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpcnRnd2lyc2FkZHRvbHphaGp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MzY5MDcsImV4cCI6MjExMTIxMjkwN30.JaLclDcIKkuzdtSpI8sBRmnx5nSbP_tuem2lUfj8XH4';
   var q = new URLSearchParams(location.search);
   var token = q.get('t') || '';
   var demo = /(?:^|&)demo=1(?:&|$)/.test(location.search.replace('?', '&'));
