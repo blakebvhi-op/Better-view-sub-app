@@ -270,14 +270,14 @@
     const locked = e.status === 'accepted' || e.status === 'declined';
     let askHtml = '';
     if (ask && ask.id === e.id) {
-      askHtml = '<div class="card noprint"><div class="title">Replace the contract price?</div><p class="mut">This job already has a contract price of ' + app.money(Math.round(Number(ask.contract_amount) * 100)) + '. Accepting replaces it with ' + app.money(Math.round(Number(ask.total) * 100)) + ' and marks the job approved.</p><div class="two"><button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '" data-replace="1"' + app.dis() + '>Yes, replace it</button><button class="btn ghost" data-act="estaskno"' + app.dis() + '>Not now</button></div></div>';
+      askHtml = '<div class="card noprint"><div class="title">Replace the contract price?</div><p class="mut">This job already has a contract price of ' + app.money(Math.round(Number(ask.contract_amount) * 100)) + '. Accepting replaces it with ' + app.money(Math.round(Number(ask.total) * 100)) + ' and marks the job Won.</p><div class="two"><button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '" data-replace="1"' + app.dis() + '>Yes, replace it</button><button class="btn ghost" data-act="estaskno"' + app.dis() + '>Not now</button></div></div>';
     }
     const accept = !locked && !askHtml ? '<button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Accept</button>' : '';
     const sent = e.status === 'draft' ? '<button class="btn ghost" data-act="eststatus" data-id="sent"' + app.dis() + '>Mark sent</button>' : '';
     const decline = (e.status === 'draft' || e.status === 'sent') ? '<button class="btn ghost" data-act="eststatus" data-id="declined" data-confirm="Yes, mark declined"' + app.dis() + '>Mark declined</button>' : '';
     const edit = !locked ? '<button class="btn ghost" data-act="estedit" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Edit</button>' : '';
     const del = app.isMgmt() && e.status !== 'accepted' ? '<button class="btn bad" data-act="estdelete" data-id="' + app.esc(e.id) + '" data-confirm="Yes, delete this estimate"' + app.dis() + '>Delete</button>' : '';
-    return app.msgHtml() + '<div class="noprint"><p class="mut" style="margin:0 2px 10px">Marking an estimate sent does not email it. Print it, or use the browser’s print dialog to save a PDF. Accepting sets the job’s contract price to this total and marks the job approved.</p>' +
+    return app.msgHtml() + '<div class="noprint"><p class="mut" style="margin:0 2px 10px">Marking an estimate sent does not email it. Print it, or use the browser’s print dialog to save a PDF. Accepting sets the job’s contract price to this total and marks the job Won.</p>' +
       askHtml + '<div class="two">' + edit + sent + '</div><div class="two">' + accept + decline + '</div>' +
       '<button class="btn" data-act="estprint">Print or save as PDF</button>' + del + '</div>' + documentHtml(e);
   }
@@ -383,7 +383,7 @@
         await app.reload();
         const again = await call('gc_estimate_get', { p_id: current.id });
         current = again.estimate || current;
-        app.flash('good', 'Accepted. The job is approved and its contract price is this total.');
+        app.flash('good', 'Accepted. The job is Won and its contract price is this total.');
       });
       return true;
     }

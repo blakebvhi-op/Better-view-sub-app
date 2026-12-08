@@ -861,7 +861,7 @@ const toReview = () => S.orders.filter(o => o.pay_request && o.pay_request.statu
 const declined = () => S.orders.filter(o => o.status === 'declined');
 // ---- phase 2: customers and jobs ----
 const moneyShort = c => c % 100 === 0 ? (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }) : money(c);   // whole dollars drop the .00 so three figures fit on a phone
-const JOB_LABEL = { unscheduled: 'Not scheduled', scheduled: 'Scheduled', in_progress: 'In progress', approved: 'Approved', sent_to_production: 'Sent to production', complete: 'Complete', cancelled: 'Cancelled' };
+const JOB_LABEL = { unscheduled: 'Not scheduled', scheduled: 'Scheduled', in_progress: 'In progress', approved: 'Won', sent_to_production: 'Sent to production', complete: 'Complete', cancelled: 'Cancelled' };
 const JOB_PILL = { unscheduled: 's-sent', scheduled: 's-neutral', in_progress: 's-accepted', approved: 's-accepted', sent_to_production: 's-neutral', complete: 's-complete', cancelled: 's-cancelled' };
 const jobState = j => j.status === 'open' ? (j.start_date ? 'scheduled' : 'unscheduled') : j.status;
 const jobActive = j => j.status === 'open' || j.status === 'in_progress' || j.status === 'approved' || j.status === 'sent_to_production';

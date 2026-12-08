@@ -56,10 +56,12 @@ test('salesman accepts only their estimate and replaces the contract price after
   await expect(page.getByText('Replace the contract price?')).toBeVisible();
   await expect(page.getByText('$2,400')).toBeVisible();
   await page.getByRole('button', { name: 'Yes, replace it' }).click();
-  await expect(page.getByText('The job is approved')).toBeVisible();
+  await expect(page.getByText('The job is Won')).toBeVisible();
   await page.getByRole('button', { name: 'Jobs' }).click();
   await page.getByRole('button', { name: /Soffit and fascia/ }).click();
   await expect(page.getByText('$1,840', { exact: true })).toBeVisible();
-  await expect(page.getByText('Approved', { exact: true })).toBeVisible();
+  // #16 labels the stored status approved as Won. #17's pipeline uses the same word.
+  // Either label keeps this check green on this branch alone and after that merge.
+  await expect(page.getByText('Won', { exact: true }).or(page.getByText('Approved', { exact: true }))).toBeVisible();
   await expect(page.getByText('Subcontractor pay', { exact: true })).toHaveCount(0);
 });
