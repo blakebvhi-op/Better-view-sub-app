@@ -146,6 +146,46 @@ BEGIN
   PERFORM public.gc_sales_seed_types(v_co);
   PERFORM public._assert((SELECT count(*) FROM public.gc_sales_appt_types WHERE gc_company_id = v_co) = v_n, 'seed duplicated types');
 
+  -- SS-04. Manager books salesman A onto salesman B's job. A can attend and
+  -- reschedule that appointment, and cannot see the job's price or the pipeline row.
+  UPDATE public.gc_customers SET phone = '555-4242', address = '9 Hidden Lane' WHERE id = v_cu_o;
+  UPDATE public.gc_jobs SET description = 'secret-job-notes', contract_amount = 424242 WHERE id = v_bjob;
+  SELECT t.id INTO v_type FROM public.gc_sales_appt_types t
+  WHERE t.gc_company_id = v_co AND t.active ORDER BY t.sort_order LIMIT 1;
+  PERFORM set_config('request.jwt.claim.sub', v_mgr::text, true);
+  v := public.gc_sales_appointment_save(NULL, 'A attends B', v_type, v_a, v_cu_o, v_bjob, now() + interval '3 hours', 'owner booked this', 'open');
+  PERFORM public._assert(v->>'ok' = 'true' AND (v->>'rep_id')::uuid = v_a, 'manager could not book A on B job: ' || v::text);
+  v_appt := (v->>'id')::uuid;
+  PERFORM set_config('request.jwt.claim.sub', v_a::text, true);
+  v := public.gc_sales_board(now() - interval '1 day', now() + interval '2 days');
+  PERFORM public._assert(position('A attends B' in v::text) > 0, 'A missed the booked appointment');
+  PERFORM public._assert(position('555-4242' in v::text) > 0, 'A did not get the customer phone');
+  PERFORM public._assert(position('9 Hidden Lane' in v::text) > 0, 'A did not get the customer address');
+  PERFORM public._assert(position('Other rep estimate' in v::text) > 0, 'A did not get the job title');
+  PERFORM public._assert(position('secret-job-notes' in v::text) = 0, 'board leaked the job description');
+  PERFORM public._assert(position('424242' in v::text) = 0, 'board leaked the contract price');
+  PERFORM public._assert(position('Manager books Blair' in v::text) = 0, 'A saw an appointment they do not attend');
+  v := public.gc_pipeline();
+  PERFORM public._assert(position('Other rep estimate' in v::text) = 0, 'B job appeared in A pipeline');
+  PERFORM public._assert(position('424242' in v::text) = 0, 'A pipeline leaked the price');
+  v := public.gc_sales_appointment_save(v_appt, 'A attends B', v_type, NULL, v_cu_o, v_bjob, now() + interval '5 hours', 'bring the ladder', 'done');
+  PERFORM public._assert(v->>'ok' = 'true', 'A could not reschedule: ' || v::text);
+  PERFORM public._assert(v->>'suggest_stage' IS NULL, 'A was told to move B job');
+  PERFORM public._assert((SELECT notes FROM public.gc_sales_appointments WHERE id = v_appt) = 'bring the ladder', 'notes not saved');
+  PERFORM public._assert((SELECT status FROM public.gc_sales_appointments WHERE id = v_appt) = 'done', 'status not saved');
+  PERFORM public._assert((SELECT starts_at FROM public.gc_sales_appointments WHERE id = v_appt) > now() + interval '4 hours', 'time not saved');
+  PERFORM public._assert((SELECT job_id FROM public.gc_sales_appointments WHERE id = v_appt) = v_bjob, 'job link dropped');
+  v := public.gc_sales_appointment_save(v_appt, 'A attends B', v_type, NULL, NULL, NULL, now() + interval '5 hours', 'bring the ladder', 'done');
+  PERFORM public._assert(v->>'ok' = 'true', 'blank link should keep the booked job: ' || v::text);
+  PERFORM public._assert((SELECT job_id FROM public.gc_sales_appointments WHERE id = v_appt) = v_bjob, 'unowned job was unlinked');
+  PERFORM public._assert((SELECT customer_id FROM public.gc_sales_appointments WHERE id = v_appt) = v_cu_o, 'unowned customer was unlinked');
+  v := public.gc_sales_appointment_save(NULL, 'Sneak onto B', v_type, NULL, v_cu_o, v_bjob, now(), '', 'open');
+  PERFORM public._assert(v->>'error' IN ('customer_not_found', 'job_not_found'), 'A created an appointment on B job: ' || v::text);
+  v := public.gc_job_set_stage(v_bjob, 'contacted', NULL, NULL, false);
+  PERFORM public._assert(v->>'error' = 'job_not_found', 'A changed B job stage: ' || v::text);
+  v := public.gc_pipeline();
+  PERFORM public._assert(position('Other rep estimate' in v::text) = 0, 'B job appeared after the reschedule');
+
   PERFORM public._assert(NOT has_function_privilege('authenticated', 'public.gc_pipeline_impl()', 'EXECUTE'), 'impl was granted');
   PERFORM public._assert(NOT has_function_privilege('anon', 'public.gc_pipeline()', 'EXECUTE'), 'anon can call pipeline');
   PERFORM public._assert(has_function_privilege('authenticated', 'public.gc_pipeline()', 'EXECUTE'), 'authenticated cannot call pipeline');

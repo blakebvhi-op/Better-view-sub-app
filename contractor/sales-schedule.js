@@ -62,7 +62,8 @@
       { id: 'ap-1', title: 'Measure the front', type_id: 'ty-sales', rep_id: 'demo', customer_id: 'cu-1', job_id: 'j-pipe-appt', starts_at: atTime(day(0), 10, 0), notes: 'Bring the color deck.', status: 'open' },
       { id: 'ap-2', title: 'Roof inspection', type_id: 'ty-insp', rep_id: 'demo-sales', customer_id: 'cu-3', job_id: 'j-pipe-sales', starts_at: atTime(day(1), 14, 0), notes: '', status: 'open' },
       { id: 'ap-3', title: 'Call about color', type_id: 'ty-fu', rep_id: 'demo', customer_id: 'cu-1', job_id: null, starts_at: null, notes: 'Waiting on the homeowner.', status: 'open' },
-      { id: 'ap-4', title: 'Design the porch', type_id: 'ty-design', rep_id: 'demo-mgr', customer_id: 'cu-2', job_id: null, starts_at: atTime(day(2), 9, 30), notes: '', status: 'open' }
+      { id: 'ap-4', title: 'Design the porch', type_id: 'ty-design', rep_id: 'demo-mgr', customer_id: 'cu-2', job_id: null, starts_at: atTime(day(2), 9, 30), notes: '', status: 'open' },
+      { id: 'ap-guest', title: 'Meet at Sample St', type_id: 'ty-sales', rep_id: 'demo-sales', customer_id: 'cu-1', job_id: 'j-1', starts_at: atTime(day(0), 11, 0), notes: 'Booked by the owner.', status: 'open' }
     ];
     if (!S.salesType) S.salesType = 'all';
     if (!S.salesRep) S.salesRep = 'all';
@@ -95,7 +96,9 @@
         const job = demoDb.jobs.find(j => j.id === a.job_id);
         return Object.assign({}, a, {
           type_name: ty.name, type_color: ty.color, type_active: ty.active !== false,
-          rep_name: repName(a.rep_id), customer_name: cu ? cu.name : '', job_title: job ? job.title : ''
+          rep_name: repName(a.rep_id),
+          customer_name: cu ? cu.name : '', customer_phone: cu ? cu.phone : '', customer_address: cu ? cu.address : '',
+          job_title: job ? job.title : ''
         });
       });
       S.board = { ok: true, role: (S.me && S.me.role) || 'owner', me: S.me && S.me.id, types: types, reps: reps, appointments: appointments };
@@ -128,7 +131,7 @@
 
   function card(a) {
     const when = a.starts_at ? clock(a.starts_at) : 'Backlog';
-    return '<button class="card appt" data-act="openappt" data-id="' + esc(a.id) + '"><div class="title">' + esc(a.title) + '</div><div style="margin-top:6px">' + badge(a.type_name, a.type_color) + '</div><div class="mut" style="margin-top:6px">' + esc(when) + (a.status === 'done' ? ' · Done' : '') + '</div><div class="mut">' + esc(a.rep_name || '') + (a.customer_name ? ' · ' + esc(a.customer_name) : '') + '</div></button>';
+    return '<button class="card appt" data-act="openappt" data-id="' + esc(a.id) + '"><div class="title">' + esc(a.title) + '</div><div style="margin-top:6px">' + badge(a.type_name, a.type_color) + '</div><div class="mut" style="margin-top:6px">' + esc(when) + (a.status === 'done' ? ' · Done' : '') + '</div><div class="mut">' + esc(a.rep_name || '') + (a.customer_name ? ' · ' + esc(a.customer_name) : '') + (a.job_title ? '<br>' + esc(a.job_title) : '') + '</div></button>';
   }
 
   function salesBody() {
@@ -175,12 +178,17 @@
     const types = ((S.board && S.board.types) || []).filter(t => t.active !== false || t.id === a.type_id);
     const reps = (S.board && S.board.reps) || [];
     const repField = isSales() ? '' : '<label for="apprep">Rep</label><select id="apprep" name="rep_id">' + reps.map(r => '<option value="' + esc(r.id) + '"' + ((a.rep_id || (S.me && S.me.id)) === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('') + '</select>';
+    const owns = (id, list) => !id || list.some(x => x.id === id);
+    const guest = isSales() && a.id && (!owns(a.customer_id, S.customers) || !owns(a.job_id, S.jobs));
+    const who = guest
+      ? '<div class="card" style="box-shadow:none;background:var(--mist);margin-top:12px"><div class="mut">Job</div><div class="title">' + esc(a.job_title || 'No job') + '</div><div class="mut" style="margin-top:8px">Customer</div><div>' + esc(a.customer_name || 'No customer') + '</div>' + (a.customer_phone ? '<div>' + esc(a.customer_phone) + '</div>' : '') + (a.customer_address ? '<div>' + esc(a.customer_address) + '</div>' : '') + '<p class="mut" style="margin:8px 0 0">This visit is on your calendar. The rest of the job stays with the rep who owns it.</p></div><input type="hidden" name="customer_id" value="' + esc(a.customer_id || '') + '"><input type="hidden" name="job_id" value="' + esc(a.job_id || '') + '">'
+      : '<label for="appcu">Customer</label><select id="appcu" name="customer_id"><option value="">No customer</option>' + S.customers.map(c => '<option value="' + esc(c.id) + '"' + (a.customer_id === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>' +
+        '<label for="appjob">Job</label><select id="appjob" name="job_id"><option value="">No job</option>' + S.jobs.map(j => '<option value="' + esc(j.id) + '"' + (a.job_id === j.id ? ' selected' : '') + '>' + esc(j.title) + '</option>').join('') + '</select>';
     return msgHtml() + '<form data-form="salesappt" class="card"><label for="apptitle">Title</label><input id="apptitle" name="title" required maxlength="200" value="' + esc(a.title || '') + '">' +
       '<label for="apptype">Type</label><select id="apptype" name="type_id">' + types.map(t => '<option value="' + esc(t.id) + '"' + (a.type_id === t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>').join('') + '</select>' +
       repField +
       '<label for="appwhen">Date and time</label><input id="appwhen" name="starts_at" type="datetime-local" value="' + esc(localInput(a.starts_at)) + '"><p class="mut" style="margin:6px 0 0">Leave the time empty to keep it in the backlog.</p>' +
-      '<label for="appcu">Customer</label><select id="appcu" name="customer_id"><option value="">No customer</option>' + S.customers.map(c => '<option value="' + esc(c.id) + '"' + (a.customer_id === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>' +
-      '<label for="appjob">Job</label><select id="appjob" name="job_id"><option value="">No job</option>' + S.jobs.map(j => '<option value="' + esc(j.id) + '"' + (a.job_id === j.id ? ' selected' : '') + '>' + esc(j.title) + '</option>').join('') + '</select>' +
+      who +
       '<label for="appnotes">Notes</label><textarea id="appnotes" name="notes" maxlength="4000">' + esc(a.notes || '') + '</textarea>' +
       '<label for="appstat">Status</label><select id="appstat" name="status"><option value="open"' + (a.status !== 'done' && a.status !== 'cancelled' ? ' selected' : '') + '>Open</option><option value="done"' + (a.status === 'done' ? ' selected' : '') + '>Done</option><option value="cancelled"' + (a.status === 'cancelled' ? ' selected' : '') + '>Cancelled</option></select>' +
       '<button class="btn"' + dis() + '>Save appointment</button></form>';
@@ -210,17 +218,17 @@
         if (!ty || !existing || existing.type_id !== draft.type_id || ty.active === false && existing.type_id !== draft.type_id) throw appErr('type_inactive');
       }
       if (!String(draft.title || '').trim()) throw appErr('title_required');
-      if (draft.customer_id && isSales() && !(demoDb.customers.find(c => c.id === draft.customer_id) || {}).created_by) throw appErr('customer_not_found');
-      if (draft.customer_id && isSales()) {
-        const c = demoDb.customers.find(x => x.id === draft.customer_id);
-        if (!c || (c.created_by !== S.me.id && c.assigned_to !== S.me.id)) throw appErr('customer_not_found');
-      }
-      if (draft.job_id && isSales()) {
-        const j = demoDb.jobs.find(x => x.id === draft.job_id);
-        if (!j || (j.created_by !== S.me.id && j.assigned_to !== S.me.id)) throw appErr('job_not_found');
-      }
       let row = draft.id ? demoDb.salesAppts.find(a => a.id === draft.id) : null;
       if (draft.id && (!row || (isSales() && row.rep_id !== S.me.id))) throw appErr('not_found');
+      const owns = (rec) => rec && (rec.created_by === S.me.id || rec.assigned_to === S.me.id);
+      if (isSales()) {
+        const cu = draft.customer_id ? demoDb.customers.find(c => c.id === draft.customer_id) : null;
+        const job = draft.job_id ? demoDb.jobs.find(j => j.id === draft.job_id) : null;
+        if (draft.customer_id && (!row || row.customer_id !== draft.customer_id) && !owns(cu)) throw appErr('customer_not_found');
+        if (draft.job_id && (!row || row.job_id !== draft.job_id) && !owns(job)) throw appErr('job_not_found');
+        if (row && !draft.customer_id && row.customer_id && !owns(demoDb.customers.find(c => c.id === row.customer_id))) draft.customer_id = row.customer_id;
+        if (row && !draft.job_id && row.job_id && !owns(demoDb.jobs.find(j => j.id === row.job_id))) draft.job_id = row.job_id;
+      }
       if (!row) {
         if (ty && ty.active === false) throw appErr('type_inactive');
         row = { id: uuid() };
@@ -234,7 +242,8 @@
       let suggest = null;
       if (row.starts_at && row.job_id && row.status !== 'cancelled') {
         const job = demoDb.jobs.find(j => j.id === row.job_id);
-        if (job && ['new_lead', 'contacted'].indexOf(SubbitSales.stageOf(job.status, job.start_date)) >= 0) suggest = job;
+        const ownsJob = job && (!isSales() || job.created_by === S.me.id || job.assigned_to === S.me.id);
+        if (ownsJob && ['new_lead', 'contacted'].indexOf(SubbitSales.stageOf(job.status, job.start_date)) >= 0) suggest = job;
       }
       return { id: row.id, suggest_stage: suggest ? 'appointment_set' : null, suggest_job_id: suggest ? suggest.id : null, suggest_title: suggest ? suggest.title : '' };
     }

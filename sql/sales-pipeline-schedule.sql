@@ -86,6 +86,15 @@
 -- The public function is the wrapper. The *_impl body is revoked from the
 -- API, same as the foundation. The impl repeats the salesman check so a
 -- direct call cannot skip it.
+--
+-- A manager may book salesman A on salesman B's job. That job stays out of
+-- A's pipeline, and A still cannot read its price, description, or B's other
+-- appointments. The appointment returns the customer name, address, and
+-- phone, and the job title, so A can attend it. A can reschedule that
+-- appointment, change its status, and edit its notes. A cannot point it at a
+-- different customer or job they do not own, and cannot create a new
+-- appointment on B's job. Estimate Sent is stored as status 'estimate_sent'.
+-- The clock for that stage is gc_jobs.stage_changed_at, set when status changes.
 
 BEGIN;
 
@@ -679,6 +688,8 @@ BEGIN
            'rep_name', coalesce(nullif(btrim(pr.display_name), ''), 'Rep'),
            'customer_id', a.customer_id,
            'customer_name', cu.name,
+           'customer_phone', cu.phone,
+           'customer_address', cu.address,
            'job_id', a.job_id,
            'job_title', j.title
          ) ORDER BY a.starts_at NULLS FIRST, lower(a.title)), '[]'::jsonb)
@@ -734,7 +745,7 @@ END
 $fn$;
 
 COMMENT ON FUNCTION public.gc_sales_board(timestamptz, timestamptz) IS
-  'Sales appointments in the window plus every unscheduled backlog row, with the company type list. A salesman receives only appointments whose rep is themselves.';
+  'Sales appointments in the window plus every unscheduled backlog row, with the company type list. A salesman receives only appointments whose rep is themselves, including the customer name, phone, and address and the job title for those rows. Job price and description are not included.';
 
 CREATE OR REPLACE FUNCTION public.gc_sales_appointment_save_impl(
   p_id uuid, p_title text, p_type_id uuid, p_rep_id uuid, p_customer_id uuid, p_job_id uuid,
@@ -753,6 +764,8 @@ DECLARE
   v_rep uuid;
   v_old_rep uuid;
   v_old_type uuid;
+  v_old_customer uuid;
+  v_old_job uuid;
   v_type_active boolean;
   v_job_status text;
   v_job_start date;
@@ -777,6 +790,17 @@ BEGIN
   IF v_status NOT IN ('open', 'done', 'cancelled') THEN
     RETURN jsonb_build_object('error', 'status_invalid');
   END IF;
+  IF p_id IS NOT NULL THEN
+    SELECT a.rep_id, a.type_id, a.customer_id, a.job_id
+      INTO v_old_rep, v_old_type, v_old_customer, v_old_job
+    FROM public.gc_sales_appointments a
+    WHERE a.id = p_id AND a.gc_company_id = v_gc
+    FOR UPDATE;
+    IF v_old_rep IS NULL THEN RETURN jsonb_build_object('error', 'not_found'); END IF;
+    IF v_sales AND v_old_rep <> auth.uid() THEN
+      RETURN jsonb_build_object('error', 'not_found');
+    END IF;
+  END IF;
   IF p_customer_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM public.gc_customers c WHERE c.id = p_customer_id AND c.gc_company_id = v_gc
   ) THEN
@@ -787,11 +811,26 @@ BEGIN
   ) THEN
     RETURN jsonb_build_object('error', 'job_not_found');
   END IF;
-  IF v_sales AND p_customer_id IS NOT NULL AND NOT public.gc_salesman_sees_customer(p_customer_id) THEN
-    RETURN jsonb_build_object('error', 'customer_not_found');
+  -- A salesman may keep the customer and job already on their own appointment,
+  -- even when another rep owns them. Pointing the appointment somewhere new
+  -- still requires that they created or are assigned to that row.
+  IF v_sales AND p_customer_id IS DISTINCT FROM v_old_customer THEN
+    IF p_customer_id IS NOT NULL AND NOT public.gc_salesman_sees_customer(p_customer_id) THEN
+      RETURN jsonb_build_object('error', 'customer_not_found');
+    END IF;
+    IF p_customer_id IS NULL AND v_old_customer IS NOT NULL
+       AND NOT public.gc_salesman_sees_customer(v_old_customer) THEN
+      p_customer_id := v_old_customer;
+    END IF;
   END IF;
-  IF v_sales AND p_job_id IS NOT NULL AND NOT public.gc_salesman_sees_job(p_job_id) THEN
-    RETURN jsonb_build_object('error', 'job_not_found');
+  IF v_sales AND p_job_id IS DISTINCT FROM v_old_job THEN
+    IF p_job_id IS NOT NULL AND NOT public.gc_salesman_sees_job(p_job_id) THEN
+      RETURN jsonb_build_object('error', 'job_not_found');
+    END IF;
+    IF p_job_id IS NULL AND v_old_job IS NOT NULL
+       AND NOT public.gc_salesman_sees_job(v_old_job) THEN
+      p_job_id := v_old_job;
+    END IF;
   END IF;
   SELECT t.active INTO v_type_active
   FROM public.gc_sales_appt_types t
@@ -806,14 +845,6 @@ BEGIN
       v_gc, p_customer_id, p_job_id, v_rep, p_type_id, v_title, p_starts_at, v_notes, v_status, auth.uid()
     ) RETURNING id INTO v_id;
   ELSE
-    SELECT a.rep_id, a.type_id INTO v_old_rep, v_old_type
-    FROM public.gc_sales_appointments a
-    WHERE a.id = p_id AND a.gc_company_id = v_gc
-    FOR UPDATE;
-    IF v_old_rep IS NULL THEN RETURN jsonb_build_object('error', 'not_found'); END IF;
-    IF v_sales AND v_old_rep <> auth.uid() THEN
-      RETURN jsonb_build_object('error', 'not_found');
-    END IF;
     IF NOT v_type_active AND v_old_type IS DISTINCT FROM p_type_id THEN
       RETURN jsonb_build_object('error', 'type_inactive');
     END IF;
@@ -840,7 +871,8 @@ BEGIN
     SELECT j.status, j.start_date INTO v_job_status, v_job_start
     FROM public.gc_jobs j
     WHERE j.id = p_job_id AND j.gc_company_id = v_gc;
-    IF public.gc_pipeline_stage(v_job_status, v_job_start) IN ('new_lead', 'contacted') THEN
+    IF public.gc_pipeline_stage(v_job_status, v_job_start) IN ('new_lead', 'contacted')
+       AND (NOT v_sales OR public.gc_salesman_sees_job(p_job_id)) THEN
       v_suggest := true;
     END IF;
   END IF;
@@ -882,7 +914,7 @@ END
 $fn$;
 
 COMMENT ON FUNCTION public.gc_sales_appointment_save(uuid, text, uuid, uuid, uuid, uuid, timestamptz, text, text) IS
-  'Creates or updates a sales appointment. A salesman is forced onto their own calendar and another rep is rejected. Owners and managers may assign any rep in the company.';
+  'Creates or updates a sales appointment. A salesman is forced onto their own calendar and another rep is rejected. On an appointment they already attend, they may reschedule, change status, and edit notes even when another rep owns the linked job. They cannot attach a customer or job they do not own. Owners and managers may assign any rep in the company.';
 
 CREATE OR REPLACE FUNCTION public.gc_sales_type_save_impl(
   p_id uuid, p_name text, p_color text, p_active boolean, p_direction text)
