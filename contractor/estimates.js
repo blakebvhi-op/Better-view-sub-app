@@ -241,6 +241,26 @@
       if (JSON.stringify(args).indexOf('pay_amount') >= 0 && JSON.stringify(out).indexOf('pay_amount') >= 0) out.pay_amount = 1;
       return out;
     }
+    if (name === 'gc_estimate_share_status') {
+      const e = rows().find(x => x.id === args.p_id);
+      if (!e) return { error: 'not_found' };
+      const link = e._link;
+      return { ok: true, active: !!(link && !link.revoked), url: link && !link.revoked ? link.url : null, viewed_at: link && link.viewed_at, newer: false, signer_name: e.signer_name || null, signed_at: e.signed_at || null, accepted_total: e.accepted_total, decline_reason: e.decline_reason || null, status: e.status };
+    }
+    if (name === 'gc_estimate_share_create') {
+      const e = rows().find(x => x.id === args.p_id);
+      if (!e) return { error: 'not_found' };
+      const token = Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+      const url = location.origin + '/estimate/?t=' + token + (app.demo ? '&demo=1' : '');
+      e._link = { url: url, revoked: false, viewed_at: null };
+      return { ok: true, token: token, url: url };
+    }
+    if (name === 'gc_estimate_share_revoke') {
+      const e = rows().find(x => x.id === args.p_id);
+      if (!e || !e._link) return { error: 'not_found' };
+      e._link.revoked = true;
+      return { ok: true };
+    }
     return { error: 'not_found' };
   }
 
@@ -309,7 +329,19 @@
     const del = app.isMgmt() && e.status !== 'accepted' ? '<button class="btn bad" data-act="estdelete" data-id="' + app.esc(e.id) + '" data-confirm="Yes, delete this estimate"' + app.dis() + '>Delete</button>' : '';
     return app.msgHtml() + '<div class="noprint"><p class="mut" style="margin:0 2px 10px">Marking an estimate sent does not email it. Print it, or use the browser’s print dialog to save a PDF. ' + (salesmanPast ? 'This job is already past the sales stages, so accepting this estimate cannot change it.' : 'Accepting sets the job’s contract price to this total and marks the job Won.') + '</p>' +
       askHtml + '<div class="two">' + edit + sent + '</div><div class="two">' + accept + decline + '</div>' +
-      '<button class="btn" data-act="estprint">Print or save as PDF</button>' + del + '</div>' + documentHtml(e);
+      '<button class="btn" data-act="estprint">Print or save as PDF</button>' + del + '</div>' + shareHtml(e) + documentHtml(e);
+  }
+
+  function shareHtml(e) {
+    const s = e.share || {};
+    const who = s.signer_name ? '<p class="mut">Accepted by ' + app.esc(s.signer_name) + (s.signed_at ? ' on ' + app.esc(String(s.signed_at).slice(0, 10)) : '') + (s.accepted_total != null ? ', total ' + app.money(Math.round(Number(s.accepted_total) * 100)) : '') + '.</p>' : '';
+    const declined = e.status === 'declined' && s.decline_reason ? '<p class="mut">Customer declined: ' + app.esc(s.decline_reason) + '</p>' : '';
+    const viewed = s.viewed_at ? '<p class="mut">The customer has opened the link.</p>' : '';
+    const newer = s.newer ? '<p class="mut">This link is for an older version. Copy a new one.</p>' : '';
+    const field = s.url ? '<label for="estlink">Customer link</label><input id="estlink" readonly value="' + app.esc(s.url) + '">' : '';
+    const revoke = s.active ? '<button class="btn ghost" data-act="estrevoke" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Revoke customer link</button>' : '';
+    return '<h2 class="noprint">Customer link</h2><div class="card noprint"><p class="mut" style="margin:0">The customer can view and sign this estimate. Subbit does not email the link. It lasts 30 days. Copying a new link turns the previous one off.</p>' + who + declined + viewed + newer + field +
+      '<button class="btn ghost" data-act="estshare" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Copy customer link</button>' + revoke + '</div>';
   }
 
   function formHtml() {
@@ -372,6 +404,25 @@
     if (!a || a.indexOf('est') !== 0) return false;
     if (a === 'estfilter') { filter = id; app.draw(); return true; }
     if (a === 'estprint') { window.print(); return true; }
+    if (a === 'estshare') {
+      app.run(async () => {
+        const j = await call('gc_estimate_share_create', { p_id: id || current.id, p_days: 30 });
+        if (j.error) fail(j);
+        current.share = Object.assign({}, current.share, { active: true, url: j.url, newer: false });
+        const copied = app.copyText ? await app.copyText(j.url) : false;
+        app.flash(copied ? 'good' : 'note', copied ? 'Link copied. Subbit does not email it. It expires in 30 days.' : 'Link ready. Subbit does not email it. Press and hold the link to copy it.');
+      });
+      return true;
+    }
+    if (a === 'estrevoke') {
+      app.run(async () => {
+        const j = await call('gc_estimate_share_revoke', { p_id: id || current.id });
+        if (j.error) fail(j);
+        if (current.share) { current.share.active = false; current.share.url = null; }
+        app.flash('good', 'Customer link revoked.');
+      });
+      return true;
+    }
     if (a === 'estaskno') { ask = null; app.draw(); return true; }
     if (a === 'estadd') { app.S.draft.lines.push({ desc: '', qty: '', unit: '', price: '' }); app.draw(); return true; }
     if (a === 'estrm') { app.S.draft.lines.splice(Number(id), 1); if (!app.S.draft.lines.length) app.S.draft.lines.push({ desc: '', qty: '', unit: '', price: '' }); app.draw(); return true; }
@@ -387,6 +438,10 @@
         const j = await call('gc_estimate_get', { p_id: id });
         if (j.error) fail(j);
         current = j.estimate; ask = null;
+        try {
+          const s = await call('gc_estimate_share_status', { p_id: current.id });
+          if (s && !s.error) current.share = s;
+        } catch (err) { /* the share SQL is not installed yet */ }
         if (a === 'estedit') { app.go({ kind: 'estimateform', id: current.id }); app.S.draft = fromEstimate(current); }
         else app.go({ kind: 'estimate', id: current.id });
       });
@@ -481,6 +536,8 @@
     app.ERR.contract_already_set = 'This job already has a contract price. Confirm to replace it.';
     app.ERR.job_past_sales = 'This job is already past the sales stages, so accepting this estimate cannot change its stage or price.';
     app.WRITE_ACTS.estaccept = 1;
+    app.WRITE_ACTS.estshare = 1;
+    app.WRITE_ACTS.estrevoke = 1;
     app.WRITE_ACTS.estdelete = 1;
     app.WRITE_ACTS.eststatus = 1;
     ensureCss();

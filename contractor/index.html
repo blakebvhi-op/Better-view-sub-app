@@ -1962,6 +1962,7 @@ if (window.SubbitEstimates) SubbitEstimates.bind({
   reload: () => api.loadData(),
   draw: () => render(),
   logoSrc: path => path ? photoUrl({ path }) : '',
+  copyText: copyText,
   demoJobs: () => (typeof demoDb !== 'undefined' ? demoDb.jobs : []),
   patchJob: (id, total) => {
     const touch = list => (list || []).forEach(j => { if (j.id === id) { j.contract_amount = total; j.status = 'approved'; } });

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16233b">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Estimate</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<style>
+:root{--ink:#16233b;--steel:#5d6975;--line:#e1e5ea;--mist:#eef1f4;--paper:#fff;--link:#24508f;--amber:#f2a93b;--bad:#b8322a;--bad-soft:#fbe7e5}
+*{box-sizing:border-box}
+html,body{margin:0;background:#eef1f4;color:#16233b}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.head{background:#16233b;color:#fff;border-radius:16px 16px 0 0;padding:20px}
+.head b{display:block;font-size:22px}
+.bar{height:6px;background:#f2a93b}
+.sheet{background:#fff;border-radius:0 0 16px 16px;padding:16px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 0;border-bottom:1px dashed #ccd2d9;vertical-align:top}
+th{font-size:12px;color:#5d6975}
+.n{text-align:right;white-space:nowrap}
+.total{display:flex;justify-content:space-between;background:#f2a93b;color:#16233b;border-radius:10px;padding:12px;font-weight:700;margin-top:12px}
+.note{margin-top:16px;white-space:pre-wrap}
+.banner{background:#fbf0d9;color:#8a5a0b;border-radius:12px;padding:12px;margin:12px 0}
+.ok{background:#16233b;color:#fff;border-radius:12px;padding:12px;margin:12px 0}
+button,input{font:inherit;color:inherit}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;margin-top:12px;background:#f2a93b;color:#16233b;font-weight:700;cursor:pointer}
+.btn.ghost{background:#dbe3f1;color:#24508f}
+.btn.bad{background:#fbe7e5;color:#b8322a}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+input[type=text],textarea{width:100%;border:1px solid #e1e5ea;border-radius:12px;padding:12px;background:#fff}
+canvas{display:block;width:100%;height:140px;border:1px dashed #ccd2d9;border-radius:12px;background:#fff;touch-action:none}
+a{color:#24508f}
+.row{display:flex;gap:8px}.row>*{flex:1}
+@media print{.noprint{display:none!important}body{background:#fff}.wrap{max-width:none;padding:0}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">Loading…</div>
+<script>
+(function () {
+  var SB_URL = 'https://uirtgwirsaddtolzahjx.supabase.co';
+  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpcnRnd2lyc2FkZHRvbHphaGp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MzY5MDcsImV4cCI6MjExMTIxMjkwN30.JaLclDcIKkuzdtSpI8sBRmnx5nSbP_tuem2lUfj8XH4';
+  var q = new URLSearchParams(location.search);
+  var token = q.get('t') || '';
+  var demo = /(?:^|&)demo=1(?:&|$)/.test(location.search.replace('?', '&'));
+  var state = null;
+
+  function money(n) {
+    var v = Number(n);
+    if (!isFinite(v)) return '';
+    return v.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function demoDoc(kind) {
+    var base = {
+      ok: true, company_name: 'Demo General Contracting', logo_path: '',
+      customer_name: 'Test Property Group', number: 'EST-0002',
+      notes: 'Work as described. This link is not emailed.',
+      subtotal: 1840, tax_percent: null, tax_amount: 0, discount_amount: null, total: 1840,
+      lines: [
+        { description: 'Vented soffit', qty: 60, unit: 'lf', unit_price: 12, line_total: 720 },
+        { description: 'Fascia wrap', qty: 140, unit: 'lf', unit_price: 8, line_total: 1120 }
+      ],
+      status: 'sent', can_sign: true, newer: false
+    };
+    if (kind === 'old') return Object.assign({}, base, { newer: true, can_sign: false, number: 'EST-0001' });
+    if (kind === 'done') return Object.assign({}, base, { status: 'accepted', can_sign: false, signer_name: 'Pat Example', signed_at: '2026-12-01T15:00:00Z', accepted_total: 1840 });
+    return base;
+  }
+  function loadDemo() {
+    if (token === 'DEMOOLD') return demoDoc('old');
+    if (token === 'DEMODONE') return demoDoc('done');
+    var key = 'est-demo-' + token;
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+    if (saved) return saved;
+    return demoDoc(token === 'DEMODECLINE' ? 'decline' : 'open');
+  }
+  function saveDemo(doc) {
+    try { sessionStorage.setItem('est-demo-' + token, JSON.stringify(doc)); } catch (e) {}
+  }
+  function rpc(name, body) {
+    return fetch(SB_URL + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); });
+  }
+  function draw(doc) {
+    state = doc;
+    var lines = (doc.lines || []).map(function (l) {
+      return '<tr><td>' + esc(l.description) + '</td><td class="n">' + esc(l.qty) + (l.unit ? ' ' + esc(l.unit) : '') + '</td><td class="n">' + money(l.line_total) + '</td></tr>';
+    }).join('');
+    var banner = doc.newer ? '<div class="banner">This link is for an older version. Ask the company for a new link. This one cannot be signed.</div>' : '';
+    var done = '';
+    if (doc.status === 'accepted') done = '<div class="ok">Accepted on ' + esc(String(doc.signed_at || '').slice(0, 10)) + ' by ' + esc(doc.signer_name || 'the customer') + '.</div>';
+    if (doc.status === 'declined') done = '<div class="banner">Declined' + (doc.decline_reason ? ': ' + esc(doc.decline_reason) : '') + '.</div>';
+    var sign = doc.can_sign ? '<div class="noprint"><label for="nm">Full name</label><input id="nm" type="text" autocomplete="name" placeholder="First and last name"><label for="pad">Signature, if you want to draw one</label><canvas id="pad" width="640" height="280"></canvas><button type="button" class="btn ghost" id="clear">Clear signature</button><label><input id="agree" type="checkbox"> I agree to this estimate</label><button class="btn" id="accept">Accept and sign</button><label for="why">Or decline, and say why if you want</label><textarea id="why" maxlength="2000"></textarea><button class="btn bad" id="decline">Decline</button></div>' : '';
+    document.title = (doc.number || 'Estimate') + (doc.company_name ? ' · ' + doc.company_name : '');
+    document.getElementById('app').innerHTML =
+      '<article><div class="head"><b>' + esc(doc.company_name || 'Estimate') + '</b><div>' + esc(doc.number || '') + '</div></div><div class="bar"></div><div class="sheet">' +
+      banner + done +
+      '<p><span style="color:#5d6975">Prepared for</span><br><b>' + esc(doc.customer_name || 'Customer') + '</b></p>' +
+      '<table><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Amount</th></tr></thead><tbody>' + lines + '</tbody></table>' +
+      '<div class="total"><span>Total</span><span>' + money(doc.total) + '</span></div>' +
+      (doc.notes ? '<div class="note">' + esc(doc.notes) + '</div>' : '') +
+      '<button class="btn ghost noprint" id="print">Print</button>' + sign +
+      '</div></article>';
+    var print = document.getElementById('print');
+    if (print) print.onclick = function () { window.print(); };
+    wire(doc);
+  }
+  function wire(doc) {
+    var pad = document.getElementById('pad');
+    if (!pad) return;
+    var ctx = pad.getContext('2d');
+    ctx.strokeStyle = '#16233b';
+    ctx.lineWidth = 2;
+    var drawing = false;
+    function pos(ev) {
+      var r = pad.getBoundingClientRect();
+      var src = ev.touches ? ev.touches[0] : ev;
+      return { x: (src.clientX - r.left) * (pad.width / r.width), y: (src.clientY - r.top) * (pad.height / r.height) };
+    }
+    function start(ev) { drawing = true; var p = pos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); ev.preventDefault(); }
+    function move(ev) { if (!drawing) return; var p = pos(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); ev.preventDefault(); }
+    pad.addEventListener('mousedown', start);
+    pad.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', function () { drawing = false; });
+    pad.addEventListener('touchstart', start, { passive: false });
+    pad.addEventListener('touchmove', move, { passive: false });
+    pad.addEventListener('touchend', function () { drawing = false; });
+    document.getElementById('clear').onclick = function () { ctx.clearRect(0, 0, pad.width, pad.height); };
+    document.getElementById('accept').onclick = function () { submit(true, pad); };
+    document.getElementById('decline').onclick = function () { submit(false, pad); };
+  }
+  function blank(pad) {
+    var ctx = pad.getContext('2d');
+    var data = ctx.getImageData(0, 0, pad.width, pad.height).data;
+    for (var i = 3; i < data.length; i += 4) if (data[i] !== 0) return false;
+    return true;
+  }
+  function submit(accept, pad) {
+    var name = (document.getElementById('nm').value || '').trim();
+    var agree = document.getElementById('agree').checked;
+    var sig = blank(pad) ? '' : pad.toDataURL('image/png');
+    var reason = (document.getElementById('why').value || '').trim();
+    if (accept) {
+      if (!/\S\s+\S/.test(name)) { alert('Enter your first and last name.'); return; }
+      if (!agree) { alert('Check “I agree” to accept.'); return; }
+    }
+    if (demo) {
+      var next = Object.assign({}, state);
+      if (accept) {
+        next.status = 'accepted'; next.can_sign = false; next.signer_name = name; next.signed_at = new Date().toISOString(); next.accepted_total = next.total; next.signature_data = sig;
+      } else {
+        next.status = 'declined'; next.can_sign = false; next.decline_reason = reason; next.declined_at = new Date().toISOString();
+      }
+      saveDemo(next);
+      draw(next);
+      return;
+    }
+    var call = accept
+      ? rpc('gc_estimate_public_accept', { p_token: token, p_name: name, p_signature: sig, p_agree: agree })
+      : rpc('gc_estimate_public_decline', { p_token: token, p_reason: reason });
+    call.then(function (j) {
+      if (j && j.error) { alert(j.error === 'newer_version' ? 'This link is for an older version.' : 'That could not be saved.'); return; }
+      draw(j);
+    }).catch(function () { alert('No connection. Try again.'); });
+  }
+  function start() {
+    if (!token) { document.getElementById('app').textContent = 'This link is missing its code.'; return; }
+    if (demo) { draw(loadDemo()); return; }
+    rpc('gc_estimate_public_open', { p_token: token }).then(function (j) {
+      if (!j || j.error) {
+        var msg = j && j.error === 'expired' ? 'This link has expired.' : j && j.error === 'revoked' ? 'This link was turned off.' : 'This link is not valid.';
+        document.getElementById('app').textContent = msg;
+        return;
+      }
+      draw(j);
+    }).catch(function () { document.getElementById('app').textContent = 'No connection. Try again.'; });
+  }
+  start();
+})();
+</script>
+</body>
+</html>
