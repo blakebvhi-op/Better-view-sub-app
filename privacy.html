@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#16233b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; base-uri 'none'; form-action 'none'">
+<script src="/ga.js" defer></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&display=swap">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -40,7 +41,7 @@ footer a{margin-right:16px}
 </div></div>
 <main><div class="wrap">
 
-<div class="plain"><p><b>The short version:</b> Subbit stores the business information you type into it, including messages between connected companies, so the app can work. We do not sell it, we do not show ads, and we do not use tracking or analytics cookies.</p></div>
+<div class="plain"><p><b>The short version:</b> Subbit stores the business information you type into it, including messages between connected companies, so the app can work. We do not sell it and we do not show ads.</p></div>
 
 <h2>Who we are</h2>
 <p>Subbit is a product of Sola Scriptura LLC, a Wisconsin limited liability company ("we", "us"). This policy covers the Subbit website and the subcontractor and contractor apps at subbitcrm.com. Questions go to <a href="mailto:support@subbitcrm.com">support@subbitcrm.com</a>.</p>
@@ -83,7 +84,8 @@ footer a{margin-right:16px}
 <p>A message can include up to 10 photos. Message photos are stored in Supabase, in a public bucket named wo-photos, inside a msg folder. They are not protected by a password. Anyone who has the exact link can open one. Do not send a photo that shows anything you need to keep private.</p>
 
 <h2>Cookies and storage on your device</h2>
-<p>Subbit does not use advertising or analytics cookies. The app keeps you signed in by saving a login token in your browser's storage on your own device, and remembers a few settings there, such as your last export format. Signing out removes the login token.</p>
+<p>The site uses Google Analytics to understand visits (<a href="https://policies.google.com/privacy">Google's privacy policy</a>).</p>
+<p>The app keeps you signed in by saving a login token in your browser's storage on your own device, and remembers a few settings there, such as your last export format. Signing out removes the login token.</p>
 
 <h2>How long we keep it</h2>
 <p>We keep your information for as long as your account is open. If you ask us to delete your account, we will delete your company's records within 30 days, except anything we are required by law to keep.</p>
