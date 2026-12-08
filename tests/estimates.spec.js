@@ -50,13 +50,33 @@ test('a job already in production is not pulled back to Won', async ({ page }) =
   await signIn(page);
   await page.getByRole('button', { name: 'Estimates' }).click();
   await page.getByRole('button', { name: /EST-0003/ }).click();
-  await page.getByRole('button', { name: 'Accept' }).click();
+  await expect(page.getByRole('button', { name: 'Accept' })).toHaveCount(0);
   await expect(page.getByText('already past the sales stages')).toBeVisible();
+  await expect(page.getByText('marks the job Won')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Yes, record it' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Jobs' }).click();
   await page.getByRole('button', { name: /Already in production/ }).click();
   await expect(page.getByText('In progress', { exact: true })).toBeVisible();
   await expect(page.getByText('$500', { exact: true })).toBeVisible();
+});
+
+test('owner can record an estimate on a past-sales job without moving it', async ({ page }) => {
+  await page.goto('/contractor/?demo=1');
+  await signIn(page);
+  await page.getByRole('button', { name: 'Estimates' }).click();
+  await page.getByRole('button', { name: /EST-0003/ }).click();
+  await expect(page.getByRole('button', { name: 'Accept' })).toBeVisible();
+  await expect(page.getByText('marks the job Won')).toBeVisible();
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await expect(page.getByText('Record it as accepted?')).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, record it' }).click();
+  await expect(page.getByText('The job stage and price were left as they are.')).toBeVisible();
+  await page.getByRole('button', { name: 'Jobs' }).click();
+  await page.getByRole('button', { name: /Already in production/ }).click();
+  await expect(page.locator('.pill').filter({ hasText: /^In progress$/ })).toBeVisible();
+  await expect(page.locator('.card', { hasText: 'Contract' }).getByText('$500', { exact: true })).toBeVisible();
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(wide).toBeLessThanOrEqual(1);
 });
 
 test('salesman accepts only their estimate and replaces the contract price after asking', async ({ page }) => {
@@ -77,8 +97,6 @@ test('salesman accepts only their estimate and replaces the contract price after
   await page.getByRole('button', { name: 'Jobs' }).click();
   await page.getByRole('button', { name: /Soffit and fascia/ }).click();
   await expect(page.getByText('$1,840', { exact: true })).toBeVisible();
-  // #16 labels the stored status approved as Won. #17's pipeline uses the same word.
-  // Either label keeps this check green on this branch alone and after that merge.
-  await expect(page.getByText('Won', { exact: true }).or(page.getByText('Approved', { exact: true }))).toBeVisible();
+  await expect(page.locator('.pill').filter({ hasText: /^Won$/ })).toBeVisible();
   await expect(page.getByText('Subcontractor pay', { exact: true })).toHaveCount(0);
 });
