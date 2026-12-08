@@ -11,6 +11,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
 <script src="/ga.js" defer></script>
+<script src="estimates.js"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
@@ -487,7 +488,7 @@ function remember() {
       v: 1, userId, savedAt: new Date().toISOString(),
       me: S.me, company: S.company, billing: S.billing,
       subs: S.subs, orders: S.orders, customers: S.customers, jobs: S.jobs,
-      threads: S.threads, msgOff: !!S.msgOff, team: S.team, invites: S.invites
+      threads: S.threads, msgOff: !!S.msgOff, team: S.team, invites: S.invites, estimates: S.estimates
     }));
   } catch (_) {}
 }
@@ -498,6 +499,7 @@ function applyCache(snap) {
   S.customers = Array.isArray(snap.customers) ? snap.customers : []; S.jobs = Array.isArray(snap.jobs) ? snap.jobs : [];
   S.threads = Array.isArray(snap.threads) ? snap.threads : []; S.msgOff = !!snap.msgOff;
   S.team = Array.isArray(snap.team) ? snap.team : []; S.invites = Array.isArray(snap.invites) ? snap.invites : [];
+  S.estimates = Array.isArray(snap.estimates) ? snap.estimates : [];
 }
 function showOfflineBoot() {
   S.offline = true;
@@ -576,7 +578,7 @@ const live = {
       throw e;
     }
   },
-  async loadData() { const [r] = await Promise.all([sb.rpc('gc_data'), live.loadThreads(), live.loadTeam()]); S.subs = r.subs || []; S.orders = r.work_orders || []; S.customers = r.customers || []; S.jobs = r.jobs || []; remember(); },
+  async loadData() { const [r] = await Promise.all([sb.rpc('gc_data'), live.loadThreads(), live.loadTeam(), window.SubbitEstimates ? window.SubbitEstimates.load() : null]); S.subs = r.subs || []; S.orders = r.work_orders || []; S.customers = r.customers || []; S.jobs = r.jobs || []; remember(); },
   async peekInvite(code) {
     const r = await netFetch(SB_URL + '/rest/v1/rpc/gc_team_invite_peek', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
     const j = await r.json().catch(() => ({}));
@@ -670,7 +672,8 @@ const demoDb = {
   jobs: [
     { id: 'j-1', customer_id: 'cu-1', title: 'Siding and gutters', address: '123 Sample St, Anytown, WI', description: 'Remove aluminum siding, install D4 vinyl on all four elevations. New 5" gutters to follow.', notes: 'Deposit received.', contract_amount: 18500, start_date: day(4), end_date: day(8), status: 'open', photos: [{ url: swatch('Front before', '#64748b'), caption: '' }], checklist: [{ text: 'Order siding', done: true }, { text: 'Pull permit', done: true }, { text: 'Schedule dumpster', done: false }], created_by: 'demo', assigned_to: 'demo' },
     { id: 'j-2', customer_id: 'cu-2', title: 'Gutter replacement', address: '456 Example Ave, Anytown, WI', description: 'Replace all gutters and downspouts.', notes: '', contract_amount: 2900, start_date: day(7), end_date: day(7), status: 'open', photos: [], checklist: [], created_by: 'demo', assigned_to: 'demo' },
-    { id: 'j-3', customer_id: 'cu-3', title: 'Soffit and fascia', address: '12 Test Ct, Anytown, WI', description: 'Wrap fascia, vented soffit on the front elevation.', notes: '', contract_amount: 2400, start_date: day(-6), end_date: day(-5), status: 'in_progress', photos: [], checklist: [{ text: 'Final walkthrough with owner', done: false }], created_by: 'demo-sales', assigned_to: 'demo-sales' },
+    { id: 'j-3', customer_id: 'cu-3', title: 'Soffit and fascia', address: '12 Test Ct, Anytown, WI', description: 'Wrap fascia, vented soffit on the front elevation.', notes: '', contract_amount: 2400, start_date: day(-6), end_date: day(-5), status: 'open', photos: [], checklist: [{ text: 'Final walkthrough with owner', done: false }], created_by: 'demo-sales', assigned_to: 'demo-sales' },
+    { id: 'j-6', customer_id: 'cu-3', title: 'Already in production', address: '12 Test Ct, Anytown, WI', description: 'Work is already underway.', notes: '', contract_amount: 500, start_date: day(1), end_date: day(2), status: 'in_progress', photos: [], checklist: [], created_by: 'demo-sales', assigned_to: 'demo-sales' },
     { id: 'j-4', customer_id: 'cu-2', title: 'Gutter guards, rear', address: '789 Placeholder Rd, Anytown, WI', description: '', notes: '', contract_amount: 900, start_date: day(-15), end_date: day(-15), status: 'complete', photos: [], checklist: [], created_by: 'demo', assigned_to: 'demo' },
     { id: 'j-5', customer_id: 'cu-1', title: 'Window wrap, front', address: '123 Sample St, Anytown, WI', description: 'Wrap 17 front windows in coil.', notes: 'Waiting on color choice.', contract_amount: null, start_date: null, end_date: null, status: 'open', photos: [], checklist: [], created_by: 'demo', assigned_to: 'demo' }
   ],
@@ -742,6 +745,7 @@ const demo = {
     S.invites = isMgmt() ? demoDb.invites.map(i => ({ ...i })) : [];
     S.seats = demoDb.team.length + demoDb.invites.length;
     await demo.loadThreads();
+    if (window.SubbitEstimates) await window.SubbitEstimates.load();
   },
   async loadThreads() {
     const rows = Object.keys(demoDb.chats).map(k => { const [cid, wo] = k.split('|'), ms = demoDb.chats[k], last = ms[ms.length - 1], s = demoDb.subs.find(x => x.contractor_id === cid) || {};
@@ -865,7 +869,7 @@ const toReview = () => S.orders.filter(o => o.pay_request && o.pay_request.statu
 const declined = () => S.orders.filter(o => o.status === 'declined');
 // ---- phase 2: customers and jobs ----
 const moneyShort = c => c % 100 === 0 ? (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }) : money(c);   // whole dollars drop the .00 so three figures fit on a phone
-const JOB_LABEL = { unscheduled: 'Not scheduled', scheduled: 'Scheduled', in_progress: 'In progress', approved: 'Approved', sent_to_production: 'Sent to production', complete: 'Complete', cancelled: 'Cancelled' };
+const JOB_LABEL = { unscheduled: 'Not scheduled', scheduled: 'Scheduled', in_progress: 'In progress', approved: 'Won', estimate_sent: 'Estimate sent', sent_to_production: 'Sent to production', complete: 'Complete', cancelled: 'Cancelled' };
 const JOB_PILL = { unscheduled: 's-sent', scheduled: 's-neutral', in_progress: 's-accepted', approved: 's-accepted', sent_to_production: 's-neutral', complete: 's-complete', cancelled: 's-cancelled' };
 const jobState = j => j.status === 'open' ? (j.start_date ? 'scheduled' : 'unscheduled') : j.status;
 const jobActive = j => j.status === 'open' || j.status === 'in_progress' || j.status === 'approved' || j.status === 'sent_to_production';
@@ -902,7 +906,14 @@ const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => 
 const logoUrl = () => S.company && S.company.logo_path ? photoUrl({ path: S.company.logo_path }) : '';
 const subBadge = s => s && s.logo_path ? '<img class="sublogo" src="' + esc(photoUrl({ path: s.logo_path })) + '" alt="">' : '<div class="mono" aria-hidden="true">' + esc(initials(s && s.name)) + '</div>';
 const ALL_TABS = [['jobs', ICON.jobs, 'Jobs'], ['schedule', ICON.schedule, 'Schedule'], ['customers', ICON.customers, 'Customers'], ['subs', ICON.subs, 'Subcontractors'], ['account', ICON.account, 'Account']];
-const tabs = () => isSales() ? ALL_TABS.filter(t => t[0] !== 'subs') : ALL_TABS;
+function tabs() {
+  const base = isSales() ? ALL_TABS.filter(t => t[0] !== 'subs') : ALL_TABS.slice();
+  if (window.SubbitEstimates) {
+    const at = base.findIndex(t => t[0] === 'jobs');
+    base.splice(at + 1, 0, window.SubbitEstimates.tab());
+  }
+  return base;
+}
 const INVITE_TEXT = () => 'I send work orders through Subbit. Create your account at ' + SUB_APP_URL + ' then go to Contractors, tap "Connect with a code" and enter my code' + (S.myCode ? ': ' + prettyCode(S.myCode) : ' (ask me for it)') + '. After that I can send you jobs and we can message in the app.';
 
 /* ---------- views ---------- */
@@ -1289,6 +1300,7 @@ function viewJobPage() {
   return msgHtml() + '<div class="card"><div class="row"><div><div class="title" style="font-size:20px">' + esc(j.title) + '</div>' + (j.address ? '<div>' + mapLink(j.address) + '</div>' : '') + '<div class="mut">' + esc(jobDates(j)) + '</div></div>' + pill(JOB_PILL[st], JOB_LABEL[st] || st) + '</div>' + acts + '</div>' +
     (c ? '<button class="card" data-act="opencustomer" data-id="' + esc(c.id) + '"><div class="row" style="align-items:center"><div class="who"><div class="mono" aria-hidden="true">' + esc(initials(c.name)) + '</div><div><span class="mut">Customer</span><div class="title">' + esc(c.name) + '</div><div class="mut">' + esc(c.phone || c.email || '') + '</div></div></div>' + ICON.chev + '</div></button>' : '') +
     repPicker('job', j) + moneyRow +
+    (window.SubbitEstimates ? window.SubbitEstimates.jobSection(j.id) : '') +
     (j.description ? '<h2>Description</h2><div class="card pre">' + esc(j.description) + '</div>' : '') +
     '<h2>Subcontractor work orders</h2>' + (os.length ? os.map(orderCard).join('') : '<div class="mut" style="padding:0 2px 6px">Nothing sent to a subcontractor for this job yet.</div>') +
     (!isSales() && jobActive(j) ? '<button class="btn ghost" style="margin:0 0 4px" data-act="neworder" data-job="' + esc(j.id) + '">+ Send work to a subcontractor</button>' : '') +
@@ -1388,8 +1400,9 @@ function render() {
     else if (e && e.kind === 'link') { title = 'Connect a subcontractor'; body = viewLink(); }
     else if (e && e.kind === 'plan') { title = 'Subscription'; body = viewPlan(); }
     else if (e && e.kind === 'invoice' && o) { title = 'Invoice ' + ((o.pay_request || {}).invoice_number || ''); body = viewInvoice(o); }
+    else if (window.SubbitEstimates && (e && (e.kind === 'estimate' || e.kind === 'estimateform'))) { const s = window.SubbitEstimates.screen(e); title = s.title; body = s.body; }
     else if (o) { title = 'Work order'; body = viewOrder(o); }
-    else { if (!tabs().some(t => t[0] === S.tab)) S.tab = 'jobs'; title = tabs().find(t => t[0] === S.tab)[2]; body = S.tab === 'jobs' ? viewJobsTab() : S.tab === 'schedule' ? viewSchedule() : S.tab === 'customers' ? viewCustomersTab() : S.tab === 'account' ? viewAccount() : viewSubsTab(); }
+    else { if (!tabs().some(t => t[0] === S.tab)) S.tab = 'jobs'; title = tabs().find(t => t[0] === S.tab)[2]; body = S.tab === 'estimates' && window.SubbitEstimates ? window.SubbitEstimates.list() : S.tab === 'jobs' ? viewJobsTab() : S.tab === 'schedule' ? viewSchedule() : S.tab === 'customers' ? viewCustomersTab() : S.tab === 'account' ? viewAccount() : viewSubsTab(); }
     const badge = { subs: toReview().length + declined().length + unreadTotal() };
     h = demoBar() + offlineBanner() + '<header>' + (sub ? '<button class="hbtn" data-act="back" aria-label="Back">' + ICON.back + '</button>' : '') + '<h1>' + esc(title) + '</h1>' + (sub ? '' : '<button class="hbtn" data-act="reload" aria-label="Refresh">' + ICON.refresh + '</button>') + busyBar() + '</header><main>' + (sub ? '' : trialBanner()) + body + '</main>' +
       '<nav aria-label="Sections"><div class="navbrand">' + LOGO('#16233b', '#e8961e', 34) + esc(APP_NAME) + '</div><div class="navtag">' + esc(APP_TAG) + '</div><div class="tabs">' + tabs().map(t => '<button data-act="tab" data-id="' + t[0] + '" class="' + (!sub && S.tab === t[0] ? 'on' : '') + '"' + (!sub && S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '<span>' + t[2] + '</span>' + (badge[t[0]] && !isSales() ? '<em aria-label="' + badge[t[0]] + ' need attention">' + badge[t[0]] + '</em>' : '') + '</button>').join('') + '</div></nav>';
@@ -1664,6 +1677,7 @@ document.addEventListener('submit', ev => {
   else if (kind === 'join') run(async () => { await api.joinTeam(f.code, f.display); S.joinCode = ''; await enter(); }, 'You have joined the company.');
   else if (kind === 'invite') run(async () => { await api.createInvite(f.role); await api.loadData(); }, 'Invite created. Send the link yourself. Subbit does not email it.');
   else if (kind === 'assignrep') run(async () => { await api.assignRep(S.edit && S.edit.kind === 'gjob' ? 'job' : 'customer', S.edit.id, f.user_id); await api.loadData(); }, 'Rep saved.');
+  else if (window.SubbitEstimates && window.SubbitEstimates.onSubmit(kind, f)) return;
   else if (kind === 'forgot') run(async () => { await api.recover(f.email); S.authMode = 'signin'; if (history.state && history.state.sb && AUTH_MODES[history.state.auth]) { histQuiet++; history.back(); } }, 'If that email has an account, a reset link is on its way.');
   else if (kind === 'newpw') run(async () => { await api.setPassword(f.password); await enter(); }, 'Password saved.');
   else if (kind === 'setup1') run(async () => {
@@ -1710,6 +1724,7 @@ document.addEventListener('submit', ev => {
 });
 document.addEventListener('input', ev => {            // typing never redraws the screen; it only updates state
   const t = ev.target;
+  if (window.SubbitEstimates && window.SubbitEstimates.onInput(t)) return;
   if (t.id === 'chattext') { if (S.chat) S.chat.text = t.value; return; }
   if (t.id === 'q') { S.search = t.value; const l = document.getElementById('olist'); if (l) l.innerHTML = orderListHtml(); return; }
   if (t.id === 'jq') { S.jsearch = t.value; const l = document.getElementById('jlist'); if (l) l.innerHTML = jobListHtml(); return; }
@@ -1721,6 +1736,7 @@ document.addEventListener('input', ev => {            // typing never redraws th
 document.addEventListener('change', ev => {
   const t = ev.target, el = t.closest('[data-change]');
   if (!el) {
+    if (window.SubbitEstimates && S.edit && S.edit.kind === 'estimateform' && window.SubbitEstimates.onChange(t)) return;
     if (!S.draft || !t.dataset.d) return;
     S.draft[t.dataset.d] = t.value;
     // picking a customer or a job fills the blanks it can, and never overwrites what was typed
@@ -1756,6 +1772,7 @@ document.addEventListener('click', ev => {
   const curJob = S.edit && S.edit.kind === 'gjob' ? jobById(S.edit.id) : null;
   if (offlineNow() && WRITE_ACTS[a]) { noteOffline(); return; }
   if (chatClick(a, b)) return;
+  if (a && a.indexOf('est') === 0 && window.SubbitEstimates) { window.SubbitEstimates.onClick(a, id, b); return; }
   if (a === 'authmode') {
     if (id === 'signin' && history.state && history.state.sb && AUTH_MODES[history.state.auth]) { S.authMode = 'signin'; S.msg = null; histQuiet++; history.back(); }
     else if (AUTH_MODES[id] && id !== S.authMode) { S.authMode = id; S.msg = null; history.pushState({ sb: 1, n: 0, epoch, auth: id }, '', pageUrl(id)); }
@@ -1811,7 +1828,7 @@ document.addEventListener('click', ev => {
   else if (a === 'cancelinvite') return run(async () => { await api.cancelInvite(id); await api.loadData(); }, 'Invite cancelled.');
   else if (a === 'removemember') return run(async () => { await api.removeMember(id); await api.loadData(); }, 'Removed from the team.');
   else if (a === 'salesmanmsg') return run(async () => { await api.setSalesmanMessages(id === 'on'); await api.loadMe(); }, id === 'on' ? 'Salesmen can read messages on their own jobs.' : 'Salesmen no longer receive job messages.');
-  else if (a === 'signout') { api.signOut(); dropDraft(); setPending(null); Object.assign(S, { view: 'auth', authMode: 'signin', offline: false, detailId: null, edit: null, stack: [], msg: null, me: null, company: null, billing: null, subs: [], orders: [], customers: [], jobs: [], threads: [], chat: null, myCode: null, msgOff: false, search: '', jsearch: '', csearch: '', filter: 'open', jfilter: 'active', tab: 'jobs', subtab: 'subs', calDay: null, form: null, team: [], invites: [], joinCode: '', invite: null }); histRoot('signin'); }
+  else if (a === 'signout') { api.signOut(); dropDraft(); setPending(null); Object.assign(S, { view: 'auth', authMode: 'signin', offline: false, detailId: null, edit: null, stack: [], msg: null, me: null, company: null, billing: null, subs: [], orders: [], customers: [], jobs: [], threads: [], chat: null, myCode: null, msgOff: false, search: '', jsearch: '', csearch: '', filter: 'open', jfilter: 'active', tab: 'jobs', subtab: 'subs', calDay: null, form: null, team: [], invites: [], joinCode: '', invite: null, estimates: [] }); histRoot('signin'); }
   render();
 });
 
@@ -1849,6 +1866,21 @@ window.addEventListener('offline', () => {
   if (DEMO || S.view === 'loading') return;
   S.offline = true;
   if (S.session) { const snap = snapshotFields(); render(); restoreFields(snap); }
+});
+
+if (window.SubbitEstimates) SubbitEstimates.bind({
+  S, esc, money, cents, parseMoney, parseQty, pill, go, back, run, flash, dis, msgHtml, appErr, ERR, WRITE_ACTS,
+  isSales, isMgmt, demo: DEMO,
+  call: (name, args) => sb.req('/rest/v1/rpc/' + name, { method: 'POST', body: args || {} }),
+  reload: () => api.loadData(),
+  draw: () => render(),
+  logoSrc: path => path ? photoUrl({ path }) : '',
+  demoJobs: () => (typeof demoDb !== 'undefined' ? demoDb.jobs : []),
+  patchJob: (id, total) => {
+    const touch = list => (list || []).forEach(j => { if (j.id === id) { j.contract_amount = total; j.status = 'approved'; } });
+    touch(S.jobs);
+    if (typeof demoDb !== 'undefined') touch(demoDb.jobs);
+  }
 });
 
 (async function boot() {
