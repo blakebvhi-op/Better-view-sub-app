@@ -327,6 +327,7 @@ const S = { view: 'loading', authMode: 'signin', setupStep: 1, tab: 'jobs', subt
   customers: [], jobs: [], jfilter: 'active', jsearch: '', csearch: '', cal: { y: TODAY.getFullYear(), m: TODAY.getMonth() }, calDay: null, calMode: 'month', weekStart: null,
   filter: 'open', search: '', session: null, me: null, company: null, billing: null, justPaid: false, subs: [], orders: [],
   joinCode: '', invite: null, team: [], invites: [], seats: null, teamOff: false,
+  schedKind: 'install', salesWeek: null, salesType: 'all', salesRep: 'all', salesSuggest: null,
   msg: null, busy: false, form: null, offline: false };
 
 /* ---------- helpers ---------- */
@@ -373,6 +374,15 @@ const ERR = {
   cannot_change_self: 'You cannot change your own role or remove yourself.',
   display_name_required: 'Enter your name.',
   job_not_approved: 'Only an approved job can be sent to production.',
+  rep_not_allowed: 'You can only book appointments on your own calendar.',
+  lost_reason_required: 'Choose why the job was lost.',
+  production_manager_only: 'An owner or manager moves production stages.',
+  owner_only: 'Only the owner can change appointment types.',
+  type_inactive: 'That appointment type is no longer used for new appointments.',
+  stage_invalid: 'That stage is not available.',
+  type_name_required: 'Name the appointment type.',
+  type_name_taken: 'That appointment type already exists.',
+  type_color_invalid: 'Choose a color like #24508f.',
   company_name_required: 'Enter your company name.',
   display_name_required: 'Enter your name.',
   logo_invalid: 'That logo could not be saved. Try uploading it again.',
@@ -403,7 +413,7 @@ const ERR = {
 const NET_MSG = 'No connection. Check your signal and try again. Nothing was lost.';
 const OFFLINE_BANNER = 'No connection. Showing what was saved on this phone. Changes will be possible once you\u2019re back online.';
 // writes that hit the server. Navigation, copying, and printing stay available offline.
-const WRITE_ACTS = { setupfinish: 1, delcustomer: 1, deljob: 1, jobstatus: 1, chk: 1, rmchk: 1, rmjobphoto: 1, unlink: 1, cancelorder: 1, setpay: 1, newcode: 1, cancelinvite: 1, removemember: 1, salesmanmsg: 1 };
+const WRITE_ACTS = { setupfinish: 1, delcustomer: 1, deljob: 1, jobstatus: 1, chk: 1, rmchk: 1, rmjobphoto: 1, unlink: 1, cancelorder: 1, setpay: 1, newcode: 1, cancelinvite: 1, removemember: 1, salesmanmsg: 1, sendprod: 1, typesave: 1, typetoggle: 1, typeup: 1, typedown: 1 };
 const PENDING_KEY = 'subbit_gc_pending_v1';
 const ROLE_LABEL = { owner: 'Owner', manager: 'Manager', salesman: 'Salesman' };
 function getPending() { try { return JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (_) { return null; } }
@@ -858,10 +868,10 @@ const toReview = () => S.orders.filter(o => o.pay_request && o.pay_request.statu
 const declined = () => S.orders.filter(o => o.status === 'declined');
 // ---- phase 2: customers and jobs ----
 const moneyShort = c => c % 100 === 0 ? (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }) : money(c);   // whole dollars drop the .00 so three figures fit on a phone
-const JOB_LABEL = { unscheduled: 'Not scheduled', scheduled: 'Scheduled', in_progress: 'In progress', approved: 'Approved', sent_to_production: 'Sent to production', complete: 'Complete', cancelled: 'Cancelled' };
-const JOB_PILL = { unscheduled: 's-sent', scheduled: 's-neutral', in_progress: 's-accepted', approved: 's-accepted', sent_to_production: 's-neutral', complete: 's-complete', cancelled: 's-cancelled' };
+const JOB_LABEL = { unscheduled: 'Not scheduled', scheduled: 'Scheduled', in_progress: 'In progress', approved: 'Won', sent_to_production: 'Ready to schedule', complete: 'Complete', cancelled: 'Cancelled', new_lead: 'New lead', contacted: 'Contacted', appointment_set: 'Appointment set', estimate_sent: 'Estimate sent', lost: 'Lost', paid: 'Paid' };
+const JOB_PILL = { unscheduled: 's-sent', scheduled: 's-neutral', in_progress: 's-accepted', approved: 's-accepted', sent_to_production: 's-neutral', complete: 's-complete', cancelled: 's-cancelled', new_lead: 's-neutral', contacted: 's-accepted', appointment_set: 's-accepted', estimate_sent: 's-sent', lost: 's-declined', paid: 's-complete' };
 const jobState = j => j.status === 'open' ? (j.start_date ? 'scheduled' : 'unscheduled') : j.status;
-const jobActive = j => j.status === 'open' || j.status === 'in_progress' || j.status === 'approved' || j.status === 'sent_to_production';
+const jobActive = j => ['open', 'new_lead', 'contacted', 'appointment_set', 'estimate_sent', 'approved', 'sent_to_production', 'scheduled', 'in_progress'].indexOf(j.status) >= 0;
 const custById = id => S.customers.find(c => c.id === id) || null;
 const jobById = id => S.jobs.find(j => j.id === id) || null;
 const jobOrders = j => S.orders.filter(o => o.job_id === j.id);
@@ -1241,13 +1251,14 @@ function jobCard(j) {
 }
 function jobListHtml() {
   const f = S.jfilter, q = S.jsearch.trim().toLowerCase();
-  const list = S.jobs.filter(j => f === 'all' || (f === 'active' ? jobActive(j) : j.status === 'complete'))
+  const list = S.jobs.filter(j => f === 'all' || (f === 'active' ? jobActive(j) : (j.status === 'complete' || j.status === 'paid')))
     .filter(j => !q || [j.title, j.address, j.description, custName(j)].some(v => String(v || '').toLowerCase().includes(q))).sort(byJobDate);
   return list.length ? list.map(jobCard).join('') : '<div class="empty">' + (q ? 'Nothing matches that search.' : f === 'done' ? 'No completed jobs yet.' : S.jobs.length ? 'No active jobs.' : 'No jobs yet.<br>Add a job, then send the work to a subcontractor from its page.') + '</div>';
 }
 function viewJobsTab() {
   const f = S.jfilter, chip = (k, t) => '<button data-act="jfilter" data-id="' + k + '" class="' + (f === k ? 'on' : '') + '" aria-pressed="' + (f === k) + '">' + t + '</button>';
-  return '<div class="chips">' + chip('active', 'Active') + chip('done', 'Complete') + chip('all', 'All') + '</div>' + msgHtml() + attention() +
+  const pipeCard = window.SubbitSales ? SubbitSales.homeCard() : '';
+  return '<div class="chips">' + chip('active', 'Active') + chip('done', 'Complete') + chip('all', 'All') + '</div>' + msgHtml() + attention() + pipeCard +
     '<input id="jq" type="search" placeholder="Search job, address, customer" aria-label="Search jobs" value="' + esc(S.jsearch) + '" style="margin-bottom:12px">' +
     '<button class="btn ghost" style="margin:0 0 12px" data-act="newjob">+ New job</button><div id="jlist">' + jobListHtml() + '</div>';
 }
@@ -1271,15 +1282,18 @@ function viewJobPage() {
   const subPay = liveOs.reduce((t, o) => t + cents(o.pay_amount), 0), has = j.contract_amount != null, ca = cents(j.contract_amount);
   const cl = Array.isArray(j.checklist) ? j.checklist : [], ph = Array.isArray(j.photos) ? j.photos : [], done = cl.filter(x => x.done).length;
   const edit = '<button class="btn ghost" data-act="editjob"' + dis() + '>Edit</button>';
+  const pipeHeld = ['new_lead', 'contacted', 'appointment_set', 'estimate_sent', 'approved', 'lost', 'sent_to_production', 'scheduled'].indexOf(j.status) >= 0;
   const acts = isSales() ? edit
     : j.status === 'open' ? '<div class="two">' + edit + '<button class="btn" data-act="jobstatus" data-id="in_progress"' + dis() + '>Start job</button></div>'
     : j.status === 'in_progress' ? '<div class="two">' + edit + '<button class="btn ok" data-act="jobstatus" data-id="complete"' + dis() + '>Mark complete</button></div>'
-    : j.status === 'complete' ? '<div class="two">' + edit + '<button class="btn ghost" data-act="jobstatus" data-id="in_progress"' + dis() + '>Reopen</button></div>'
+    : (j.status === 'complete' || j.status === 'paid') ? '<div class="two">' + edit + '<button class="btn ghost" data-act="jobstatus" data-id="in_progress"' + dis() + '>Reopen</button></div>'
+    : pipeHeld ? edit
     : '<button class="btn ghost" data-act="jobstatus" data-id="open"' + dis() + '>Reopen job</button>';
   const moneyRow = isSales()
     ? '<div class="card"><span class="mut">Contract</span><b>' + (has ? moneyShort(ca) : 'Not set') + '</b></div><p class="mut" style="margin:8px 2px 0">This is the price to the customer. Subcontractor pay is not shown on a salesman login.</p>'
     : '<div class="stats"><div class="card"><span class="mut">Contract</span><b>' + (has ? moneyShort(ca) : 'Not set') + '</b></div><div class="card"><span class="mut">Subcontractor pay</span><b>' + moneyShort(subPay) + '</b></div><div class="card"><span class="mut">Left over</span><b>' + (has ? moneyShort(ca - subPay) : '—') + '</b></div></div><p class="mut" style="margin:8px 2px 0">Only your company sees these numbers. Subcontractor pay adds up every work order on this job that is not cancelled.</p>';
   return msgHtml() + '<div class="card"><div class="row"><div><div class="title" style="font-size:20px">' + esc(j.title) + '</div>' + (j.address ? '<div>' + mapLink(j.address) + '</div>' : '') + '<div class="mut">' + esc(jobDates(j)) + '</div></div>' + pill(JOB_PILL[st], JOB_LABEL[st] || st) + '</div>' + acts + '</div>' +
+    (window.SubbitSales ? SubbitSales.jobPanel(j) : '') +
     (c ? '<button class="card" data-act="opencustomer" data-id="' + esc(c.id) + '"><div class="row" style="align-items:center"><div class="who"><div class="mono" aria-hidden="true">' + esc(initials(c.name)) + '</div><div><span class="mut">Customer</span><div class="title">' + esc(c.name) + '</div><div class="mut">' + esc(c.phone || c.email || '') + '</div></div></div>' + ICON.chev + '</div></button>' : '') +
     repPicker('job', j) + moneyRow +
     (j.description ? '<h2>Description</h2><div class="card pre">' + esc(j.description) + '</div>' : '') +
@@ -1328,6 +1342,8 @@ function viewCustomerForm() {
     '<label for="ko">Notes</label><textarea id="ko" name="notes" maxlength="6000">' + esc(c.notes) + '</textarea><button class="btn"' + dis() + '>Save customer</button></form>';
 }
 function viewSchedule() {
+  const salesToggle = window.SubbitSales ? SubbitSales.scheduleToggle() : '';
+  if (window.SubbitSales && S.schedKind === 'sales') return salesToggle + SubbitSales.salesBody();
   const today = day(0), by = {}, week = S.calMode === 'week', slot = k => (by[k] = by[k] || { jobs: [], orders: [] });
   S.jobs.filter(j => j.status !== 'cancelled' && j.start_date).forEach(j => { const end = j.end_date && j.end_date >= j.start_date ? j.end_date : j.start_date; for (let k = String(j.start_date).slice(0, 10), n = 0; k <= end && n < 92; k = addDays(k, 1), n++) slot(k).jobs.push(j); });
   S.orders.filter(o => ['sent', 'accepted', 'complete'].includes(o.status) && o.scheduled_date).forEach(o => slot(String(o.scheduled_date).slice(0, 10)).orders.push(o));
@@ -1344,7 +1360,7 @@ function viewSchedule() {
       days += '<div class="wday' + (k === today ? ' today' : '') + '"><div class="row" style="align-items:center"><h2>' + esc(pd(k).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })) + (k === today ? ' ' + pill('s-accepted', 'Today') : '') + '</h2>' +
         '<button class="link" data-act="newjob" data-date="' + k + '" aria-label="Add a job on ' + esc(fmtDate(k)) + '">+ Add</button></div>' + dayList(k, '<div class="mut" style="padding:0 2px 6px">Nothing scheduled.</div>') + '</div>';
     }
-    return msgHtml() + mode + '<div class="card" style="padding-bottom:6px">' + head(label, 'week') + '</div>' + days;
+    return salesToggle + msgHtml() + mode + '<div class="card" style="padding-bottom:6px">' + head(label, 'week') + '</div>' + days;
   }
   const y = S.cal.y, m = S.cal.m, first = new Date(y, m, 1), lead = first.getDay(), dim = new Date(y, m + 1, 0).getDate();
   let cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => '<div class="dow" aria-hidden="true">' + d + '</div>').join('') + '<div></div>'.repeat(lead);
@@ -1358,7 +1374,7 @@ function viewSchedule() {
     const up = S.jobs.filter(j => jobActive(j) && j.start_date && (j.end_date || j.start_date) >= today).sort(byJobDate), un = S.jobs.filter(j => j.status === 'open' && !j.start_date);
     below = '<h2>Coming up</h2>' + (up.length ? up.map(jobCard).join('') : '<div class="mut" style="padding:4px 2px">Nothing scheduled.</div>') + (un.length ? '<h2>Not scheduled yet</h2>' + un.map(jobCard).join('') : '');
   }
-  return msgHtml() + mode + '<div class="card">' + head(first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), 'month') + '<div class="cal">' + cells + '</div></div>' + below;
+  return salesToggle + msgHtml() + mode + '<div class="card">' + head(first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), 'month') + '<div class="cal">' + cells + '</div></div>' + below;
 }
 function render() {
   let h;
@@ -1381,6 +1397,7 @@ function render() {
     else if (e && e.kind === 'link') { title = 'Connect a subcontractor'; body = viewLink(); }
     else if (e && e.kind === 'plan') { title = 'Subscription'; body = viewPlan(); }
     else if (e && e.kind === 'invoice' && o) { title = 'Invoice ' + ((o.pay_request || {}).invoice_number || ''); body = viewInvoice(o); }
+    else if (e && window.SubbitSales && SubbitSales.ownsEdit(e)) { title = SubbitSales.editTitle(e); body = SubbitSales.editBody(e); }
     else if (o) { title = 'Work order'; body = viewOrder(o); }
     else { if (!tabs().some(t => t[0] === S.tab)) S.tab = 'jobs'; title = tabs().find(t => t[0] === S.tab)[2]; body = S.tab === 'jobs' ? viewJobsTab() : S.tab === 'schedule' ? viewSchedule() : S.tab === 'customers' ? viewCustomersTab() : S.tab === 'account' ? viewAccount() : viewSubsTab(); }
     const badge = { subs: toReview().length + declined().length + unreadTotal() };
@@ -1884,5 +1901,7 @@ window.addEventListener('offline', () => {
   S.view = 'auth'; render();
 })();
 </script>
+<script src="sales-pipeline.js"></script>
+<script src="sales-schedule.js"></script>
 </body>
 </html>
