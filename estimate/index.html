@@ -191,7 +191,23 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
       ? rpc('gc_estimate_public_accept', { p_token: token, p_name: name, p_signature: sig, p_agree: agree })
       : rpc('gc_estimate_public_decline', { p_token: token, p_reason: reason });
     call.then(function (j) {
-      if (j && j.error) { alert(j.error === 'newer_version' ? 'This link is for an older version.' : 'That could not be saved.'); return; }
+      if (j && j.error) {
+        var msg = j.error === 'newer_version' ? 'This link is for an older version.'
+          : j.error === 'bad_signature' ? 'The signature couldn\'t be read. Please clear it and sign again, or leave it blank and type your name.'
+          : 'That could not be saved.';
+        alert(msg);
+        return;
+      }
+      if (accept) {
+        var next = Object.assign({}, state, {
+          status: 'accepted', can_sign: false,
+          signer_name: j.signer_name || name,
+          signed_at: j.accepted_at || new Date().toISOString(),
+          accepted_total: state.total
+        });
+        draw(next);
+        return;
+      }
       draw(j);
     }).catch(function () { alert('No connection. Try again.'); });
   }

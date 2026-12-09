@@ -576,7 +576,7 @@
   function bind(next) {
     app = next;
     app.ERR.lines_required = 'Add at least one line with a description, a quantity, and a price.';
-    app.ERR.estimate_locked = 'This estimate can no longer be changed.';
+    app.ERR.estimate_locked = 'This estimate was already accepted or declined and can\'t be edited.';
     app.ERR.tax_invalid = 'Enter the tax as a percent, like 8.875, or leave it blank.';
     app.ERR.discount_invalid = 'Enter the discount as a dollar amount that is not more than the subtotal.';
     app.ERR.price_invalid = 'Enter each quantity and unit price as a number, like 18 and 400.00.';

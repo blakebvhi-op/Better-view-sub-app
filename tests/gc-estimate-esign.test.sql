@@ -80,6 +80,7 @@ BEGIN
   PERFORM public._assert(v ? 'discount_amount' AND v ? 'tax_amount' AND v ? 'tax_percent', 'public breakdown missing');
   PERFORM public._assert(position('pay_amount' in v::text) = 0, 'public payload had pay');
   PERFORM public._assert(position('contract_amount' in v::text) = 0, 'public payload had the job contract');
+  PERFORM public._assert(NOT (v ? 'job_status') AND NOT (v ? 'contract_unchanged'), 'public open leaked job fields: ' || v::text);
   PERFORM public._assert(v->>'can_sign' = 'true', 'could not sign a fresh link');
   PERFORM public._assert((SELECT viewed_at IS NOT NULL FROM public.gc_estimate_links WHERE token_hash = v_hash), 'view was not recorded');
 
@@ -92,18 +93,26 @@ BEGIN
   PERFORM public._assert(public.gc_signature_png('data:image/png;base64,' || repeat('A', 300000)) IS NULL, 'an oversized drawing was accepted');
   PERFORM public._assert(public.gc_signature_png(v_png) = v_png, 'a real png was dropped');
   v := public.gc_estimate_public_accept(v_token, 'Ada Customer', 'data:image/png;base64,aaaa', true);
-  PERFORM public._assert(v->>'status' = 'accepted', 'accept: ' || v::text);
-  PERFORM public._assert(v->>'signer_name' = 'Ada Customer', 'signer missing');
-  PERFORM public._assert(v->>'signature_data' IS NULL, 'bad signature was stored: ' || v::text);
-  PERFORM public._assert((v->>'accepted_total')::numeric = 20, 'snapshot total');
-  PERFORM public._assert(v->>'contract_unchanged' = 'true', 'priced job was treated as a new sale: ' || v::text);
+  PERFORM public._assert(v->>'error' = 'bad_signature', 'bad signature was accepted: ' || v::text);
+  PERFORM public._assert((SELECT status FROM public.gc_estimates WHERE id = v_est) = 'draft', 'bad signature accepted the estimate');
+  PERFORM public._assert((SELECT contract_amount FROM public.gc_jobs WHERE id = v_open) = 100, 'bad signature changed the price');
+  v := public.gc_estimate_public_accept(v_token, 'Ada Customer', NULL, true);
+  PERFORM public._assert(v->>'ok' = 'true' AND v->>'signer_name' = 'Ada Customer' AND v ? 'accepted_at', 'accept: ' || v::text);
+  PERFORM public._assert(NOT (v ? 'job_status') AND NOT (v ? 'contract_unchanged') AND NOT (v ? 'status') AND NOT (v ? 'signature_data'), 'public accept leaked: ' || v::text);
+  PERFORM public._assert((SELECT signature_data IS NULL FROM public.gc_estimates WHERE id = v_est), 'blank signature was stored');
+  PERFORM public._assert((SELECT accepted_total FROM public.gc_estimates WHERE id = v_est) = 20, 'snapshot total');
+  PERFORM public._assert((SELECT contract_unchanged FROM public.gc_estimates WHERE id = v_est), 'priced accept did not flag the estimate');
   PERFORM public._assert((SELECT status FROM public.gc_jobs WHERE id = v_open) = 'open', 'priced job was moved');
   PERFORM public._assert((SELECT contract_amount FROM public.gc_jobs WHERE id = v_open) = 100, 'priced job was overwritten');
-  PERFORM public._assert((SELECT contract_unchanged FROM public.gc_estimates WHERE id = v_est), 'priced accept did not flag the estimate');
   SELECT signed_at INTO v_signed FROM public.gc_estimates WHERE id = v_est;
-  v := public.gc_estimate_public_accept(v_token, 'Ada Customer', NULL, true);
-  PERFORM public._assert(v->>'already' = 'true', 'second accept was not a no-op: ' || v::text);
+  v := public.gc_estimate_public_accept(v_token, 'Ada Customer', 'data:image/png;base64,aaaa', true);
+  PERFORM public._assert(v->>'already' = 'true' AND v->>'ok' = 'true' AND NOT (v ? 'job_status'), 'second accept was not a no-op: ' || v::text);
   PERFORM public._assert((SELECT signed_at FROM public.gc_estimates WHERE id = v_est) = v_signed, 'second accept rewrote the signature time');
+  PERFORM set_config('request.jwt.claim.sub', v_sales::text, true);
+  v := public.gc_estimate_save(v_est, v_cu, v_open, 'Changed', NULL, NULL, '[{"description":"Bigger","qty":1,"unit":"ea","unit_price":934.50}]'::jsonb);
+  PERFORM public._assert(v->>'error' = 'estimate_locked', 'save after accept: ' || v::text);
+  PERFORM public._assert((SELECT total FROM public.gc_estimates WHERE id = v_est) = 20, 'save after accept changed the total');
+  PERFORM set_config('request.jwt.claim.sub', '', true);
 
   PERFORM set_config('request.jwt.claim.sub', v_sales::text, true);
   v := public.gc_estimate_save(NULL, v_cu, v_past, NULL, NULL, NULL, '[{"description":"Already going","qty":1,"unit":"ea","unit_price":9}]'::jsonb);
@@ -113,7 +122,8 @@ BEGIN
   v_token := v->>'token';
   PERFORM set_config('request.jwt.claim.sub', '', true);
   v := public.gc_estimate_public_accept(v_token, 'Ada Customer', NULL, true);
-  PERFORM public._assert(v->>'status' = 'accepted', 'past accept: ' || v::text);
+  PERFORM public._assert(v->>'ok' = 'true' AND NOT (v ? 'job_status'), 'past accept leaked: ' || v::text);
+  PERFORM public._assert((SELECT status FROM public.gc_estimates WHERE id = v_past_est) = 'accepted', 'past accept: ' || v::text);
   PERFORM public._assert((SELECT status FROM public.gc_jobs WHERE id = v_past) = 'in_progress', 'past job was moved');
   PERFORM public._assert((SELECT contract_amount FROM public.gc_jobs WHERE id = v_past) = 80, 'past price was overwritten');
 
@@ -173,8 +183,9 @@ BEGIN
   v_token := v->>'token';
   PERFORM set_config('request.jwt.claim.sub', '', true);
   v := public.gc_estimate_public_accept(v_token, 'Ada Customer', v_png, true);
-  PERFORM public._assert(v->>'contract_unchanged' = 'false', 'blank job was not won: ' || v::text);
-  PERFORM public._assert(v->>'signature_data' = v_png, 'png signature was not stored');
+  PERFORM public._assert(v->>'ok' = 'true' AND NOT (v ? 'contract_unchanged') AND NOT (v ? 'job_status'), 'blank accept leaked: ' || v::text);
+  PERFORM public._assert((SELECT contract_unchanged FROM public.gc_estimates WHERE id = v_est2) = false, 'blank job was not won');
+  PERFORM public._assert((SELECT signature_data FROM public.gc_estimates WHERE id = v_est2) = v_png, 'png signature was not stored');
   PERFORM public._assert((SELECT status FROM public.gc_jobs WHERE id = v_fresh) = 'approved', 'blank job was not approved');
   PERFORM public._assert((SELECT contract_amount FROM public.gc_jobs WHERE id = v_fresh) = 20, 'blank job price was not set');
 
@@ -186,7 +197,8 @@ BEGIN
   v_token := v->>'token';
   PERFORM set_config('request.jwt.claim.sub', '', true);
   v := public.gc_estimate_public_accept(v_token, 'Ada Customer', NULL, true);
-  PERFORM public._assert(v->>'status' = 'accepted' AND v->>'contract_unchanged' = 'true', 'second accept: ' || v::text);
+  PERFORM public._assert(v->>'ok' = 'true' AND NOT (v ? 'contract_unchanged'), 'second accept leaked: ' || v::text);
+  PERFORM public._assert((SELECT status FROM public.gc_estimates WHERE id = v_est2) = 'accepted' AND (SELECT contract_unchanged FROM public.gc_estimates WHERE id = v_est2), 'second accept: ' || v::text);
   PERFORM public._assert((SELECT contract_amount FROM public.gc_jobs WHERE id = v_fresh) = 20, 'second accept replaced the price');
   PERFORM public._assert((SELECT status FROM public.gc_jobs WHERE id = v_fresh) = 'approved', 'second accept moved the won job');
 
@@ -207,7 +219,8 @@ BEGIN
   v_token := v->>'token';
   PERFORM set_config('request.jwt.claim.sub', '', true);
   v := public.gc_estimate_public_accept(v_token, 'Ada Customer', v_png, true);
-  PERFORM public._assert(v->>'contract_unchanged' = 'true', 'won job was repriced: ' || v::text);
+  PERFORM public._assert(v->>'ok' = 'true' AND NOT (v ? 'contract_unchanged') AND NOT (v ? 'job_status'), 'won accept leaked: ' || v::text);
+  PERFORM public._assert((SELECT contract_unchanged FROM public.gc_estimates WHERE id = v_est2), 'won job was repriced');
   PERFORM public._assert((SELECT status FROM public.gc_jobs WHERE id = v_won) = 'approved', 'won job left Won');
   PERFORM public._assert((SELECT contract_amount FROM public.gc_jobs WHERE id = v_won) = 2142, 'won price changed from 2142');
   PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
@@ -262,3 +275,46 @@ BEGIN
   RESET ROLE;
 END
 $test$;
+
+-- Runs after the block above has committed, so another session can see the rows.
+-- A save waiting on the estimate lock must not overwrite an accept that commits first.
+DO $race$
+DECLARE
+  v jsonb;
+  v_race uuid := '44444444-4444-4444-4444-44444444444f';
+  v_co uuid := '44444444-4444-4444-4444-444444444441';
+  v_sales uuid := '44444444-4444-4444-4444-444444444443';
+  v_cu uuid := '44444444-4444-4444-4444-444444444444';
+  v_open uuid := '44444444-4444-4444-4444-444444444445';
+BEGIN
+  EXECUTE 'CREATE EXTENSION IF NOT EXISTS dblink';
+  PERFORM dblink_connect('race_setup', 'dbname=' || current_database());
+  PERFORM dblink_exec('race_setup', format(
+    'INSERT INTO public.gc_estimates (id, gc_company_id, customer_id, job_id, number, status, subtotal, tax_amount, total, created_by) VALUES (%L, %L, %L, %L, %L, %L, 252, 0, 252, %L)',
+    v_race, v_co, v_cu, v_open, 'EST-RACE', 'sent', v_sales));
+  PERFORM dblink_exec('race_setup', format(
+    'INSERT INTO public.gc_estimate_lines (estimate_id, position, description, qty, unit, unit_price, line_total) VALUES (%L, 1, %L, 1, %L, 252, 252)',
+    v_race, 'Original', 'ea'));
+  PERFORM dblink_disconnect('race_setup');
+  PERFORM dblink_connect('race_hold', 'dbname=' || current_database());
+  PERFORM dblink_exec('race_hold', 'BEGIN');
+  PERFORM id FROM dblink('race_hold', format('SELECT id FROM public.gc_estimates WHERE id = %L FOR UPDATE', v_race)) AS t(id uuid);
+  PERFORM dblink_connect('race_save', 'dbname=' || current_database());
+  PERFORM s FROM dblink('race_save', format('SELECT set_config(%L, %L, false)', 'request.jwt.claim.sub', v_sales::text)) AS t(s text);
+  PERFORM dblink_send_query('race_save', format(
+    'SELECT public.gc_estimate_save(%L::uuid, %L::uuid, %L::uuid, %L, NULL::numeric, NULL::numeric, %L::jsonb)',
+    v_race, v_cu, v_open, 'Raced', '[{"description":"Bigger","qty":1,"unit":"ea","unit_price":934.50}]'));
+  PERFORM pg_sleep(0.4);
+  PERFORM public._assert(dblink_is_busy('race_save') = 1, 'save did not wait on the estimate lock');
+  PERFORM dblink_exec('race_hold', format(
+    'UPDATE public.gc_estimates SET status = %L, accepted_at = now(), accepted_total = 252, updated_at = now() WHERE id = %L',
+    'accepted', v_race));
+  PERFORM dblink_exec('race_hold', 'COMMIT');
+  SELECT j INTO v FROM dblink_get_result('race_save') AS r(j jsonb);
+  PERFORM public._assert(v->>'error' = 'estimate_locked', 'raced save overwrote the accept: ' || coalesce(v::text, 'null'));
+  PERFORM public._assert((SELECT total FROM public.gc_estimates WHERE id = v_race) = 252, 'raced save changed the accepted total');
+  PERFORM public._assert((SELECT status FROM public.gc_estimates WHERE id = v_race) = 'accepted', 'raced save cleared the acceptance');
+  PERFORM dblink_disconnect('race_hold');
+  PERFORM dblink_disconnect('race_save');
+END
+$race$;

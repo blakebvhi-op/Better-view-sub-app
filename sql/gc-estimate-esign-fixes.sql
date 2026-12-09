@@ -12,8 +12,13 @@
 -- A public signature no longer replaces an existing contract price, and it
 -- does not touch a job that is already Won or already has an accepted
 -- estimate. Saving an estimate with the same lines, notes, and money does
--- not bump the version. A salesman's message preview takes its text, sender,
--- and time from the same latest visible row. Idempotent. Keep BEGIN and COMMIT.
+-- not bump the version. A save locks the estimate row and refuses an
+-- accepted or declined one, so it cannot race an accept. A public accept
+-- returns only ok, already, accepted_at, signer_name, or an error. A drawn
+-- signature that is not a readable PNG is refused. A salesman's message
+-- preview takes its text, sender, and time from the same latest visible row.
+-- Idempotent. Keep BEGIN and COMMIT. Paste it again if an earlier copy of
+-- this file is already on the database.
 
 BEGIN;
 
@@ -170,6 +175,7 @@ DECLARE
   v_contract numeric;
   v_apply boolean := false;
   v_meta record;
+  v_at timestamptz;
   v_name text := btrim(coalesce(p_name, ''));
   v_sig text := public.gc_signature_png(p_signature);
 BEGIN
@@ -177,15 +183,22 @@ BEGIN
   IF v_link IS NULL THEN RETURN public.gc_link_miss(); END IF;
   IF v_link.revoked_at IS NOT NULL THEN RETURN jsonb_build_object('error', 'revoked'); END IF;
   IF v_link.expires_at <= now() THEN RETURN jsonb_build_object('error', 'expired'); END IF;
+  -- Lock the estimate before reading its total, so a save cannot change the
+  -- lines underneath this signature.
   SELECT * INTO e FROM public.gc_estimates WHERE id = v_link.estimate_id FOR UPDATE;
   IF e.id IS NULL THEN RETURN jsonb_build_object('error', 'invalid_link'); END IF;
   IF e.version IS DISTINCT FROM v_link.version THEN
     RETURN jsonb_build_object('error', 'newer_version');
   END IF;
-  IF e.status = 'accepted' THEN RETURN public.gc_estimate_public_payload(v_link) || jsonb_build_object('already', true); END IF;
+  IF e.status = 'accepted' THEN
+    RETURN jsonb_build_object('ok', true, 'already', true, 'accepted_at', e.accepted_at, 'signer_name', e.signer_name);
+  END IF;
   IF e.status = 'declined' THEN RETURN jsonb_build_object('error', 'estimate_locked'); END IF;
   IF coalesce(p_agree, false) IS NOT TRUE THEN RETURN jsonb_build_object('error', 'agree_required'); END IF;
   IF v_name !~ '\S\s+\S' OR length(v_name) > 120 THEN RETURN jsonb_build_object('error', 'name_required'); END IF;
+  IF nullif(btrim(coalesce(p_signature, '')), '') IS NOT NULL AND v_sig IS NULL THEN
+    RETURN jsonb_build_object('error', 'bad_signature');
+  END IF;
   IF e.job_id IS NOT NULL THEN
     SELECT j.status, j.contract_amount INTO v_status, v_contract
     FROM public.gc_jobs j WHERE j.id = e.job_id FOR UPDATE;
@@ -201,27 +214,26 @@ BEGIN
       WHERE o.job_id = e.job_id AND o.id <> e.id AND o.status = 'accepted'
     );
   SELECT * INTO v_meta FROM public.gc_link_client();
+  v_at := now();
   UPDATE public.gc_estimates SET
     status = 'accepted',
-    accepted_at = now(),
-    signed_at = now(),
+    accepted_at = v_at,
+    signed_at = v_at,
     signer_name = v_name,
     signature_data = v_sig,
     signer_ip = v_meta.ip,
     signer_ua = v_meta.ua,
     accepted_total = e.total,
     contract_unchanged = NOT v_apply,
-    updated_at = now()
-  WHERE id = e.id;
+    updated_at = v_at
+  WHERE id = e.id AND status IN ('draft', 'sent');
+  IF NOT FOUND THEN RETURN jsonb_build_object('error', 'estimate_locked'); END IF;
   IF v_apply THEN
     UPDATE public.gc_jobs
-      SET contract_amount = e.total, status = 'approved', updated_at = now()
+      SET contract_amount = e.total, status = 'approved', updated_at = v_at
       WHERE id = e.job_id;
   END IF;
-  RETURN public.gc_estimate_public_payload(v_link) || jsonb_build_object(
-    'job_status', (SELECT status FROM public.gc_jobs WHERE id = e.job_id),
-    'contract_unchanged', NOT v_apply
-  );
+  RETURN jsonb_build_object('ok', true, 'accepted_at', v_at, 'signer_name', v_name);
 END
 $fn$;
 CREATE OR REPLACE FUNCTION public.gc_estimate_share_status(p_id uuid)
@@ -327,7 +339,11 @@ BEGIN
     ) RETURNING id INTO v_id;
   ELSE
     IF NOT public.gc_estimate_visible(p_id) THEN RETURN jsonb_build_object('error', 'not_found'); END IF;
-    SELECT status, number INTO v_status, v_number FROM public.gc_estimates WHERE id = p_id;
+    SELECT status, number INTO v_status, v_number
+    FROM public.gc_estimates
+    WHERE id = p_id AND gc_company_id = v_gc
+    FOR UPDATE;
+    IF NOT FOUND THEN RETURN jsonb_build_object('error', 'not_found'); END IF;
     IF v_status NOT IN ('draft', 'sent') THEN RETURN jsonb_build_object('error', 'estimate_locked'); END IF;
     SELECT NOT EXISTS (
       SELECT 1
@@ -362,8 +378,9 @@ BEGIN
       total = (v_calc->>'total')::numeric,
       updated_at = now()
     WHERE id = p_id AND gc_company_id = v_gc
+      AND status NOT IN ('accepted', 'declined')
     RETURNING id INTO v_id;
-    IF v_id IS NULL THEN RETURN jsonb_build_object('error', 'not_found'); END IF;
+    IF v_id IS NULL THEN RETURN jsonb_build_object('error', 'estimate_locked'); END IF;
     IF v_same THEN
       RETURN jsonb_build_object(
         'ok', true, 'id', v_id, 'number', v_number,
@@ -457,6 +474,7 @@ DECLARE
 BEGIN
   IF v IS NOT NULL THEN RETURN v; END IF;
   IF NOT public.gc_estimate_visible(p_id) THEN RETURN jsonb_build_object('error', 'not_found'); END IF;
+  -- Lock before reading the total, the same row gc_estimate_save locks.
   SELECT * INTO e FROM public.gc_estimates WHERE id = p_id FOR UPDATE;
   IF e.status = 'accepted' AND coalesce(e.contract_unchanged, false) AND coalesce(p_replace, false) THEN
     IF e.job_id IS NULL THEN RETURN jsonb_build_object('error', 'job_not_found'); END IF;
@@ -486,7 +504,8 @@ BEGIN
     IF NOT public.gc_is_manager_or_owner() THEN RETURN jsonb_build_object('error', 'not_allowed'); END IF;
     UPDATE public.gc_estimates
       SET status = 'accepted', accepted_at = now(), updated_at = now()
-      WHERE id = e.id;
+      WHERE id = e.id AND status IN ('draft', 'sent');
+    IF NOT FOUND THEN RETURN jsonb_build_object('error', 'estimate_locked'); END IF;
     RETURN jsonb_build_object('ok', true, 'id', e.id, 'job_id', e.job_id, 'status', v_job_status, 'kept_job', true, 'contract_amount', v_contract);
   END IF;
   v_sales := v_job_status IS NULL OR btrim(v_job_status) = ''
@@ -495,13 +514,14 @@ BEGIN
   IF v_contract IS NOT NULL AND NOT coalesce(p_replace, false) THEN
     RETURN jsonb_build_object('error', 'contract_already_set', 'contract_amount', v_contract, 'total', e.total);
   END IF;
+  UPDATE public.gc_estimates
+    SET status = 'accepted', accepted_at = now(), updated_at = now()
+    WHERE id = e.id AND status IN ('draft', 'sent');
+  IF NOT FOUND THEN RETURN jsonb_build_object('error', 'estimate_locked'); END IF;
   UPDATE public.gc_jobs
     SET contract_amount = e.total, status = 'approved', updated_at = now()
     WHERE id = e.job_id
     RETURNING id INTO v_job;
-  UPDATE public.gc_estimates
-    SET status = 'accepted', accepted_at = now(), updated_at = now()
-    WHERE id = e.id;
   RETURN jsonb_build_object('ok', true, 'id', e.id, 'job_id', v_job, 'status', 'approved', 'contract_amount', e.total);
 END
 $fn$;

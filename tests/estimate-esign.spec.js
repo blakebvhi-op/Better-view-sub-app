@@ -183,3 +183,49 @@ test('a customer signature that did not change the price is flagged for staff', 
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide).toBeLessThanOrEqual(1);
 });
+
+test('a signature that is not a PNG is refused, and a blank one is allowed', async ({ page }) => {
+  await page.route('**/*supabase.co/**', route => {
+    const url = route.request().url();
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': '*',
+      'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS'
+    };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers, body: '' });
+    let body = {
+      ok: true, company_name: 'Fresh Builders', customer_name: 'Ada Customer', number: 'EST-0009',
+      notes: 'Terms', subtotal: 250, tax_percent: 0.8, tax_amount: 2, discount_amount: null, total: 252,
+      lines: [{ description: 'Soffit', qty: 1, unit: 'ea', line_total: 250 }],
+      status: 'sent', can_sign: true, newer: false, time_zone: 'America/Chicago'
+    };
+    if (url.includes('/rpc/gc_estimate_public_accept')) {
+      const posted = route.request().postData() || '';
+      body = posted.includes('data:image')
+        ? { error: 'bad_signature' }
+        : { ok: true, accepted_at: '2026-12-02T04:30:00Z', signer_name: 'Ada Customer' };
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
+  });
+  await page.goto('/estimate/?t=' + 'ab'.repeat(32));
+  await expect(page.getByText('Subtotal')).toBeVisible();
+  await expect(page.getByText('Tax 0.8%')).toBeVisible();
+  await page.locator('#nm').fill('Ada Customer');
+  await page.locator('#agree').check();
+  const pad = await page.locator('#pad').boundingBox();
+  await page.mouse.move(pad.x + 20, pad.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(pad.x + 90, pad.y + 70);
+  await page.mouse.up();
+  const refused = new Promise(resolve => {
+    page.once('dialog', dialog => { resolve(dialog.message()); dialog.accept(); });
+  });
+  await page.getByRole('button', { name: 'Accept and sign' }).click();
+  expect(await refused).toBe('The signature couldn\'t be read. Please clear it and sign again, or leave it blank and type your name.');
+  await expect(page.getByRole('button', { name: 'Accept and sign' })).toBeVisible();
+  await page.locator('#clear').click();
+  await page.getByRole('button', { name: 'Accept and sign' }).click();
+  await expect(page.locator('.ok')).toContainText('Dec 1, 2026');
+  await expect(page.locator('.ok')).toContainText('Ada Customer');
+  await expect(page.getByRole('button', { name: 'Accept and sign' })).toHaveCount(0);
+});
