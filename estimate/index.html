@@ -22,7 +22,9 @@ table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:8px 0;border-bottom:1px dashed #ccd2d9;vertical-align:top}
 th{font-size:12px;color:#5d6975}
 .n{text-align:right;white-space:nowrap}
-.total{display:flex;justify-content:space-between;background:#f2a93b;color:#16233b;border-radius:10px;padding:12px;font-weight:700;margin-top:12px}
+.sums{margin-top:12px}
+.sums div{display:flex;justify-content:space-between;padding:4px 0}
+.total{background:#f2a93b;color:#16233b;border-radius:10px;padding:12px;font-weight:700;margin-top:8px}
 .note{margin-top:16px;white-space:pre-wrap}
 .banner{background:#fbf0d9;color:#8a5a0b;border-radius:12px;padding:12px;margin:12px 0}
 .ok{background:#16233b;color:#fff;border-radius:12px;padding:12px;margin:12px 0}
@@ -65,7 +67,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
       ok: true, company_name: 'Demo General Contracting', logo_path: '',
       customer_name: 'Test Property Group', number: 'EST-0002',
       notes: 'Work as described. This link is not emailed.',
-      subtotal: 1840, tax_percent: null, tax_amount: 0, discount_amount: null, total: 1840,
+      subtotal: 1840, tax_percent: 1, tax_amount: 18.4, discount_amount: null, total: 1858.4,
       lines: [
         { description: 'Vented soffit', qty: 60, unit: 'lf', unit_price: 12, line_total: 720 },
         { description: 'Fascia wrap', qty: 140, unit: 'lf', unit_price: 8, line_total: 1120 }
@@ -73,7 +75,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
       status: 'sent', can_sign: true, newer: false
     };
     if (kind === 'old') return Object.assign({}, base, { newer: true, can_sign: false, number: 'EST-0001' });
-    if (kind === 'done') return Object.assign({}, base, { status: 'accepted', can_sign: false, signer_name: 'Pat Example', signed_at: '2026-12-01T15:00:00Z', accepted_total: 1840 });
+    if (kind === 'done') return Object.assign({}, base, { status: 'accepted', can_sign: false, signer_name: 'Pat Example', signed_at: '2026-12-02T04:30:00Z', accepted_total: 1858.4, time_zone: 'America/Chicago' });
     return base;
   }
   function loadDemo() {
@@ -95,6 +97,21 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
       body: JSON.stringify(body)
     }).then(function (r) { return r.json(); });
   }
+  function whenHere(iso, zone) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var opts = { timeZone: zone || 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' };
+    try { return d.toLocaleString('en-US', opts); }
+    catch (err) { return d.toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  }
+  function totals(doc) {
+    var html = '<div class="sums"><div><span>Subtotal</span><span>' + money(doc.subtotal) + '</span></div>';
+    if (Number(doc.discount_amount)) html += '<div><span>Discount</span><span>−' + money(doc.discount_amount) + '</span></div>';
+    if (Number(doc.tax_percent)) html += '<div><span>Tax ' + esc(doc.tax_percent) + '%</span><span>' + money(doc.tax_amount) + '</span></div>';
+    html += '<div class="total"><span>Total</span><span>' + money(doc.total) + '</span></div></div>';
+    return html;
+  }
   function draw(doc) {
     state = doc;
     var lines = (doc.lines || []).map(function (l) {
@@ -102,8 +119,9 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
     }).join('');
     var banner = doc.newer ? '<div class="banner">This link is for an older version. Ask the company for a new link. This one cannot be signed.</div>' : '';
     var done = '';
-    if (doc.status === 'accepted') done = '<div class="ok">Accepted on ' + esc(String(doc.signed_at || '').slice(0, 10)) + ' by ' + esc(doc.signer_name || 'the customer') + '.</div>';
-    if (doc.status === 'declined') done = '<div class="banner">Declined' + (doc.decline_reason ? ': ' + esc(doc.decline_reason) : '') + '.</div>';
+    if (doc.status === 'accepted') done = '<div class="ok">Accepted on ' + esc(whenHere(doc.signed_at, doc.time_zone)) + ' by ' + esc(doc.signer_name || 'the customer') + '.</div>';
+    if (doc.status === 'declined') done = '<div class="banner">Declined' + (doc.decline_reason ? ': ' + esc(doc.decline_reason) : '') + (doc.declined_at ? ' on ' + esc(whenHere(doc.declined_at, doc.time_zone)) : '') + '.</div>';
+    var opened = doc.viewed_at ? '<p style="color:#5d6975">Opened ' + esc(whenHere(doc.viewed_at, doc.time_zone)) + '.</p>' : '';
     var sign = doc.can_sign ? '<div class="noprint"><label for="nm">Full name</label><input id="nm" type="text" autocomplete="name" placeholder="First and last name"><label for="pad">Signature, if you want to draw one</label><canvas id="pad" width="640" height="280"></canvas><button type="button" class="btn ghost" id="clear">Clear signature</button><label><input id="agree" type="checkbox"> I agree to this estimate</label><button class="btn" id="accept">Accept and sign</button><label for="why">Or decline, and say why if you want</label><textarea id="why" maxlength="2000"></textarea><button class="btn bad" id="decline">Decline</button></div>' : '';
     document.title = (doc.number || 'Estimate') + (doc.company_name ? ' · ' + doc.company_name : '');
     document.getElementById('app').innerHTML =
@@ -111,7 +129,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
       banner + done +
       '<p><span style="color:#5d6975">Prepared for</span><br><b>' + esc(doc.customer_name || 'Customer') + '</b></p>' +
       '<table><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Amount</th></tr></thead><tbody>' + lines + '</tbody></table>' +
-      '<div class="total"><span>Total</span><span>' + money(doc.total) + '</span></div>' +
+      totals(doc) + opened +
       (doc.notes ? '<div class="note">' + esc(doc.notes) + '</div>' : '') +
       '<button class="btn ghost noprint" id="print">Print</button>' + sign +
       '</div></article>';

@@ -17,6 +17,10 @@ const GA_HOSTS = [
   'https://*.analytics.google.com',
 ];
 
+function isCustomerEstimate(file) {
+  return file.endsWith('/estimate/index.html');
+}
+
 function htmlFiles(dir, out = []) {
   for (const name of readdirSync(dir)) {
     if (name === '.git' || name === 'node_modules') continue;
@@ -115,12 +119,19 @@ test('every HTML page loads /ga.js from the head', () => {
     const headEnd = html.toLowerCase().indexOf('</head>');
     assert.ok(headEnd > 0, file);
     const head = html.slice(0, headEnd);
+    if (isCustomerEstimate(file)) {
+      assert.equal(head.includes(LOADER), false, file);
+      assert.equal(html.includes('googletagmanager'), false, file);
+      assert.equal(html.includes('google-analytics'), false, file);
+      continue;
+    }
     assert.equal(head.split(LOADER).length - 1, 1, file);
   }
 });
 
 test('CSP allows the Google Analytics script and connect hosts', () => {
   for (const file of htmlFiles(root)) {
+    if (isCustomerEstimate(file)) continue;
     const html = readFileSync(file, 'utf8');
     const m = html.match(/Content-Security-Policy" content="([^"]+)"/);
     if (!m) continue;

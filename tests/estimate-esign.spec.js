@@ -10,6 +10,9 @@ test('customer accepts an estimate on a phone without an account', async ({ page
   await expect(page.getByText('Demo General Contracting')).toBeVisible();
   await expect(page.getByText('Test Property Group')).toBeVisible();
   await expect(page.getByText('Vented soffit')).toBeVisible();
+  await expect(page.getByText('Subtotal')).toBeVisible();
+  await expect(page.getByText('Tax 1%')).toBeVisible();
+  await expect(page.getByText('Total', { exact: true })).toBeVisible();
   await expect(page.getByText('Work as described.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Print' })).toBeVisible();
   await expect(page.getByText(/pay|margin|subcontractor/i)).toHaveCount(0);
@@ -46,6 +49,12 @@ test('customer declines, and an old link cannot be signed', async ({ page }) => 
   await page.getByRole('button', { name: 'Decline' }).click();
   await expect(page.getByText('Declined: Too expensive')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Accept and sign' })).toHaveCount(0);
+
+  await page.goto('/estimate/?demo=1&t=DEMODONE');
+  const accepted = page.locator('.ok');
+  await expect(accepted).toContainText('Dec 1, 2026');
+  await expect(accepted).toContainText('10:30');
+  await expect(accepted).not.toContainText('Dec 2');
 
   await page.goto('/estimate/?demo=1&t=DEMOOLD');
   await expect(page.getByText('older version')).toBeVisible();
@@ -114,4 +123,63 @@ test('a live share response that only has a token still shows the customer URL',
   await page.getByRole('button', { name: 'Copy customer link' }).click();
   await expect(page.locator('#estlink')).toHaveValue(new RegExp('/estimate/\\?t=' + token));
   await expect(page.locator('#estlink')).not.toHaveValue(/undefined/);
+});
+
+test('a customer signature that did not change the price is flagged for staff', async ({ page }) => {
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  await page.addInitScript(() => {
+    localStorage.setItem('subbit_gc_session_v1', JSON.stringify({
+      access_token: 'access-gc', refresh_token: 'refresh-gc', expires_at: 9999999999,
+      user: { id: 'user-gc', email: 'gabe@example.com' }
+    }));
+  });
+  await page.route('**/*supabase.co/**', route => {
+    const url = route.request().url();
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': '*',
+      'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS'
+    };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers, body: '' });
+    let body = {};
+    if (url.includes('/rpc/gc_me')) body = {
+      profile: { id: 'user-gc', role: 'owner', display_name: 'Gabe Builder', email: 'gabe@example.com' },
+      company: { id: 'gc-1', name: 'Fresh Builders', setup_done: true, phone: '', email: '', address: '', logo_path: '' }
+    };
+    else if (url.includes('/rpc/gc_data')) body = {
+      subs: [], work_orders: [],
+      customers: [{ id: 'cu-1', name: 'Ada Customer' }],
+      jobs: [{ id: 'j-1', customer_id: 'cu-1', title: 'Porch', status: 'approved', contract_amount: 2142, created_by: 'user-gc', assigned_to: 'user-gc' }]
+    };
+    else if (url.includes('/rpc/gc_estimate_list')) body = {
+      ok: true,
+      estimates: [{ id: 'est-1', number: 'EST-0009', status: 'accepted', customer_name: 'Ada Customer', job_id: 'j-1', job_title: 'Porch', total: 10 }]
+    };
+    else if (url.includes('/rpc/gc_estimate_get')) body = {
+      ok: true,
+      estimate: {
+        id: 'est-1', number: 'EST-0009', status: 'accepted', customer_name: 'Ada Customer', job_id: 'j-1', job_title: 'Porch',
+        company_name: 'Fresh Builders', notes: 'Terms', subtotal: 10, tax_amount: 0, total: 10,
+        lines: [{ description: 'Soffit', qty: 1, unit: 'ea', unit_price: 10, line_total: 10 }],
+        signer_name: 'Ada Customer', signed_at: '2026-12-02T04:30:00Z', signature_data: png,
+        contract_unchanged: true, time_zone: 'America/Chicago', accepted_total: 10
+      }
+    };
+    else if (url.includes('/rpc/gc_estimate_share_status')) body = { ok: true, active: false, time_zone: 'America/Chicago' };
+    else if (url.includes('/rpc/gc_msg_overview')) body = { threads: [] };
+    else if (url.includes('/rpc/gc_team_list')) body = { members: [], invites: [] };
+    else if (url.includes('/rpc/gc_pipeline')) body = { jobs: [], stages: [], header: {} };
+    return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
+  });
+  await page.goto('/contractor/?app=open');
+  await page.getByRole('button', { name: 'Estimates' }).click();
+  await page.getByRole('button', { name: /EST-0009/ }).click();
+  await expect(page.getByText('Customer accepted; contract price not changed')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Customer signature' })).toBeVisible();
+  await expect(page.getByText('Dec 1, 2026')).toBeVisible();
+  await expect(page.getByText('Dec 2, 2026')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Replace the contract price' }).click();
+  await expect(page.getByRole('button', { name: 'Yes, replace it' })).toBeVisible();
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(wide).toBeLessThanOrEqual(1);
 });

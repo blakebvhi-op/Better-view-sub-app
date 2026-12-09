@@ -319,15 +319,21 @@
     if (ask && ask.id === e.id && ask.keep) {
       askHtml = '<div class="card noprint"><div class="title">Record it as accepted?</div><p class="mut">This job is already past the sales stages. Recording the estimate as accepted does not change the job’s stage or its contract price.</p><div class="two"><button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '" data-keep="1"' + app.dis() + '>Yes, record it</button><button class="btn ghost" data-act="estaskno"' + app.dis() + '>Not now</button></div></div>';
     } else if (ask && ask.id === e.id) {
-      askHtml = '<div class="card noprint"><div class="title">Replace the contract price?</div><p class="mut">This job already has a contract price of ' + app.money(Math.round(Number(ask.contract_amount) * 100)) + '. Accepting replaces it with ' + app.money(Math.round(Number(ask.total) * 100)) + ' and marks the job Won.</p><div class="two"><button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '" data-replace="1"' + app.dis() + '>Yes, replace it</button><button class="btn ghost" data-act="estaskno"' + app.dis() + '>Not now</button></div></div>';
+      const next = app.money(Math.round(Number(ask.total) * 100));
+      const sentence = ask.contract_amount == null
+        ? 'This job has no contract price. Accepting sets it to ' + next + ' and marks the job Won.'
+        : 'This job already has a contract price of ' + app.money(Math.round(Number(ask.contract_amount) * 100)) + '. Accepting replaces it with ' + next + ' and marks the job Won.';
+      askHtml = '<div class="card noprint"><div class="title">Replace the contract price?</div><p class="mut">' + sentence + '</p><div class="two"><button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '" data-replace="1"' + app.dis() + '>Yes, replace it</button><button class="btn ghost" data-act="estaskno"' + app.dis() + '>Not now</button></div></div>';
     }
+    const flag = e.contract_unchanged ? '<div class="card noprint"><p style="margin:0">Customer accepted; contract price not changed</p>' + (past ? '' : '<button class="btn" data-act="estreprice" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Replace the contract price</button>') + '</div>' : '';
     const accept = !locked && !askHtml && !salesmanPast ? '<button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Accept</button>' : '';
     const sent = e.status === 'draft' ? '<button class="btn ghost" data-act="eststatus" data-id="sent"' + app.dis() + '>Mark sent</button>' : '';
     const decline = (e.status === 'draft' || e.status === 'sent') ? '<button class="btn ghost" data-act="eststatus" data-id="declined" data-confirm="Yes, mark declined"' + app.dis() + '>Mark declined</button>' : '';
     const edit = !locked ? '<button class="btn ghost" data-act="estedit" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Edit</button>' : '';
     const del = app.isMgmt() && e.status !== 'accepted' ? '<button class="btn bad" data-act="estdelete" data-id="' + app.esc(e.id) + '" data-confirm="Yes, delete this estimate"' + app.dis() + '>Delete</button>' : '';
-    return app.msgHtml() + '<div class="noprint"><p class="mut" style="margin:0 2px 10px">Marking an estimate sent does not email it. Print it, or use the browser’s print dialog to save a PDF. ' + (salesmanPast ? 'This job is already past the sales stages, so accepting this estimate cannot change it.' : 'Accepting sets the job’s contract price to this total and marks the job Won.') + '</p>' +
-      askHtml + '<div class="two">' + edit + sent + '</div><div class="two">' + accept + decline + '</div>' +
+    const blurb = e.contract_unchanged ? '' : (salesmanPast ? 'This job is already past the sales stages, so accepting this estimate cannot change it. ' : 'Accepting sets the job’s contract price to this total and marks the job Won. ');
+    return app.msgHtml() + '<div class="noprint"><p class="mut" style="margin:0 2px 10px">Marking an estimate sent does not email it. Print it, or use the browser’s print dialog to save a PDF. ' + blurb + '</p>' +
+      flag + askHtml + '<div class="two">' + edit + sent + '</div><div class="two">' + accept + decline + '</div>' +
       '<button class="btn" data-act="estprint">Print or save as PDF</button>' + del + '</div>' + shareHtml(e) + documentHtml(e);
   }
 
@@ -335,11 +341,31 @@
     return location.origin + '/estimate/?t=' + token;
   }
 
+  function whenHere(iso, zone) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const tz = zone || (app.S.company && app.S.company.time_zone) || 'America/Chicago';
+    const opts = { timeZone: tz, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' };
+    try { return d.toLocaleString('en-US', opts); }
+    catch (err) { return d.toLocaleString('en-US', Object.assign({}, opts, { timeZone: 'America/Chicago' })); }
+  }
+
+  function signatureHtml(raw) {
+    const sig = String(raw || '');
+    if (!/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(sig) || sig.length > 280000) return '';
+    return '<img alt="Customer signature" src="' + app.esc(sig) + '" style="display:block;max-width:100%;height:auto;margin-top:8px;background:#fff;border:1px dashed #ccd2d9;border-radius:12px">';
+  }
+
   function shareHtml(e) {
     const s = e.share || {};
-    const who = s.signer_name ? '<p class="mut">Accepted by ' + app.esc(s.signer_name) + (s.signed_at ? ' on ' + app.esc(String(s.signed_at).slice(0, 10)) : '') + (s.accepted_total != null ? ', total ' + app.money(Math.round(Number(s.accepted_total) * 100)) : '') + '.</p>' : '';
-    const declined = e.status === 'declined' && s.decline_reason ? '<p class="mut">Customer declined: ' + app.esc(s.decline_reason) + '</p>' : '';
-    const viewed = s.viewed_at ? '<p class="mut">The customer has opened the link.</p>' : '';
+    const zone = s.time_zone || e.time_zone;
+    const signer = s.signer_name || e.signer_name;
+    const signedAt = s.signed_at || e.signed_at;
+    const who = signer ? '<p class="mut">Accepted by ' + app.esc(signer) + (signedAt ? ' on ' + app.esc(whenHere(signedAt, zone)) : '') + (s.accepted_total != null ? ', total ' + app.money(Math.round(Number(s.accepted_total) * 100)) : (e.accepted_total != null ? ', total ' + app.money(Math.round(Number(e.accepted_total) * 100)) : '')) + '.</p>' + signatureHtml(s.signature_data || e.signature_data) : signatureHtml(s.signature_data || e.signature_data);
+    const declinedAt = s.declined_at || e.declined_at;
+    const declined = e.status === 'declined' && (s.decline_reason || declinedAt) ? '<p class="mut">Customer declined' + (s.decline_reason ? ': ' + app.esc(s.decline_reason) : '') + (declinedAt ? ' on ' + app.esc(whenHere(declinedAt, zone)) : '') + '.</p>' : '';
+    const viewed = s.viewed_at ? '<p class="mut">The customer opened the link on ' + app.esc(whenHere(s.viewed_at, zone)) + '.</p>' : '';
     const newer = s.newer ? '<p class="mut">This link is for an older version. Copy a new one.</p>' : '';
     const field = s.url ? '<label for="estlink">Customer link</label><input id="estlink" readonly value="' + app.esc(s.url) + '"><button type="button" class="btn ghost" data-act="estcopy"' + app.dis() + '>Copy</button>' : '';
     const revoke = s.active ? '<button class="btn ghost" data-act="estrevoke" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Revoke customer link</button>' : '';
@@ -438,6 +464,12 @@
       return true;
     }
     if (a === 'estaskno') { ask = null; app.draw(); return true; }
+    if (a === 'estreprice') {
+      const job = (app.S.jobs || []).find(j => current && j.id === current.job_id);
+      ask = { id: current.id, contract_amount: job && job.contract_amount != null ? job.contract_amount : null, total: current.total };
+      app.draw();
+      return true;
+    }
     if (a === 'estadd') { app.S.draft.lines.push({ desc: '', qty: '', unit: '', price: '' }); app.draw(); return true; }
     if (a === 'estrm') { app.S.draft.lines.splice(Number(id), 1); if (!app.S.draft.lines.length) app.S.draft.lines.push({ desc: '', qty: '', unit: '', price: '' }); app.draw(); return true; }
     if (a === 'estnew') {
@@ -479,6 +511,7 @@
         if (j && j.error === 'contract_already_set') { ask = { id: current.id, contract_amount: j.contract_amount, total: j.total }; app.flash('note', 'This job already has a contract price. Confirm below to replace it.'); return; }
         if (j && j.error === 'job_past_sales' && app.isMgmt()) { ask = { id: current.id, keep: true }; app.flash('note', 'This job is already past the sales stages. You can record the estimate as accepted without changing the job.'); return; }
         if (j.error) fail(j);
+        const replaced = !!(current && current.contract_unchanged && b && b.dataset.replace);
         ask = null;
         if (j.kept_job) {
           await app.reload();
@@ -491,7 +524,7 @@
         await app.reload();
         const again = await call('gc_estimate_get', { p_id: current.id });
         current = again.estimate || current;
-        app.flash('good', 'Accepted. The job is Won and its contract price is this total.');
+        app.flash('good', replaced ? 'Contract price replaced. The job is Won.' : 'Accepted. The job is Won and its contract price is this total.');
       });
       return true;
     }
