@@ -187,14 +187,12 @@
       if (!job) return { error: 'job_not_found' };
       const st = job.status || '';
       const sales = st === '' || ['open', 'new_lead', 'contacted', 'appointment_set', 'estimate_sent', 'approved'].indexOf(st) >= 0;
-      if (!sales) {
-        if (args.p_keep_job) {
-          if (app.isSales()) return { error: 'not_allowed' };
-          e.status = 'accepted';
-          return { ok: true, kept_job: true, job_id: job.id, status: job.status, contract_amount: job.contract_amount };
-        }
-        return { error: 'job_past_sales' };
+      if (args.p_keep_job) {
+        if (app.isSales()) return { error: 'not_allowed' };
+        e.status = 'accepted';
+        return { ok: true, kept_job: true, job_id: job.id, status: job.status, contract_amount: job.contract_amount };
       }
+      if (!sales) return { error: 'job_past_sales' };
       if (job.contract_amount != null && !args.p_replace) {
         return { error: 'contract_already_set', contract_amount: job.contract_amount, total: e.total };
       }
@@ -294,18 +292,22 @@
     const e = current;
     if (!e) return app.msgHtml() + '<div class="empty">That estimate was not found.</div>';
     const locked = e.status === 'accepted' || e.status === 'declined';
+    const job = (app.S.jobs || []).find(j => j.id === e.job_id);
+    const st = job ? (job.status || '') : '';
+    const past = !!job && st !== '' && ['open', 'new_lead', 'contacted', 'appointment_set', 'estimate_sent', 'approved'].indexOf(st) < 0;
+    const salesmanPast = past && app.isSales();
     let askHtml = '';
     if (ask && ask.id === e.id && ask.keep) {
       askHtml = '<div class="card noprint"><div class="title">Record it as accepted?</div><p class="mut">This job is already past the sales stages. Recording the estimate as accepted does not change the job’s stage or its contract price.</p><div class="two"><button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '" data-keep="1"' + app.dis() + '>Yes, record it</button><button class="btn ghost" data-act="estaskno"' + app.dis() + '>Not now</button></div></div>';
     } else if (ask && ask.id === e.id) {
       askHtml = '<div class="card noprint"><div class="title">Replace the contract price?</div><p class="mut">This job already has a contract price of ' + app.money(Math.round(Number(ask.contract_amount) * 100)) + '. Accepting replaces it with ' + app.money(Math.round(Number(ask.total) * 100)) + ' and marks the job Won.</p><div class="two"><button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '" data-replace="1"' + app.dis() + '>Yes, replace it</button><button class="btn ghost" data-act="estaskno"' + app.dis() + '>Not now</button></div></div>';
     }
-    const accept = !locked && !askHtml ? '<button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Accept</button>' : '';
+    const accept = !locked && !askHtml && !salesmanPast ? '<button class="btn" data-act="estaccept" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Accept</button>' : '';
     const sent = e.status === 'draft' ? '<button class="btn ghost" data-act="eststatus" data-id="sent"' + app.dis() + '>Mark sent</button>' : '';
     const decline = (e.status === 'draft' || e.status === 'sent') ? '<button class="btn ghost" data-act="eststatus" data-id="declined" data-confirm="Yes, mark declined"' + app.dis() + '>Mark declined</button>' : '';
     const edit = !locked ? '<button class="btn ghost" data-act="estedit" data-id="' + app.esc(e.id) + '"' + app.dis() + '>Edit</button>' : '';
     const del = app.isMgmt() && e.status !== 'accepted' ? '<button class="btn bad" data-act="estdelete" data-id="' + app.esc(e.id) + '" data-confirm="Yes, delete this estimate"' + app.dis() + '>Delete</button>' : '';
-    return app.msgHtml() + '<div class="noprint"><p class="mut" style="margin:0 2px 10px">Marking an estimate sent does not email it. Print it, or use the browser’s print dialog to save a PDF. Accepting sets the job’s contract price to this total and marks the job Won.</p>' +
+    return app.msgHtml() + '<div class="noprint"><p class="mut" style="margin:0 2px 10px">Marking an estimate sent does not email it. Print it, or use the browser’s print dialog to save a PDF. ' + (salesmanPast ? 'This job is already past the sales stages, so accepting this estimate cannot change it.' : 'Accepting sets the job’s contract price to this total and marks the job Won.') + '</p>' +
       askHtml + '<div class="two">' + edit + sent + '</div><div class="two">' + accept + decline + '</div>' +
       '<button class="btn" data-act="estprint">Print or save as PDF</button>' + del + '</div>' + documentHtml(e);
   }

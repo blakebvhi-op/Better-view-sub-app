@@ -206,7 +206,7 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub', v_a::text, true);
   v := public.gc_msg_overview();
   v_text := v::text;
-  PERFORM public._assert(position('3600' in v_text) > 0, 'salesman missing own job thread once enabled: ' || v_text);
+  PERFORM public._assert(position('The dumpster is in the driveway' in v_text) > 0, 'salesman missing the latest visible line on their job: ' || v_text);
   PERFORM public._assert(position('1410' in v_text) = 0, 'salesman saw Blair thread');
   PERFORM public._assert(position('9999' in v_text) = 0, 'salesman saw the general thread');
   PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
